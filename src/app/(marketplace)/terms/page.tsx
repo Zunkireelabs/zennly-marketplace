@@ -113,6 +113,8 @@ export default function TermsPage() {
       <LegalSection title="12. Contact">
         <p>Email: info@zennly.io. Postal address: Zunkiree Labs, Sanepa, 44600, Nepal.</p>
       </LegalSection>
-    </LegalPage>
+    
+{/* SEOAI:INTERNALLINKS:START */}<ul className="px-6 mt-3 flex flex-col gap-2 px-5" suppressHydrationWarning dangerouslySetInnerHTML={{ __html: "\n  <li class=\"mt-3 flex flex-col gap-2\"><a href=\"https://zennly.io/blog/online-booking-system-nepal/\" class=\"underline\">booking system</a></li>\n" }} />{/* SEOAI:INTERNALLINKS:END */}
+</LegalPage>
   );
 }

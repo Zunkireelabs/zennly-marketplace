@@ -169,7 +169,9 @@ export default async function AboutPage() {
           </div>
         </section>
 
-        <section className="mx-auto max-w-4xl px-5 pb-20 pt-10">
+        
+{/* SEOAI:INTERNALLINKS:START */}<ul className="mx-auto max-w-7xl px-6 mt-3 flex flex-col gap-2 max-w-4xl px-5 py-10" suppressHydrationWarning dangerouslySetInnerHTML={{ __html: "\n  <li class=\"mt-3 flex flex-col gap-2\"><a href=\"https://zennly.io/nepal/\" class=\"underline\">Starting in Nepal</a></li>\n  <li class=\"mt-3 flex flex-col gap-2\"><a href=\"https://zennly.io/businesses/blog/salon-management-software\" class=\"underline\">booking and operations software for businesses</a></li>\n" }} />{/* SEOAI:INTERNALLINKS:END */}
+<section className="mx-auto max-w-4xl px-5 pb-20 pt-10">
           <div className="rounded-[var(--radius-lg)] border border-border bg-muted p-6 sm:p-8">
             <h2 className="text-xl font-semibold">Run a spa, salon or gym?</h2>
             <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground">
