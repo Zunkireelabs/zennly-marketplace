@@ -142,7 +142,7 @@ function Inner({ provider, children }: { provider: Provider; children: React.Rea
   const go = useCallback<Flow["go"]>(
     (step, p, mode = "push") => {
       const url = bookUrl(provider.slug, step, p ?? {});
-      if (mode === "replace") router.replace(url);
+      if (mode === "replace") router.replace(url, { scroll: false }); // a replace edits the URL in place: never jump the page
       else router.push(url);
     },
     [provider.slug, router]
