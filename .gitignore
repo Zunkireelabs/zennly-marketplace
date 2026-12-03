@@ -123,3 +123,5 @@ marketing/node_modules/
 
 # local scratch: env notes, mockups (ZMKT-26); never commit
 /temp_ss/
+# Supabase CLI link cache (ZMKT-26); never commit
+/supabase/
