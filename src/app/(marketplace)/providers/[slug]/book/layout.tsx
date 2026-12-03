@@ -6,12 +6,14 @@ import { BookHero } from "@/components/booking/book-hero";
 import { BookFlow } from "@/components/booking/flow";
 import { isEngineActive } from "@/lib/booking/engine-flag";
 import { applyLiveServices } from "@/lib/booking/load-provider";
+import { startTiming } from "@/lib/timing";
 import { getProvider } from "@/lib/providers-data";
-import { getProviderBookingStatus, isBookable } from "@/lib/booking/studio-status";
+import { getProviderBookingStatus, isBookable, isStudioStatusCached } from "@/lib/booking/studio-status";
 
 export async function generateMetadata({ params }: LayoutProps<"/providers/[slug]/book">): Promise<Metadata> {
   const { slug } = await params;
-  const provider = await getProvider(slug);
+  const timing = startTiming("book-meta", slug);
+  const provider = await timing.time("getProvider", () => getProvider(slug)).finally(() => timing.flush());
   return { title: provider ? `Book ${provider.name} | Zennly` : "Book | Zennly", robots: { index: false } };
 }
 
@@ -21,25 +23,32 @@ export async function generateMetadata({ params }: LayoutProps<"/providers/[slug
  */
 export default async function BookLayout({ children, params }: LayoutProps<"/providers/[slug]/book">) {
   const { slug } = await params;
-  const provider = await getProvider(slug);
-  if (!provider) notFound();
-  if (!isEngineActive(provider.engineProviderId)) redirect(`/providers/${slug}`);
-  // Only a studio bookX says is live has booking pages. Not live, a demo, or a failed check all
-  // go back to the studio page, which says why (ZNLY-346).
-  if (!isBookable(await getProviderBookingStatus(provider.engineProviderId))) redirect(`/providers/${slug}`);
+  const timing = startTiming("book", slug);
+  try {
+    const provider = await timing.time("getProvider", () => getProvider(slug));
+    if (!provider) notFound();
+    if (!isEngineActive(provider.engineProviderId)) redirect(`/providers/${slug}`);
+    // Only a studio bookX says is live has booking pages. Not live, a demo, or a failed check all
+    // go back to the studio page, which says why (ZNLY-346).
+    const statusNote = isStudioStatusCached(provider.engineProviderId) ? "hit" : "miss";
+    const status = await timing.time("status", () => getProviderBookingStatus(provider.engineProviderId), statusNote);
+    if (!isBookable(status)) redirect(`/providers/${slug}`);
 
-  await applyLiveServices(provider);
+    await timing.time("liveServices", () => applyLiveServices(provider));
 
-  return (
-    <div className="relative flex min-h-full flex-col bg-background">
-      <SiteNav variant="solid" />
-      <main className="flex-1">
-        <BookHero provider={provider} />
-        <div className="mx-auto max-w-5xl px-6 py-8">
-          <BookFlow provider={provider}>{children}</BookFlow>
-        </div>
-      </main>
-      <Footer />
-    </div>
-  );
+    return (
+      <div className="relative flex min-h-full flex-col bg-background">
+        <SiteNav variant="solid" />
+        <main className="flex-1">
+          <BookHero provider={provider} />
+          <div className="mx-auto max-w-5xl px-6 py-8">
+            <BookFlow provider={provider}>{children}</BookFlow>
+          </div>
+        </main>
+        <Footer />
+      </div>
+    );
+  } finally {
+    timing.flush();
+  }
 }

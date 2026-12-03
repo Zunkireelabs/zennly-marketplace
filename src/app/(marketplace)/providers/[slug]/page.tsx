@@ -6,7 +6,8 @@ import { studioSummary } from "@/lib/seo/studio-summary";
 import { studioTitle } from "@/lib/seo/studio-title";
 import { getProvider, getRelatedProviders } from "@/lib/providers-data";
 import { applyLiveServices } from "@/lib/booking/load-provider";
-import { getProviderBookingStatus } from "@/lib/booking/studio-status";
+import { getProviderBookingStatus, isStudioStatusCached } from "@/lib/booking/studio-status";
+import { startTiming } from "@/lib/timing";
 import { availabilityFor } from "@/lib/booking/availability";
 import { ProviderShell } from "@/components/provider/provider-shell";
 import { ProviderHero } from "@/components/provider/hero";
@@ -32,7 +33,8 @@ export const dynamic = "force-dynamic";
 
 export async function generateMetadata({ params }: PageProps<"/providers/[slug]">): Promise<Metadata> {
   const { slug } = await params;
-  const provider = await getProvider(slug);
+  const timing = startTiming("studio-meta", slug);
+  const provider = await timing.time("getProvider", () => getProvider(slug)).finally(() => timing.flush());
   if (!provider) return {};
   const title = studioTitle(provider.name, provider.modality, provider.city);
   // Some studios have no intro yet: fall back to a plain sentence from facts we do hold, so the
@@ -50,16 +52,29 @@ export async function generateMetadata({ params }: PageProps<"/providers/[slug]"
 
 export default async function ProviderPage({ params }: PageProps<"/providers/[slug]">) {
   const { slug } = await params;
-  const provider = await getProvider(slug);
+  const timing = startTiming("studio", slug);
+  try {
+    return await renderProviderPage(slug, timing);
+  } finally {
+    timing.flush();
+  }
+}
+
+async function renderProviderPage(slug: string, timing: ReturnType<typeof startTiming>) {
+  const provider = await timing.time("getProvider", () => getProvider(slug));
   if (!provider) notFound();
 
   // Checked on every request (60s cache inside), never frozen into a cached page: whether a studio
   // takes online bookings changes the moment bookX switches it. Only a live studio's services are
   // read from the booking engine.
-  const availability = availabilityFor(provider.engineProviderId, await getProviderBookingStatus(provider.engineProviderId));
-  if (availability.state === "live") await applyLiveServices(provider);
+  const statusNote = isStudioStatusCached(provider.engineProviderId) ? "hit" : "miss";
+  const availability = availabilityFor(
+    provider.engineProviderId,
+    await timing.time("status", () => getProviderBookingStatus(provider.engineProviderId), statusNote),
+  );
+  if (availability.state === "live") await timing.time("liveServices", () => applyLiveServices(provider));
 
-  const related = await getRelatedProviders(provider);
+  const related = await timing.time("related", () => getRelatedProviders(provider));
 
   const origin = process.env.NEXT_PUBLIC_SITE_URL || "https://zennly.io";
   // Facts only. No aggregateRating: our ratings come from third-party listings, and Google's rules
