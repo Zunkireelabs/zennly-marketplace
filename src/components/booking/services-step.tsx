@@ -5,15 +5,15 @@ import Link from "next/link";
 import { formatDuration } from "@/lib/providers";
 import { bookUrl, notOfferedMessage, resolveServiceChoice } from "@/lib/booking/booking-route";
 import { Price } from "@/components/ui/price";
+import { CategoryTabs } from "@/components/provider/category-tabs";
+import { ServiceDescription } from "@/components/provider/service-description";
 import { Notice, StepHeader, SummaryPanel } from "./ui";
 import { useBookFlow } from "./flow";
-
-const FIRST_ROWS = 6;
 
 /** ② Pick one service. The choice is kept in the URL, so a refresh or Back never loses it. */
 export function ServicesStep() {
   const { provider, engine, params, branchReady, multiBranch, go } = useBookFlow();
-  const [showAll, setShowAll] = useState(false);
+  const [picked, setPicked] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
   const branch = engine.selectedBranch;
   const { branchesLoaded, branches, servicesLoaded } = engine;
@@ -42,8 +42,11 @@ export function ServicesStep() {
 
   const loading = !branchReady || !servicesLoaded;
   const selectedId = choice.kind === "kept" ? choice.serviceId : null;
-  const visible = showAll ? offered : offered.filter((s, i) => i < FIRST_ROWS || s.id === selectedId);
-  const hidden = offered.length - visible.length;
+  // Tabs for the categories this branch actually offers. Open on the chosen service's category.
+  const categories = provider.serviceCategories.filter((c) => offered.some((s) => s.category === c));
+  const selectedCategory = offered.find((s) => s.id === selectedId)?.category;
+  const category = [picked, selectedCategory].find((c) => c && categories.includes(c)) ?? categories[0];
+  const visible = categories.length > 1 ? offered.filter((s) => s.category === category) : offered;
 
   const select = (id: string) => branch && go("services", { branch: branch.id, service: id }, "replace");
   const next = () => branch && selectedId && go("time", { branch: branch.id, service: selectedId, date: params.date });
@@ -80,19 +83,25 @@ export function ServicesStep() {
             </div>
           ) : (
             <>
+              {categories.length > 1 && <CategoryTabs categories={categories} active={category} onChange={setPicked} />}
               <ul role="radiogroup" aria-label="Services" className="mt-5 flex flex-col gap-2">
                 {visible.map((s) => {
                   const checked = s.id === selectedId;
                   return (
-                    <li key={s.id}>
+                    // The description (and its "View more") sits beside the radio button, not inside it,
+                    // so expanding it never selects the service.
+                    <li
+                      key={s.id}
+                      className={`rounded-[var(--radius-md)] border transition-colors duration-150 ${
+                        checked ? "border-primary bg-primary/5" : "border-border bg-card hover:border-foreground/30"
+                      }`}
+                    >
                       <button
                         type="button"
                         role="radio"
                         aria-checked={checked}
                         onClick={() => select(s.id)}
-                        className={`flex w-full items-start gap-3 rounded-[var(--radius-md)] border p-4 text-left transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
-                          checked ? "border-primary bg-primary/5" : "border-border bg-card hover:border-foreground/30"
-                        }`}
+                        className="flex w-full items-start gap-3 rounded-[var(--radius-md)] p-4 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                       >
                         <span
                           className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-[var(--radius-full)] border ${
@@ -111,19 +120,15 @@ export function ServicesStep() {
                           <span className="mt-0.5 block text-xs text-muted-foreground">{formatDuration(s.durations)}</span>
                         </span>
                       </button>
+                      {s.description && (
+                        <div className="-mt-2 px-4 pb-4 pl-[3.25rem]">
+                          <ServiceDescription text={s.description} />
+                        </div>
+                      )}
                     </li>
                   );
                 })}
               </ul>
-              {hidden > 0 && (
-                <button
-                  type="button"
-                  onClick={() => setShowAll(true)}
-                  className="mt-3 text-sm font-semibold text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:underline"
-                >
-                  See all {offered.length} services
-                </button>
-              )}
             </>
           )}
         </section>
