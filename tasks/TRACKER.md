@@ -4,7 +4,7 @@
 > `ZMKT`) is the source of truth; this file is a read-only snapshot for everyone in the repo. Never copy
 > anything from this file back into Plane. Stale or conflicted? Run `/project-pm sync`.
 
-Last synced: **2026-12-03** (first sync, written from `workitem list` because the shared sync script got HTTP 405 from Plane) · 9 open tickets (epics excluded)
+Last synced: **2026-12-03** by Project Manager · 8 open tickets (epics excluded: ZMKT-2, ZMKT-3, ZMKT-4, ZMKT-5, ZMKT-6, ZMKT-7)
 
 ---
 
@@ -19,14 +19,13 @@ Old ids: tickets moved from ZNLY keep their old number in branch and commit name
 ---
 
 ## Flags from the last sync
-- **Urgent/high with no owner:** ZMKT-1 (high, no assignee).
-- **Open PRs without `ZMKT-` in the title:** not checked (script did not run).
-- Merged to `main` but not yet verified live: ZMKT-8, 9, 10, 11, 12, 16, 18 (all `needs-verification`, state set by the Project Manager).
+- **Open PRs without `ZMKT-` in the title:** none (0 open PRs).
+- **Urgent/high with no owner:** none.
 
 ## In progress
 | Ticket | Owner | Priority | What |
 |---|---|---|---|
-| ZMKT-1 | none | high | Plane workflow setup for zennly-marketplace |
+| ZMKT-27 | Sadin | high | .gitignore hides CLAUDE.md, tasks/ and .claude/: allow the process files so they track normally |
 
 ## In review / on stage
 | Ticket | Owner | Priority | State | What |
@@ -35,8 +34,7 @@ Old ids: tickets moved from ZNLY keep their old number in branch and commit name
 ## Todo
 | Ticket | Owner | Priority | What |
 |---|---|---|---|
-| ZMKT-15 | Anish | urgent | Live zennly.io Book hand-off goes to dev-app.zennly.io (bookX STAGING): real bookings invisible to studios |
-| ZMKT-13 | Sadin | high | Booking only for live studios (not live → phone only; demo hidden in prod; status failure → not available) |
+| ZMKT-28 | Sadin | high | Developer onboarding for zennly-marketplace: INSTALL.md, Node version pin, team access |
 
 ## Waiting on owner
 | Ticket | Owner | Priority | What |
@@ -45,9 +43,9 @@ Old ids: tickets moved from ZNLY keep their old number in branch and commit name
 ## Backlog
 | Ticket | Owner | Priority | What |
 |---|---|---|---|
-| ZMKT-17 | none | medium | Marketplace follow-ups: booking confirmation, multi-service/group/staff choice, link marketplace user id, login_with_pin migrations |
-| ZMKT-14 | none | low | Marketplace tech follow-ups: separate lookup secret, email-sync 22023 → 400, listing-card prices refreshed from bookX |
-| ZMKT-23 | none | none | Standing: review and merge SuperRank Action Center batch PRs |
-| ZMKT-24 | none | none | Delete stale branches (all merged into main) after Sadin's OK |
-| ZMKT-25 | none | none | Archive obsolete docs/integrate-zennly-phase-2.md and phase-3.md |
-| ZMKT-26 | none | none | Untracked temp_ss/ and supabase/: decide where they live; never commit them |
+| ZMKT-17 | — | medium | Marketplace follow-ups: booking confirmation to the customer (email/SMS), multi-service + group + staff choice, link marketplace user id, track login_with_pin + users grant (Anish 337/338) as migrations |
+| ZMKT-29 | — | medium | CI: check that every PR title starts with ZMKT-n |
+| ZMKT-14 | — | low | Marketplace tech follow-ups: separate lookup secret on the marketplace side, email-sync 22023 → 400, listing-card prices/search refreshed from bookX |
+| ZMKT-23 | — | none | Standing: review and merge SuperRank Action Center batch PRs (action-center/batch-*) |
+| ZMKT-25 | — | none | Archive obsolete docs/integrate-zennly-phase-2.md and phase-3.md (old mirror approach) |
+| ZMKT-26 | — | none | Untracked temp_ss/ and supabase/ in the repo: decide where they live; never commit them |

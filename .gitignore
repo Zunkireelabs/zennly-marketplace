@@ -57,9 +57,6 @@ next-env.d.ts
 # keep the env template committable
 !.env.example
 
-# third-party skills (reinstall from skills-lock.json)
-/.claude/skills/
-
 # reference screenshots from other sites (copyright / size)
 /docs/research/refs/
 
@@ -69,7 +66,6 @@ next-env.d.ts
 # the review gate) rather than notes about the code. Local-only would mean a
 # fresh clone, or anyone else's machine, has none of it.
 !/CLAUDE.md
-/.claude/
 /.agents/
 /skills-lock.json
 /DESIGN_ORCHESTRATOR.md
@@ -111,3 +107,19 @@ marketing/node_modules/
 
 # SEO snapshots (scripts/snapshot-seo.py) - large, regenerated on demand
 /snapshots/
+
+# Process files are tracked (ZMKT-27): how work runs here, the generated tracker, the project-pm skill.
+# Everything else under .claude/ stays local; third-party skills reinstall from skills-lock.json.
+# (A directory ignore can't be negated, so ignore the contents, not the directory.)
+/.claude/*
+!/.claude/settings.json
+!/.claude/skills/
+/.claude/skills/*
+!/.claude/skills/project-pm/
+!/INSTALL.md
+!/tasks/
+!/tasks/TRACKER.md
+!/.claude/skills/project-pm/*.md
+
+# local scratch: env notes, mockups (ZMKT-26); never commit
+/temp_ss/
