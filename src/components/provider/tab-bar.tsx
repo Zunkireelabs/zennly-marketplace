@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { pillClass } from "@/components/ui/pill";
 
 export const SECTION_TABS = [
@@ -18,6 +18,22 @@ export const SECTION_TABS = [
  */
 export function TabBar() {
   const [active, setActive] = useState<string>(SECTION_TABS[0].id);
+  const nav = useRef<HTMLElement>(null);
+
+  // Publish our height so the Services category row can stick directly below us.
+  useEffect(() => {
+    const el = nav.current;
+    if (!el) return;
+    const root = document.documentElement;
+    const publish = () => root.style.setProperty("--tabbar-h", `${el.offsetHeight}px`);
+    publish();
+    const ro = new ResizeObserver(publish);
+    ro.observe(el);
+    return () => {
+      ro.disconnect();
+      root.style.removeProperty("--tabbar-h");
+    };
+  }, []);
 
   useEffect(() => {
     const nodes = SECTION_TABS.map((t) => document.getElementById(t.id)).filter(
@@ -45,6 +61,7 @@ export function TabBar() {
 
   return (
     <nav
+      ref={nav}
       aria-label="Page sections"
       className="sticky top-0 z-20 mt-2 border-b border-border bg-background/95 backdrop-blur"
     >

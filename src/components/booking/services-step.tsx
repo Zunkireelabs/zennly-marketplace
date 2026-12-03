@@ -5,7 +5,7 @@ import Link from "next/link";
 import { formatDuration } from "@/lib/providers";
 import { bookUrl, notOfferedMessage, resolveServiceChoice } from "@/lib/booking/booking-route";
 import { Price } from "@/components/ui/price";
-import { CategoryTabs } from "@/components/provider/category-tabs";
+import { ALL_SERVICES, CategoryTabs } from "@/components/provider/category-tabs";
 import { ServiceDescription } from "@/components/provider/service-description";
 import { Notice, StepHeader, SummaryPanel } from "./ui";
 import { useBookFlow } from "./flow";
@@ -42,13 +42,20 @@ export function ServicesStep() {
 
   const loading = !branchReady || !servicesLoaded;
   const selectedId = choice.kind === "kept" ? choice.serviceId : null;
-  // Tabs for the categories this branch actually offers. Open on the chosen service's category.
+  // Tabs for the categories this branch actually offers. Open on the chosen service's category, else All.
   const categories = provider.serviceCategories.filter((c) => offered.some((s) => s.category === c));
   const selectedCategory = offered.find((s) => s.id === selectedId)?.category;
-  const category = [picked, selectedCategory].find((c) => c && categories.includes(c)) ?? categories[0];
-  const visible = categories.length > 1 ? offered.filter((s) => s.category === category) : offered;
+  const category: string = [picked, selectedCategory].find((c) => c && (c === ALL_SERVICES || categories.includes(c))) ?? ALL_SERVICES;
+  const groups = (category === ALL_SERVICES ? categories : [category]).map((name) => ({
+    name,
+    rows: offered.filter((s) => s.category === name),
+  }));
 
-  const select = (id: string) => branch && go("services", { branch: branch.id, service: id }, "replace");
+  const select = (id: string) => {
+    if (!branch) return;
+    setPicked(category); // keep the tab we are on; the new choice must not move us to its category
+    go("services", { branch: branch.id, service: id }, "replace");
+  };
   const next = () => branch && selectedId && go("time", { branch: branch.id, service: selectedId, date: params.date });
 
   return (
@@ -84,51 +91,62 @@ export function ServicesStep() {
           ) : (
             <>
               {categories.length > 1 && <CategoryTabs categories={categories} active={category} onChange={setPicked} />}
-              <ul role="radiogroup" aria-label="Services" className="mt-5 flex flex-col gap-2">
-                {visible.map((s) => {
-                  const checked = s.id === selectedId;
-                  return (
-                    // The description (and its "View more") sits beside the radio button, not inside it,
-                    // so expanding it never selects the service.
-                    <li
-                      key={s.id}
-                      className={`rounded-[var(--radius-md)] border transition-colors duration-150 ${
-                        checked ? "border-primary bg-primary/5" : "border-border bg-card hover:border-foreground/30"
-                      }`}
-                    >
-                      <button
-                        type="button"
-                        role="radio"
-                        aria-checked={checked}
-                        onClick={() => select(s.id)}
-                        className="flex w-full items-start gap-3 rounded-[var(--radius-md)] p-4 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-                      >
-                        <span
-                          className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-[var(--radius-full)] border ${
-                            checked ? "border-primary bg-primary" : "border-border"
-                          }`}
-                        >
-                          {checked && <span className="h-2 w-2 rounded-[var(--radius-full)] bg-primary-foreground" />}
-                        </span>
-                        <span className="min-w-0 flex-1">
-                          <span className="flex items-baseline justify-between gap-3">
-                            <span className="text-sm font-semibold">{s.name}</span>
-                            <span className="font-mono text-sm tabular-nums">
-                              <Price amount={s.price} engineProviderId={provider.engineProviderId} />
-                            </span>
-                          </span>
-                          <span className="mt-0.5 block text-xs text-muted-foreground">{formatDuration(s.durations)}</span>
-                        </span>
-                      </button>
-                      {s.description && (
-                        <div className="-mt-2 px-4 pb-4 pl-[3.25rem]">
-                          <ServiceDescription text={s.description} />
-                        </div>
-                      )}
-                    </li>
-                  );
-                })}
-              </ul>
+              <div className="mt-2 flex flex-col gap-6">
+                {groups.map(({ name, rows }) => (
+                  <div key={name}>
+                    {category === ALL_SERVICES && categories.length > 1 && (
+                      <h3 className="font-[family-name:var(--font-inter)] text-[11px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">
+                        {name}
+                      </h3>
+                    )}
+                    <ul role="radiogroup" aria-label={name} className="mt-3 flex flex-col gap-2">
+                      {rows.map((s) => {
+                        const checked = s.id === selectedId;
+                        return (
+                          // The description (and its "View more") sits beside the radio button, not inside it,
+                          // so expanding it never selects the service.
+                          <li
+                            key={s.id}
+                            className={`rounded-[var(--radius-md)] border transition-colors duration-150 ${
+                              checked ? "border-primary bg-primary/5" : "border-border bg-card hover:border-foreground/30"
+                            }`}
+                          >
+                            <button
+                              type="button"
+                              role="radio"
+                              aria-checked={checked}
+                              onClick={() => select(s.id)}
+                              className="flex w-full items-start gap-3 rounded-[var(--radius-md)] p-4 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                            >
+                              <span
+                                className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-[var(--radius-full)] border ${
+                                  checked ? "border-primary bg-primary" : "border-border"
+                                }`}
+                              >
+                                {checked && <span className="h-2 w-2 rounded-[var(--radius-full)] bg-primary-foreground" />}
+                              </span>
+                              <span className="min-w-0 flex-1">
+                                <span className="flex items-baseline justify-between gap-3">
+                                  <span className="text-sm font-semibold">{s.name}</span>
+                                  <span className="font-mono text-sm tabular-nums">
+                                    <Price amount={s.price} engineProviderId={provider.engineProviderId} />
+                                  </span>
+                                </span>
+                                <span className="mt-0.5 block text-xs text-muted-foreground">{formatDuration(s.durations)}</span>
+                              </span>
+                            </button>
+                            {s.description && (
+                              <div className="-mt-2 px-4 pb-4 pl-[3.25rem]">
+                                <ServiceDescription text={s.description} />
+                              </div>
+                            )}
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </div>
+                ))}
+              </div>
             </>
           )}
         </section>
