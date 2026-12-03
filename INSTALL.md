@@ -19,6 +19,9 @@ nvm use
 npm install        # also runs prisma generate and copies the maplibre worker
 ```
 
+`npm install` also installs the `marketing` workspace, so one command covers both. It prints a vulnerability
+count and a warning about install scripts; both are known and harmless for local setup.
+
 ## 3. Environment
 
 ```bash
@@ -36,7 +39,8 @@ values, pages that read them will not work.
 npm run dev        # http://localhost:3001
 ```
 
-Other commands: `npm test` (Vitest), `npm run lint`, `npm run build`.
+Other commands: `npm test` (Vitest), `npx eslint src --max-warnings 0` (the lint check CI runs; plain
+`npm run lint` also scans `marketing/` and currently fails there), `npm run build`.
 Testing from a phone on your network: use your machine's LAN address on port 3001.
 
 ## 5. Plane access (scripted, macOS only)

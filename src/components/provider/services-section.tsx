@@ -5,6 +5,8 @@ import { formatDuration } from "@/lib/providers";
 import { AmenityIcon } from "./amenity-icons";
 import { useProviderUi } from "./provider-shell";
 import { Price } from "@/components/ui/price";
+import { ServiceDescription } from "./service-description";
+import { CategoryTabs } from "./category-tabs";
 
 export function ServicesSection() {
   const { provider, availability, openBooking } = useProviderUi();
@@ -15,31 +17,7 @@ export function ServicesSection() {
     <section id="services" className="scroll-mt-20 pt-12">
       <h2 className="text-2xl font-semibold">Services</h2>
 
-      <div
-        role="tablist"
-        aria-label="Service categories"
-        className="mt-5 flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-      >
-        {provider.serviceCategories.map((name) => {
-          const active = name === category;
-          return (
-            <button
-              key={name}
-              type="button"
-              role="tab"
-              aria-selected={active}
-              onClick={() => setCategory(name)}
-              className={`min-h-[36px] shrink-0 rounded-[var(--radius-full)] border px-4 py-1.5 font-[family-name:var(--font-inter)] text-xs font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-background ${
-                active
-                  ? "border-foreground bg-foreground text-background"
-                  : "border-muted text-muted-foreground hover:border-foreground/40 hover:text-foreground"
-              }`}
-            >
-              {name}
-            </button>
-          );
-        })}
-      </div>
+      <CategoryTabs categories={provider.serviceCategories} active={category} onChange={setCategory} />
 
       <ul className="mt-5 flex flex-col divide-y divide-border rounded-[var(--radius-lg)] border border-border bg-card">
         {rows.map((service) => (
@@ -49,7 +27,7 @@ export function ServicesSection() {
               {formatDuration(service.durations) && (
                 <p className="mt-0.5 text-sm text-muted-foreground">{formatDuration(service.durations)}</p>
               )}
-              <p className="mt-1.5 max-w-prose text-sm text-muted-foreground">{service.description}</p>
+              <ServiceDescription text={service.description} />
             </div>
             <div className="flex shrink-0 flex-col items-end gap-3">
               {/* One price: what the studio's booking system charges with no staff chosen. */}

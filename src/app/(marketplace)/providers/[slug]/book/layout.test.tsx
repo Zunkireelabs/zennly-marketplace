@@ -21,6 +21,7 @@ const status = vi.fn();
 vi.mock("@/lib/booking/studio-status", async () => ({
   getProviderBookingStatus: (...a: unknown[]) => status(...a),
   isBookable: (s: { status: string }) => s.status === "live",
+  isStudioStatusCached: () => false,
 }));
 
 import BookLayout from "./layout";
