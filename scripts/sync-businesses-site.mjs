@@ -167,7 +167,7 @@ function looksLikeUrl(value) {
 // JSON-LD node identifiers (`@id`) that are pure fragments against the site origin, e.g.
 // "https://zennly.io/#organization", name a site-wide schema node (Organization, WebSite,
 // SoftwareApplication) — not a fetchable page, and not one that moved to /businesses.
-// Rewriting it would be harmless (doc: integrate-zennly-phase-3.md §1) but semantically wrong:
+// Rewriting it would be harmless (doc: docs/archive/integrate-zennly-phase-3.md §1) but semantically wrong:
 // deliberately left unrewritten. An @id that already carries a real path before its fragment
 // (e.g. "https://zennly.io/blog/spreadsheets-stop-working/", or
 // "https://zennly.io/glossary/#termset") identifies a node that DID move — e.g. a WebPage or
