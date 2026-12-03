@@ -5,6 +5,7 @@ import { formatDuration } from "@/lib/providers";
 import { AmenityIcon } from "./amenity-icons";
 import { useProviderUi } from "./provider-shell";
 import { Price } from "@/components/ui/price";
+import { ServiceDescription } from "./service-description";
 
 export function ServicesSection() {
   const { provider, availability, openBooking } = useProviderUi();
@@ -49,7 +50,7 @@ export function ServicesSection() {
               {formatDuration(service.durations) && (
                 <p className="mt-0.5 text-sm text-muted-foreground">{formatDuration(service.durations)}</p>
               )}
-              <p className="mt-1.5 max-w-prose text-sm text-muted-foreground">{service.description}</p>
+              <ServiceDescription text={service.description} />
             </div>
             <div className="flex shrink-0 flex-col items-end gap-3">
               {/* One price: what the studio's booking system charges with no staff chosen. */}
