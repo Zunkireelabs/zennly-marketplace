@@ -45,12 +45,13 @@ export function ServicesStep() {
   const categories = provider.serviceCategories.filter((c) => offered.some((s) => s.category === c));
   const groups = categories.map((name) => ({ name, rows: offered.filter((s) => s.category === name) }));
 
-  // Arriving with ?service=<id>: bring that service into view once, under the pinned row. Choosing a
-  // service afterwards never scrolls.
+  // Arriving with ?service=<id>: bring that service into view once, under the pinned row. Arrival is
+  // handled once the list has loaded, with or without a service, so choosing one afterwards never scrolls.
   const arrived = useRef(false);
   useEffect(() => {
-    if (arrived.current || loading || !selectedId) return;
+    if (arrived.current || loading) return;
     arrived.current = true;
+    if (!selectedId) return;
     const el = document.querySelector<HTMLElement>(`[data-service-id="${CSS.escape(selectedId)}"]`);
     if (el) requestAnimationFrame(() => scrollBelowBars(el));
   }, [loading, selectedId]);
