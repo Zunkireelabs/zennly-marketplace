@@ -14,7 +14,9 @@ export const SECTION_TABS = [
 
 /**
  * Sticky anchor tabs with scroll-spy (pattern from stayvista.com's villa page). The active tab
- * follows whichever section crosses the upper third of the viewport.
+ * is the last section (in page order) inside the upper-third band of the viewport, i.e. the one
+ * the reader has scrolled into. The observer only reports sections whose state changed, so we
+ * keep the set of sections currently in the band across callbacks instead of trusting one batch.
  */
 export function TabBar() {
   const [active, setActive] = useState<string>(SECTION_TABS[0].id);
@@ -39,10 +41,15 @@ export function TabBar() {
     const nodes = SECTION_TABS.map((t) => document.getElementById(t.id)).filter(
       (n): n is HTMLElement => Boolean(n)
     );
+    const inBand = new Set<string>();
     const observer = new IntersectionObserver(
       (entries) => {
-        const visible = entries.filter((e) => e.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
-        if (visible[0]) setActive(visible[0].target.id);
+        for (const e of entries) {
+          if (e.isIntersecting) inBand.add(e.target.id);
+          else inBand.delete(e.target.id);
+        }
+        const current = SECTION_TABS.map((t) => t.id).filter((id) => inBand.has(id)).pop();
+        if (current) setActive(current);
       },
       { rootMargin: "-20% 0px -65% 0px", threshold: 0 }
     );
