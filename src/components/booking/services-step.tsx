@@ -1,11 +1,11 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { formatDuration } from "@/lib/providers";
 import { bookUrl, notOfferedMessage, resolveServiceChoice } from "@/lib/booking/booking-route";
 import { Price } from "@/components/ui/price";
-import { ALL_SERVICES, CategoryTabs } from "@/components/provider/category-tabs";
+import { CategoryTabs, GROUP_ATTR, scrollBelowBars } from "@/components/provider/category-tabs";
 import { ServiceDescription } from "@/components/provider/service-description";
 import { Notice, StepHeader, SummaryPanel } from "./ui";
 import { useBookFlow } from "./flow";
@@ -13,7 +13,6 @@ import { useBookFlow } from "./flow";
 /** ② Pick one service. The choice is kept in the URL, so a refresh or Back never loses it. */
 export function ServicesStep() {
   const { provider, engine, params, branchReady, multiBranch, go } = useBookFlow();
-  const [picked, setPicked] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
   const branch = engine.selectedBranch;
   const { branchesLoaded, branches, servicesLoaded } = engine;
@@ -42,18 +41,22 @@ export function ServicesStep() {
 
   const loading = !branchReady || !servicesLoaded;
   const selectedId = choice.kind === "kept" ? choice.serviceId : null;
-  // Tabs for the categories this branch actually offers. Open on the chosen service's category, else All.
+  // Tabs and groups share one ordered list: the categories this branch actually offers.
   const categories = provider.serviceCategories.filter((c) => offered.some((s) => s.category === c));
-  const selectedCategory = offered.find((s) => s.id === selectedId)?.category;
-  const category: string = [picked, selectedCategory].find((c) => c && (c === ALL_SERVICES || categories.includes(c))) ?? ALL_SERVICES;
-  const groups = (category === ALL_SERVICES ? categories : [category]).map((name) => ({
-    name,
-    rows: offered.filter((s) => s.category === name),
-  }));
+  const groups = categories.map((name) => ({ name, rows: offered.filter((s) => s.category === name) }));
+
+  // Arriving with ?service=<id>: bring that service into view once, under the pinned row. Choosing a
+  // service afterwards never scrolls.
+  const arrived = useRef(false);
+  useEffect(() => {
+    if (arrived.current || loading || !selectedId) return;
+    arrived.current = true;
+    const el = document.querySelector<HTMLElement>(`[data-service-id="${CSS.escape(selectedId)}"]`);
+    if (el) requestAnimationFrame(() => scrollBelowBars(el));
+  }, [loading, selectedId]);
 
   const select = (id: string) => {
     if (!branch) return;
-    setPicked(category); // keep the tab we are on; the new choice must not move us to its category
     go("services", { branch: branch.id, service: id }, "replace");
   };
   const next = () => branch && selectedId && go("time", { branch: branch.id, service: selectedId, date: params.date });
@@ -90,11 +93,11 @@ export function ServicesStep() {
             </div>
           ) : (
             <>
-              {categories.length > 1 && <CategoryTabs categories={categories} active={category} onChange={setPicked} />}
+              {categories.length > 1 && <CategoryTabs categories={categories} />}
               <div className="mt-2 flex flex-col gap-6">
                 {groups.map(({ name, rows }) => (
-                  <div key={name}>
-                    {category === ALL_SERVICES && categories.length > 1 && (
+                  <div key={name} {...{ [GROUP_ATTR]: name }}>
+                    {categories.length > 1 && (
                       <h3 className="font-[family-name:var(--font-inter)] text-[11px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">
                         {name}
                       </h3>
@@ -107,6 +110,7 @@ export function ServicesStep() {
                           // so expanding it never selects the service.
                           <li
                             key={s.id}
+                            data-service-id={s.id}
                             className={`rounded-[var(--radius-md)] border transition-colors duration-150 ${
                               checked ? "border-primary bg-primary/5" : "border-border bg-card hover:border-foreground/30"
                             }`}

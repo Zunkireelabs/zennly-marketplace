@@ -1,18 +1,16 @@
 "use client";
 
-import { useState } from "react";
 import { formatDuration } from "@/lib/providers";
 import { AmenityIcon } from "./amenity-icons";
 import { useProviderUi } from "./provider-shell";
 import { Price } from "@/components/ui/price";
 import { ServiceDescription } from "./service-description";
-import { ALL_SERVICES, CategoryTabs } from "./category-tabs";
+import { CategoryTabs, GROUP_ATTR } from "./category-tabs";
 
 export function ServicesSection() {
   const { provider, availability, openBooking } = useProviderUi();
-  const [category, setCategory] = useState(ALL_SERVICES);
-  // "All services" shows every category under its own subheading, in the studio's category order.
-  const groups = (category === ALL_SERVICES ? provider.serviceCategories : [category]).map((name) => ({
+  // Every category under its own subheading, in the studio's category order (the tabs use the same order).
+  const groups = provider.serviceCategories.map((name) => ({
     name,
     rows: provider.services.filter((s) => s.category === name),
   }));
@@ -21,16 +19,14 @@ export function ServicesSection() {
     <section id="services" className="scroll-mt-20 pt-12">
       <h2 className="text-2xl font-semibold">Services</h2>
 
-      <CategoryTabs categories={provider.serviceCategories} active={category} onChange={setCategory} />
+      <CategoryTabs categories={provider.serviceCategories} />
 
       <div className="mt-2 flex flex-col gap-6">
         {groups.map(({ name, rows }) => (
-          <div key={name}>
-            {category === ALL_SERVICES && (
-              <h3 className="font-[family-name:var(--font-inter)] text-[11px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">
-                {name}
-              </h3>
-            )}
+          <div key={name} {...{ [GROUP_ATTR]: name }}>
+            <h3 className="font-[family-name:var(--font-inter)] text-[11px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">
+              {name}
+            </h3>
             <ul className="mt-3 flex flex-col divide-y divide-border rounded-[var(--radius-lg)] border border-border bg-card">
               {rows.map((service) => (
                 <li key={service.id} className="flex items-start justify-between gap-4 p-5">
