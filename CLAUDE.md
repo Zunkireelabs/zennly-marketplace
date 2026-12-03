@@ -64,8 +64,43 @@ field-name mismatches and dropped fields that no component could reveal.
 
 ## Git
 
-Push to the feature branch. **Never open a PR** — the owner has corrected this
-explicitly. Commit only when asked.
+The company standard applies (see Plane section below). There is no `stage`
+branch: `main` is the only long-lived branch and it deploys to production.
+
+- Branch `feature/ZMKT-n-short-name` (or `fix/`, `hotfix/`), key in capitals.
+  Existing `ZNLY-` branches keep their names; their PRs use the ZMKT id.
+- PR targets `main`, titled `ZMKT-n: what it does`. A PR without the id in its
+  title does not get merged.
+- **Push, open a PR and merge only on Sadin's explicit OK**, every time. Merge
+  is Sadin's call. Commit only when asked.
+
+## Task Management — Plane is the single source of truth
+
+All development work is tracked in **Plane** (project **Zennly Marketplace**, key `ZMKT`, workspace
+`zunkireelabs`), via the `plane` MCP server. If the `plane` tools are missing, run `/mcp` → plane →
+authenticate.
+
+- Project id: `4bf60e29-9983-446f-94db-dd6f44f99636`. Ids and queries: `.claude/skills/project-pm/plane.md`.
+- No work without a ticket. Search Plane first; create one only if none exists.
+- Ticket id goes in the branch name and PR title: `feature/ZMKT-123-short-name`, `ZMKT-123: ...`
+- Move the ticket as the work moves:
+  `Backlog → Todo → In Progress → In Review (PR open) → Done (live on main)`.
+  **On Stage is not used**: there is no stage branch, PRs go straight to `main`.
+- Done means live in production, not merged.
+- Anything you can't verify gets the `needs-verification` label; never state it as fact.
+
+**HARD RULE — every developer, every session (human or Claude), no exceptions:**
+1. **Your work is in Plane before you start it.** Every fix, feature, migration, data fix, hotfix, investigation
+   or follow-up has a `ZMKT` ticket with an assignee. Untracked work is not allowed, however small.
+2. **One ticket per piece of work — no duplicates.** Search Plane before creating. If someone else's ticket
+   already covers it, comment on that ticket or link a child; never open a second one.
+3. **`tasks/TRACKER.md` is the one to-do file in this repo.** It is **generated from Plane** by
+   `/project-pm sync`. **Never hand-edit it, and never push its content back into Plane.** A git conflict in
+   it → take either side and re-run sync. Use `/project-pm` for "status", "what's mine?", "start ZMKT-n", "sync".
+4. **No other to-do lists.** Not in `todo.md`, handoffs, briefs, PR descriptions or session logs.
+5. **Claim your migration number in Plane** (in the ticket description) after checking `prisma/migrations`
+   on `main` and open PRs. Two PRs must never use the same number.
+6. **Keep the state honest** as the work moves. A PR without a `ZMKT` id in its title doesn't get merged.
 
 ## Tooling
 
