@@ -56,6 +56,13 @@ async function ask(orgSlug: string): Promise<StudioStatus> {
   }
 }
 
+/** Would getStudioStatus answer from its cache right now? Read-only; only used by the ZMKT-41 timing log. */
+export function isStudioStatusCached(orgSlug: string | null | undefined): boolean {
+  if (!orgSlug) return false;
+  const hit = cache.get(orgSlug);
+  return !!hit && Date.now() - hit.at < hit.ttl;
+}
+
 export async function getStudioStatus(orgSlug: string): Promise<StudioStatus> {
   const hit = cache.get(orgSlug);
   if (hit && Date.now() - hit.at < hit.ttl) return hit.value;
