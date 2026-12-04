@@ -1,10 +1,11 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Provider } from "@/lib/providers";
 import { branchBookability, getNepalToday, type Bookability, type BranchHours } from "./engine-availability";
 import { initialBranch, needsLocationStep as shouldAskForLocation } from "./engine-branches";
 import { isEngineActive } from "./engine-flag";
+import { createLatestRequest } from "./latest-request";
 import {
   fetchEngineOrg,
   fetchEngineBranches,
@@ -14,6 +15,10 @@ import {
   fetchEngineRoomCount,
   fetchEngineClosedRanges,
   fetchEngineGenderHeadcount,
+  fetchEngineTherapists,
+  fetchEngineTherapistWindow,
+  type EngineTherapist,
+  type EngineTherapistBusyRow,
   type EngineBranch,
   type EngineService,
   type EngineBooking,
@@ -36,11 +41,16 @@ import {
  * branch B's fetch is in flight) is a brief, harmless staleness during a within-drawer branch
  * change, not a correctness issue.
  */
-export function useEngineBooking(provider: Provider, open: boolean) {
+export function useEngineBooking(provider: Provider, open: boolean, withStaff = false) {
   const active = isEngineActive(provider.engineProviderId);
   const orgSlug = provider.engineProviderId;
 
   const [enableRooms, setEnableRooms] = useState(true);
+  // The studio's own staff settings (bookX settings), read with the org. Only the booking pages ask for staff.
+  const [orgLoaded, setOrgLoaded] = useState(false);
+  const [showStaffSelection, setShowStaffSelection] = useState(false);
+  const [enableStaffRatings, setEnableStaffRatings] = useState(false);
+  const [staffLabel, setStaffLabel] = useState("Professional");
   const [branches, setBranches] = useState<EngineBranch[]>([]);
   const [branchesLoaded, setBranchesLoaded] = useState(false);
   const [selectedBranch, setSelectedBranch] = useState<EngineBranch | null>(null);
@@ -54,6 +64,17 @@ export function useEngineBooking(provider: Provider, open: boolean) {
   const [closedRanges, setClosedRanges] = useState<ClosedRange[] | null>(null);
   const [hours, setHours] = useState<BranchHours | null>(null);
   const [availabilityLoaded, setAvailabilityLoaded] = useState(false);
+
+  // Who can do the chosen service here, and when each is busy. null window = couldn't be read.
+  const [therapists, setTherapists] = useState<EngineTherapist[]>([]);
+  // "branchId:serviceId" the list above was loaded for, so a caller can wait for the RIGHT one.
+  const [therapistsKey, setTherapistsKey] = useState<string | null>(null);
+  // "branchId:serviceId" whose staff list could not be read (so the step can offer a retry, not skip itself).
+  const [therapistsFailedKey, setTherapistsFailedKey] = useState<string | null>(null);
+  const [therapistWindow, setTherapistWindow] = useState<EngineTherapistBusyRow[] | null>(null);
+  // Counts every finished availability load, so a caller can tell a refresh has landed.
+  const [availabilityVersion, setAvailabilityVersion] = useState(0);
+  const [refreshTick, setRefreshTick] = useState(0);
 
   const [genderCounts, setGenderCounts] = useState({ male: 0, female: 0 });
   // "branchId:serviceId" the headcount above was loaded for, so a caller can wait for the RIGHT one.
@@ -71,11 +92,16 @@ export function useEngineBooking(provider: Provider, open: boolean) {
     // Branches are looked up by org_id, which this also resolves from the slug.
     fetchEngineOrg(orgSlug).then((org) => {
       if (cancelled) return;
+      setOrgLoaded(true);
       if (!org) {
         setBranchesLoaded(true);
         return;
       }
       setEnableRooms(org.enableRooms);
+      setShowStaffSelection(org.showStaffSelection);
+      setEnableStaffRatings(org.enableStaffRatings);
+      // The studio's own word for staff ("Therapist"…) is not used in headings: the step is "Professional".
+      setStaffLabel(org.staffLabel);
       fetchEngineBranches(org.id).then((rows) => {
         if (cancelled) return;
         setBranches(rows);
@@ -125,6 +151,7 @@ export function useEngineBooking(provider: Provider, open: boolean) {
   // Rooms + bookings + closed ranges for the branch's effective advance-booking window — fetched
   // once per branch, not per date click, mirroring book-spa's own DateTimeSelection.jsx.
   const advanceBookingDays = selectedBranch?.advanceBookingDays ?? 30;
+  const staffOn = withStaff && showStaffSelection;
   useEffect(() => {
     if (!active || !selectedBranch) return;
     let cancelled = false;
@@ -136,26 +163,67 @@ export function useEngineBooking(provider: Provider, open: boolean) {
       fetchEngineAvailabilityWindow(selectedBranch.id, start, end),
       fetchEngineClosedRanges(selectedBranch.id, start, end),
       fetchEngineBranchHours(selectedBranch.id),
-    ]).then(([window, ranges, branchHours]) => {
+      // In parallel with the branch's own range: no waterfall.
+      staffOn && orgSlug ? fetchEngineTherapistWindow(orgSlug, selectedBranch.id, start, end) : Promise.resolve(null),
+    ]).then(([window, ranges, branchHours, busy]) => {
       if (cancelled) return;
       setRooms(window.rooms);
       setBookings(window.bookings);
       setClosedRanges(ranges);
       setHours(branchHours);
+      setTherapistWindow(busy);
       setAvailabilityLoaded(true);
+      setAvailabilityVersion((v) => v + 1);
     });
     return () => {
       cancelled = true;
     };
-  }, [active, selectedBranch, advanceBookingDays]);
+    // refreshTick: asked to load again (a booking was refused, so the times shown may be stale).
+  }, [active, selectedBranch, advanceBookingDays, staffOn, orgSlug, refreshTick]);
+
+  const refreshAvailability = useCallback(() => setRefreshTick((t) => t + 1), []);
+
+  /** Who can do this service at the selected branch, in the studio's own order. Loaded early (while still on Services). */
+  const therapistRequests = useRef(createLatestRequest());
+  // A different branch: nothing asked for the old one applies any more.
+  useEffect(() => {
+    const requests = therapistRequests.current;
+    return () => requests.invalidate();
+  }, [selectedBranch]);
+  const loadTherapists = useCallback(
+    async (serviceId: string) => {
+      if (!orgSlug || !selectedBranch) return;
+      const token = therapistRequests.current.begin();
+      const key = `${selectedBranch.id}:${serviceId}`;
+      setTherapistsFailedKey(null);
+      const rows = await fetchEngineTherapists(orgSlug, selectedBranch.id, [serviceId]);
+      // Last request wins: a slow answer for an earlier service (or branch) must not replace this one's.
+      if (!therapistRequests.current.isLatest(token)) return;
+      if (rows === null) {
+        setTherapistsFailedKey(key);
+        return;
+      }
+      setTherapists(rows);
+      setTherapistsKey(key);
+    },
+    [orgSlug, selectedBranch]
+  );
 
   const pickBranch = useCallback((branch: EngineBranch) => setSelectedBranch(branch), []);
 
   /** Fetches the gender-eligible headcount for one service at the selected branch. */
+  const genderRequests = useRef(createLatestRequest());
+  useEffect(() => {
+    const requests = genderRequests.current;
+    return () => requests.invalidate();
+  }, [selectedBranch]);
   const loadGenderCounts = useCallback(
     async (serviceId: string) => {
       if (!orgSlug || !selectedBranch) return;
+      const token = genderRequests.current.begin();
       const counts = await fetchEngineGenderHeadcount(orgSlug, selectedBranch.id, serviceId);
+      // Last request wins, as for the staff list: a slow answer for an earlier service is dropped.
+      if (!genderRequests.current.isLatest(token)) return;
       setGenderCounts(counts);
       setGenderCountsKey(`${selectedBranch.id}:${serviceId}`);
     },
@@ -168,6 +236,17 @@ export function useEngineBooking(provider: Provider, open: boolean) {
     () => ({
       active,
       enableRooms,
+      orgLoaded,
+      showStaffSelection,
+      enableStaffRatings,
+      staffLabel,
+      therapists,
+      therapistsKey,
+      therapistsFailedKey,
+      therapistWindow,
+      availabilityVersion,
+      refreshAvailability,
+      loadTherapists,
       branches,
       branchesLoaded,
       selectedBranch,
@@ -189,6 +268,17 @@ export function useEngineBooking(provider: Provider, open: boolean) {
     [
       active,
       enableRooms,
+      orgLoaded,
+      showStaffSelection,
+      enableStaffRatings,
+      staffLabel,
+      therapists,
+      therapistsKey,
+      therapistsFailedKey,
+      therapistWindow,
+      availabilityVersion,
+      refreshAvailability,
+      loadTherapists,
       branches,
       branchesLoaded,
       selectedBranch,

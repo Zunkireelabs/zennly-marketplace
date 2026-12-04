@@ -5,6 +5,8 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useAuth } from "@/lib/auth/auth-provider";
 import type { Provider, Service } from "@/lib/providers";
 import { useEngineBooking } from "@/lib/booking/use-engine-booking";
+import type { EngineTherapist } from "@/lib/booking/engine-data";
+import { isStaffProblemCode, isTimeGoneCode, nearestFreeTimes, type NearTime } from "@/lib/booking/nearest-times";
 import { computeSoloSlots, getNepalToday, minutesToTime24, timeToMinutes, type SoloDay } from "@/lib/booking/engine-availability";
 import { createBookingAttempt } from "@/lib/booking/booking-attempt";
 import { readBookedSummary, type BookedSummary } from "@/lib/booking/booked-summary";
@@ -15,6 +17,9 @@ import {
   datesBetween,
   lastBookableDay,
   parseBookParams,
+  resolveStaffChoice,
+  ANY_STAFF,
+  type StaffChoice,
   type BookParams,
   type BookStep,
 } from "@/lib/booking/booking-route";
@@ -25,6 +30,31 @@ import {
  * All the real work is done by the ZNLY-333 modules (engine data, availability, booking attempt,
  * booked summary, resume, plain-language errors); this only wires them to the pages.
  */
+
+/** The professional part of the booking, worked out once so every step reads the same answer. */
+type StaffState = {
+  /** The studio lets customers choose (its bookX setting). Off: nothing about staff shows anywhere. */
+  on: boolean;
+  /** The list for the chosen service and branch has loaded. */
+  ready: boolean;
+  /** The list could not be read: the steps say so and offer a retry, rather than quietly booking "any". */
+  failed: boolean;
+  retry: () => void;
+  /** The studio's settings have loaded, so the number of steps is known. Until then the step bar is hidden (no 3 to 4 flicker). */
+  known: boolean;
+  /** What the step bar counts: stepShown, but it only changes once the chosen service's list is known, so "of 4" never flickers. */
+  headerShown: boolean;
+  /** The Professional step is part of this booking: on, and 2 or more can do the service (until known: yes). */
+  stepShown: boolean;
+  list: EngineTherapist[];
+  ratings: boolean;
+  choice: StaffChoice;
+  member: EngineTherapist | null;
+  /** "Any professional" or the person's name; null when the studio doesn't offer a choice. */
+  withLabel: string | null;
+  /** The step the customer must go back to for a missing or no-longer-eligible choice, once known. */
+  redirect: BookStep | null;
+};
 
 type Confirmation = { name: string; phone: string; notes: string };
 
@@ -37,6 +67,10 @@ type Flow = {
   multiBranch: boolean;
   service: Service | null;
   totalMinutes: number;
+  staff: StaffState;
+  /** After a refused booking whose time went: the nearest free times, once the fresh availability is in. */
+  recovery: { loading: boolean; times: NearTime[] } | null;
+  chooseNearTime: (t: NearTime) => void;
   go: (step: BookStep, params?: BookParams, mode?: "push" | "replace") => void;
   /** Real availability for the whole window; null until everything it needs has loaded. */
   days: SoloDay[] | null;
@@ -118,7 +152,7 @@ function Inner({ provider, children }: { provider: Provider; children: React.Rea
   const sp = useSearchParams();
   const params = useMemo(() => parseBookParams(sp), [sp]);
   const { user, openLogin } = useAuth();
-  const engine = useEngineBooking(provider, true);
+  const engine = useEngineBooking(provider, true, true);
 
   // Put the branch named in the URL in place (a one-branch studio is picked by the hook itself).
   const { branches, branchesLoaded, selectedBranch, pickBranch } = engine;
@@ -132,15 +166,71 @@ function Inner({ provider, children }: { provider: Provider; children: React.Rea
   const service = useMemo(() => provider.services.find((s) => s.id === params.service) ?? null, [provider.services, params.service]);
   const totalMinutes = service ? Math.max(...service.durations) : 0;
 
-  // The headcount of eligible staff is per service (as in the drawer).
-  const { loadGenderCounts, genderCountsKey } = engine;
+  // Who can do this service here: asked as soon as a service is in the URL, so the Professional step is
+  // instant. Only for a studio that lets customers choose.
+  const { loadGenderCounts, genderCountsKey, loadTherapists, therapistsKey, therapists, showStaffSelection } = engine;
+  const staffOn = showStaffSelection;
   useEffect(() => {
-    if (branchReady && service) loadGenderCounts(service.id);
+    if (branchReady && service && staffOn) loadTherapists(service.id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [branchReady, service?.id]);
+  }, [branchReady, service?.id, staffOn]);
 
+  const staffReady = Boolean(staffOn && selectedBranch && service && therapistsKey === `${selectedBranch.id}:${service.id}`);
+  const staffList = useMemo(() => (staffReady ? therapists : []), [staffReady, therapists]);
+  const eligibleIds = useMemo(() => staffList.map((t) => t.id), [staffList]);
+  const staffChoice = useMemo(() => resolveStaffChoice(params.staff, eligibleIds), [params.staff, eligibleIds]);
+  const stepShown = staffOn && (!staffReady || staffList.length >= 2);
+  const staffMember = staffChoice.kind === "kept" ? (staffList.find((t) => t.id === staffChoice.staffId) ?? null) : null;
+
+  // The headcount of eligible staff is per service (as in the drawer). Only the no-staff-choice path needs
+  // it: with a choice on, availability comes from the professionals themselves (unless nobody is eligible).
+  useEffect(() => {
+    if (!branchReady || !service) return;
+    if (!staffOn || (staffReady && staffList.length === 0)) loadGenderCounts(service.id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [branchReady, service?.id, staffOn, staffReady, staffList.length]);
+
+  const staffFilter = useMemo(() => {
+    if (!staffOn || !staffReady || staffList.length === 0) return null;
+    if (staffChoice.kind === "kept") return { therapistId: staffChoice.staffId, eligibleIds };
+    if (staffChoice.kind === "not-eligible") return undefined; // nothing to compute: the customer must choose again
+    return { therapistId: null, eligibleIds };
+  }, [staffOn, staffReady, staffList.length, staffChoice, eligibleIds]);
+
+  // Keep the step bar's count steady: follow stepShown only while it is settled for the chosen service.
+  const staffSettled = branchReady && (!staffOn || staffReady);
+  const [headerShown, setHeaderShown] = useState<boolean | null>(null);
+  if (staffSettled && headerShown !== stepShown) setHeaderShown(stepShown);
+
+  const staff: StaffState = {
+    failed: Boolean(staffOn && !staffReady && selectedBranch && service && engine.therapistsFailedKey === `${selectedBranch.id}:${service.id}`),
+    retry: () => {
+      if (service) loadTherapists(service.id);
+    },
+    known: engine.orgLoaded,
+    headerShown: headerShown ?? stepShown,
+    on: staffOn,
+    ready: staffReady,
+    stepShown,
+    list: staffList,
+    ratings: engine.enableStaffRatings,
+    choice: staffChoice,
+    member: staffMember,
+    // Nothing is said about "With:" until there is a choice (or nothing to choose from).
+    withLabel: !staffOn ? null : staffMember ? staffMember.name : staffChoice.kind === "none" && stepShown ? null : "Any professional",
+    redirect:
+      !staffOn || !staffReady
+        ? null
+        : staffChoice.kind === "not-eligible" || (stepShown && staffChoice.kind === "none")
+          ? "professional"
+          : null,
+  };
+
+  // A refused time's nearest-times offer belongs to Confirm only: leaving Confirm drops it.
+  const [recoveryFor, setRecoveryFor] = useState<{ date: string; time: string; version: number } | null>(null);
   const go = useCallback<Flow["go"]>(
     (step, p, mode = "push") => {
+      if (step !== "confirm") setRecoveryFor(null);
       const url = bookUrl(provider.slug, step, p ?? {});
       if (mode === "replace") router.replace(url, { scroll: false }); // a replace edits the URL in place: never jump the page
       else router.push(url);
@@ -154,14 +244,16 @@ function Inner({ provider, children }: { provider: Provider; children: React.Rea
 
   const days = useMemo(() => {
     if (!branchReady || !selectedBranch || !service || !engine.availabilityLoaded) return null;
-    if (genderCountsKey !== `${selectedBranch.id}:${service.id}`) return null;
+    if (staffOn && (!staffReady || staffFilter === undefined)) return null;
+    // No staff filter (no choice, or nobody eligible): the headcount decides, so it must have loaded.
+    if (!staffFilter && genderCountsKey !== `${selectedBranch.id}:${service.id}`) return null;
     return computeSoloSlots({
       dates: datesBetween(minISO, maxISO),
       rooms: engine.rooms,
       bookings: engine.bookings,
-      therapistWindowRows: null,
-      therapistWindowError: false,
-      therapistFilter: null,
+      therapistWindowRows: staffFilter ? engine.therapistWindow : null,
+      therapistWindowError: Boolean(staffFilter) && engine.therapistWindow === null,
+      therapistFilter: staffFilter ?? null,
       durationMinutes: totalMinutes || 60,
       genderPreference: "no-preference",
       enableRooms: engine.enableRooms,
@@ -170,7 +262,7 @@ function Inner({ provider, children }: { provider: Provider; children: React.Rea
       hours: engine.hours,
       onlineCapacity: selectedBranch.onlineBookingCapacity,
     });
-  }, [branchReady, selectedBranch, service, engine, genderCountsKey, minISO, maxISO, totalMinutes]);
+  }, [branchReady, selectedBranch, service, engine, genderCountsKey, minISO, maxISO, totalMinutes, staffOn, staffReady, staffFilter]);
 
   // ---- booking ----
   const attemptRef = useRef(createBookingAttempt());
@@ -181,16 +273,36 @@ function Inner({ provider, children }: { provider: Provider; children: React.Rea
   const [booked, setBooked] = useState<BookedSummary | null>(null);
   const studioPhone = selectedBranch?.phone ?? null;
 
+  // A refused booking whose time went (taken, room or online limit full): the nearest free times for the
+  // same choices, once fresh availability has landed. Never raw error text.
+  const availabilityVersion = engine.availabilityVersion;
+  const { refreshAvailability } = engine;
+  const recovery = useMemo(() => {
+    if (!recoveryFor) return null;
+    const fresh = engine.availabilityVersion > recoveryFor.version && days;
+    return { loading: !fresh, times: fresh ? nearestFreeTimes(days, { date: recoveryFor.date, time24: recoveryFor.time }) : [] };
+  }, [recoveryFor, engine.availabilityVersion, days]);
+
+  const chooseNearTime = useCallback(
+    (t: NearTime) => {
+      setRecoveryFor(null);
+      setConfirmError(null);
+      go("confirm", { ...params, date: t.date, time: t.time24.slice(0, 5), notice: undefined }, "replace");
+    },
+    [go, params]
+  );
+
   const rememberForLogin = useCallback(() => {
     if (!service || !params.date || !params.time) return;
     saveResume({
       slug: provider.slug,
       branchId: params.branch ?? null,
       serviceId: service.id,
+      staffId: staffOn && params.staff && params.staff !== ANY_STAFF ? params.staff : null,
       date: params.date,
       minutes: timeToMinutes(params.time),
     });
-  }, [provider.slug, params, service]);
+  }, [provider.slug, params, service, staffOn]);
 
   const submit = useCallback<Flow["submit"]>(
     async (c, forName) => {
@@ -216,6 +328,8 @@ function Inner({ provider, children }: { provider: Provider; children: React.Rea
             customerName: forName ?? c.name.trim(),
             customerPhone: c.phone.trim(),
             specialRequests: c.notes || null,
+            // A named professional only; "any" (or no choice) sends nothing and the studio assigns.
+            therapistIds: staffMember ? [staffMember.id] : null,
             // Same id on every retry of this attempt: the studio's system replays it rather than booking twice.
             clientRequestId: attemptRef.current.key(),
           }),
@@ -229,19 +343,27 @@ function Inner({ provider, children }: { provider: Provider; children: React.Rea
       setSubmitting(false);
       if (settled.kind === "booked") {
         clearResume();
-        const summary = readBookedSummary(settled.booking);
+        const summary = { ...readBookedSummary(settled.booking), withLabel: staff.withLabel };
+        setRecoveryFor(null);
         setBooked(summary);
         storeBooked(provider.slug, summary);
         router.replace(bookUrl(provider.slug, "done", { branch: selectedBranch.id }));
+      } else if (settled.kind === "refused" && isStaffProblemCode(settled.errorCode)) {
+        // The professional can't take it: back to choosing one, with a plain message there.
+        go("professional", { branch: selectedBranch.id, service: service.id, notice: "staff" }, "replace");
       } else if (settled.kind === "refused") {
         setConfirmError(bookingErrorMessage(settled.errorCode));
+        if (isTimeGoneCode(settled.errorCode)) {
+          setRecoveryFor({ date: params.date, time: params.time, version: availabilityVersion });
+          refreshAvailability();
+        } else setRecoveryFor(null);
       } else if (settled.kind === "retry") {
         setConfirmError(noAnswerRetryMessage(studioPhone));
       } else {
         setOutcomeUnknown(true);
       }
     },
-    [user, rememberForLogin, openLogin, selectedBranch, service, params, provider.slug, router, studioPhone]
+    [user, rememberForLogin, openLogin, selectedBranch, service, params, provider.slug, router, studioPhone, staffMember, staff.withLabel, go, refreshAvailability, availabilityVersion]
   );
 
   const value: Flow = {
@@ -252,6 +374,9 @@ function Inner({ provider, children }: { provider: Provider; children: React.Rea
     multiBranch: engine.branches.length > 1,
     service,
     totalMinutes,
+    staff,
+    recovery,
+    chooseNearTime,
     go,
     days,
     minISO,

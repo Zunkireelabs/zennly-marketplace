@@ -30,6 +30,7 @@ export function DoneStep() {
           <SummaryBlock
             provider={provider.name}
             services={booked.serviceName ? [booked.serviceName] : []}
+            withLabel={booked.withLabel ?? null}
             when={bookedWhen(booked, dateLabel)}
             total={booked.amount}
             minutes={null}

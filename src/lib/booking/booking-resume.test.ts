@@ -21,6 +21,14 @@ describe("booking resume (survive a Google login redirect)", () => {
     expect(loadResume("nuad-thai-spa", NOW + 1000, s)).toEqual({ ...STATE, savedAt: NOW });
   });
 
+  it("is not resumed by the drawer when it names a professional (the drawer would book 'any')", () => {
+    const s = fakeStorage();
+    saveResume({ ...STATE, staffId: "33333333-3333-4333-8333-333333333333" }, NOW, s);
+    expect(loadResume("nuad-thai-spa", NOW, s)).toBeNull();
+    saveResume({ ...STATE, staffId: null }, NOW, s);
+    expect(loadResume("nuad-thai-spa", NOW, s)?.staffId).toBeNull();
+  });
+
   it("a studio with a single branch (no branch id) round-trips too", () => {
     const s = fakeStorage();
     saveResume({ ...STATE, branchId: null }, NOW, s);

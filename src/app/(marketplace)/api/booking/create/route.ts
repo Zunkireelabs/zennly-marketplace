@@ -28,6 +28,8 @@ const Body = z.object({
   customerPhone: z.string().min(1).max(50),
   specialRequests: z.string().max(2000).nullish(),
   clientRequestId: z.string().uuid(),
+  // One named professional, or null / absent for "any professional" (the studio assigns).
+  therapistIds: z.array(engineId).max(1).nullish(),
 });
 
 const CREATE_TIMEOUT_MS = 10000;
@@ -98,12 +100,11 @@ export async function POST(request: NextRequest) {
           gender: profile?.gender ?? null,
         },
         special_requests: body.specialRequests ?? null,
-        // The drawer has no gender-preference picker yet (engine-availability.ts's
-        // computeSoloSlots is always called with "no-preference") and no therapist/professional
-        // picker at all — both are a later step's UI, not something to fabricate here. Passing
-        // null keeps this consistent with what availability was actually computed against.
+        // No gender-preference picker (availability is always computed with "no-preference").
         gender_preference: null,
-        therapist_ids: null,
+        // The professional the customer chose on the Professional step (the first id is primary),
+        // or null for "any professional": the studio's system assigns one.
+        therapist_ids: body.therapistIds && body.therapistIds.length > 0 ? body.therapistIds : null,
         idempotency_key: body.clientRequestId,
       }),
       signal: controller.signal,

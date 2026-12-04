@@ -12,7 +12,7 @@ import { useBookFlow } from "./flow";
 
 /** ② Pick one service. The choice is kept in the URL, so a refresh or Back never loses it. */
 export function ServicesStep() {
-  const { provider, engine, params, branchReady, multiBranch, go } = useBookFlow();
+  const { provider, engine, params, branchReady, multiBranch, staff, go } = useBookFlow();
   const [note, setNote] = useState<string | null>(null);
   const branch = engine.selectedBranch;
   const { branchesLoaded, branches, servicesLoaded } = engine;
@@ -60,7 +60,13 @@ export function ServicesStep() {
     if (!branch) return;
     go("services", { branch: branch.id, service: id }, "replace");
   };
-  const next = () => branch && selectedId && go("time", { branch: branch.id, service: selectedId, date: params.date });
+  // The Professional step comes next when the studio lets customers choose, unless the list is already
+  // known to have fewer than two people (then there is nothing to choose).
+  const next = () => {
+    if (!branch || !selectedId) return;
+    const choose = staff.on && (!staff.ready || staff.list.length >= 2);
+    go(choose ? "professional" : "time", { branch: branch.id, service: selectedId, date: params.date });
+  };
 
   return (
     <div className="flex flex-col gap-8">

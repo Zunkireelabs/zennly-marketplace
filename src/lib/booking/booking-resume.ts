@@ -13,6 +13,8 @@ export type ResumeState = {
   slug: string;
   branchId: string | null;
   serviceId: string;
+  /** The professional chosen, when the studio lets customers choose; null/absent = any. */
+  staffId?: string | null;
   date: string; // YYYY-MM-DD
   minutes: number; // slot start, minutes from midnight
   savedAt: number;
@@ -78,6 +80,7 @@ export function loadResume(
     (p.branchId === null || typeof p.branchId === "string") &&
     typeof p.serviceId === "string" &&
     p.serviceId.length > 0 &&
+    (p.staffId === undefined || p.staffId === null || typeof p.staffId === "string") &&
     typeof p.date === "string" &&
     /^\d{4}-\d{2}-\d{2}$/.test(p.date) &&
     typeof p.minutes === "number" &&
@@ -96,6 +99,9 @@ export function loadResume(
     return null;
   }
   if (state.slug !== slug) return null; // someone else's studio: leave it for that page
+  // A named professional is carried by the booking pages' own URL. The older drawer has no professional
+  // choice and would book "any" instead, so it must not resume a record that names one.
+  if (state.staffId) return null;
   return state;
 }
 
