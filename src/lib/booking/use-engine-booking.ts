@@ -69,6 +69,8 @@ export function useEngineBooking(provider: Provider, open: boolean, withStaff = 
   const [therapists, setTherapists] = useState<EngineTherapist[]>([]);
   // "branchId:serviceId" the list above was loaded for, so a caller can wait for the RIGHT one.
   const [therapistsKey, setTherapistsKey] = useState<string | null>(null);
+  // "branchId:serviceId" whose staff list could not be read (so the step can offer a retry, not skip itself).
+  const [therapistsFailedKey, setTherapistsFailedKey] = useState<string | null>(null);
   const [therapistWindow, setTherapistWindow] = useState<EngineTherapistBusyRow[] | null>(null);
   // Counts every finished availability load, so a caller can tell a refresh has landed.
   const [availabilityVersion, setAvailabilityVersion] = useState(0);
@@ -192,11 +194,17 @@ export function useEngineBooking(provider: Provider, open: boolean, withStaff = 
     async (serviceId: string) => {
       if (!orgSlug || !selectedBranch) return;
       const token = therapistRequests.current.begin();
+      const key = `${selectedBranch.id}:${serviceId}`;
+      setTherapistsFailedKey(null);
       const rows = await fetchEngineTherapists(orgSlug, selectedBranch.id, [serviceId]);
       // Last request wins: a slow answer for an earlier service (or branch) must not replace this one's.
       if (!therapistRequests.current.isLatest(token)) return;
+      if (rows === null) {
+        setTherapistsFailedKey(key);
+        return;
+      }
       setTherapists(rows);
-      setTherapistsKey(`${selectedBranch.id}:${serviceId}`);
+      setTherapistsKey(key);
     },
     [orgSlug, selectedBranch]
   );
@@ -234,6 +242,7 @@ export function useEngineBooking(provider: Provider, open: boolean, withStaff = 
       staffLabel,
       therapists,
       therapistsKey,
+      therapistsFailedKey,
       therapistWindow,
       availabilityVersion,
       refreshAvailability,
@@ -265,6 +274,7 @@ export function useEngineBooking(provider: Provider, open: boolean, withStaff = 
       staffLabel,
       therapists,
       therapistsKey,
+      therapistsFailedKey,
       therapistWindow,
       availabilityVersion,
       refreshAvailability,

@@ -196,7 +196,7 @@ export async function fetchEngineTherapists(
   orgSlug: string,
   branchId: string,
   serviceIds: string[]
-): Promise<EngineTherapist[]> {
+): Promise<EngineTherapist[] | null> {
   const client = getEngineClient();
   if (!client) return [];
   const { data, error } = await client.rpc("public_get_bookable_therapists", {
@@ -205,7 +205,8 @@ export async function fetchEngineTherapists(
     p_service_ids: serviceIds.length > 0 ? serviceIds : null,
     p_for_group_booking: false,
   });
-  if (error || !data) return [];
+  // null = the read failed. That is not the same as "nobody can do this": an empty list is a real answer.
+  if (error || !data) return null;
   return (data as Record<string, unknown>[]).map((t) => ({
     id: String(t.id),
     name: String(t.name),

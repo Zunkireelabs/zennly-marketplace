@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { ANY_STAFF, bookUrl, earliestMissingStep } from "@/lib/booking/booking-route";
 import type { EngineTherapist } from "@/lib/booking/engine-data";
@@ -57,6 +57,7 @@ export function ProfessionalStep() {
   }, [branchesLoaded, branchReady, staff.on, branch, params.service, params.date, go]);
 
   const loading = !branchReady || !staff.ready || staff.list.length < 2;
+  const failed = staff.failed;
   const selected = staff.choice.kind === "kept" ? staff.choice.staffId : staff.choice.kind === "any" ? ANY_STAFF : null;
 
   // Choosing a card is the choice: it goes straight on to Time. Back from Time returns here with it marked.
@@ -90,7 +91,20 @@ export function ProfessionalStep() {
             </div>
           )}
 
-          {loading ? (
+          {failed ? (
+            <div className="mt-4 flex flex-col items-start gap-3">
+              <Notice tone="error" role="alert">
+                We couldn&apos;t load the list of professionals. Check your connection and try again.
+              </Notice>
+              <button
+                type="button"
+                onClick={staff.retry}
+                className="text-sm font-semibold text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:underline"
+              >
+                Try again
+              </button>
+            </div>
+          ) : loading ? (
             <ul aria-label="Loading professionals" className="mt-4 flex flex-col gap-2">
               {[0, 1, 2].map((i) => (
                 <li key={i} className="flex h-[4.5rem] animate-pulse items-center gap-3 rounded-[var(--radius-md)] border border-border bg-muted/50 p-4">
@@ -169,16 +183,44 @@ export function ProfessionalStep() {
 
 /** A professional's profile: a bottom sheet on a phone, a centred card from `sm` up. */
 function ProfileSheet({ person, showRating, onClose, onChoose }: { person: EngineTherapist; showRating: boolean; onClose: () => void; onChoose: () => void }) {
+  const dialogRef = useRef<HTMLDivElement>(null);
+  // The latest onClose, without making the focus handling below start over on every render.
+  const closeRef = useRef(onClose);
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    closeRef.current = onClose;
   }, [onClose]);
+  useEffect(() => {
+    // Opened from the "View profile" button: give focus back to it on close.
+    const opener = document.activeElement as HTMLElement | null;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") return closeRef.current();
+      if (e.key !== "Tab" || !dialogRef.current) return;
+      // Keep Tab inside the dialog: the controls behind it are not reachable while it is open.
+      const items = [...dialogRef.current.querySelectorAll<HTMLElement>("button:not([tabindex='-1']), a[href]")];
+      if (items.length === 0) return;
+      const first = items[0];
+      const last = items[items.length - 1];
+      const active = document.activeElement;
+      if (e.shiftKey && (active === first || !dialogRef.current.contains(active))) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && (active === last || !dialogRef.current.contains(active))) {
+        e.preventDefault();
+        first.focus();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      opener?.focus();
+    };
+  }, []);
 
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center" role="presentation">
       <button type="button" aria-label="Close profile" tabIndex={-1} onClick={onClose} className="absolute inset-0 cursor-default bg-foreground/40" />
       <div
+        ref={dialogRef}
         role="dialog"
         aria-modal="true"
         aria-label={`${person.name}, profile`}

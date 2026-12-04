@@ -37,6 +37,9 @@ type StaffState = {
   on: boolean;
   /** The list for the chosen service and branch has loaded. */
   ready: boolean;
+  /** The list could not be read: the steps say so and offer a retry, rather than quietly booking "any". */
+  failed: boolean;
+  retry: () => void;
   /** The studio's settings have loaded, so the number of steps is known. Until then the step bar is hidden (no 3 to 4 flicker). */
   known: boolean;
   /** What the step bar counts: stepShown, but it only changes once the chosen service's list is known, so "of 4" never flickers. */
@@ -200,6 +203,10 @@ function Inner({ provider, children }: { provider: Provider; children: React.Rea
   if (staffSettled && headerShown !== stepShown) setHeaderShown(stepShown);
 
   const staff: StaffState = {
+    failed: Boolean(staffOn && !staffReady && selectedBranch && service && engine.therapistsFailedKey === `${selectedBranch.id}:${service.id}`),
+    retry: () => {
+      if (service) loadTherapists(service.id);
+    },
     known: engine.orgLoaded,
     headerShown: headerShown ?? stepShown,
     on: staffOn,
@@ -219,8 +226,11 @@ function Inner({ provider, children }: { provider: Provider; children: React.Rea
           : null,
   };
 
+  // A refused time's nearest-times offer belongs to Confirm only: leaving Confirm drops it.
+  const [recoveryFor, setRecoveryFor] = useState<{ date: string; time: string; version: number } | null>(null);
   const go = useCallback<Flow["go"]>(
     (step, p, mode = "push") => {
+      if (step !== "confirm") setRecoveryFor(null);
       const url = bookUrl(provider.slug, step, p ?? {});
       if (mode === "replace") router.replace(url, { scroll: false }); // a replace edits the URL in place: never jump the page
       else router.push(url);
@@ -265,7 +275,6 @@ function Inner({ provider, children }: { provider: Provider; children: React.Rea
 
   // A refused booking whose time went (taken, room or online limit full): the nearest free times for the
   // same choices, once fresh availability has landed. Never raw error text.
-  const [recoveryFor, setRecoveryFor] = useState<{ date: string; time: string; version: number } | null>(null);
   const availabilityVersion = engine.availabilityVersion;
   const { refreshAvailability } = engine;
   const recovery = useMemo(() => {

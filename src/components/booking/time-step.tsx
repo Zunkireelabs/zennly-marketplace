@@ -58,6 +58,16 @@ export function TimeStep() {
       <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_360px]">
         <div className="flex min-w-0 flex-col gap-8 pb-24 lg:pb-0">
           {gone && <Notice tone="error">That time is no longer available. Please pick another time.</Notice>}
+          {staff.failed && (
+            <div className="flex flex-col items-start gap-3">
+              <Notice tone="error" role="alert">
+                We couldn&apos;t load who is available for this service. Check your connection and try again.
+              </Notice>
+              <button type="button" onClick={staff.retry} className={linkClass}>
+                Try again
+              </button>
+            </div>
+          )}
 
           <section aria-label="Choose a day">
             <h2 className="text-2xl font-semibold">Choose a day</h2>

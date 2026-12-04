@@ -99,6 +99,9 @@ export function loadResume(
     return null;
   }
   if (state.slug !== slug) return null; // someone else's studio: leave it for that page
+  // A named professional is carried by the booking pages' own URL. The older drawer has no professional
+  // choice and would book "any" instead, so it must not resume a record that names one.
+  if (state.staffId) return null;
   return state;
 }
 
