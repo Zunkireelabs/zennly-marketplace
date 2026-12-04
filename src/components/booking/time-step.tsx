@@ -2,8 +2,9 @@
 
 import { useEffect } from "react";
 import { formatDuration } from "@/lib/providers";
-import { earliestMissingStep } from "@/lib/booking/booking-route";
+import { ANY_STAFF, earliestMissingStep } from "@/lib/booking/booking-route";
 import { timeToMinutes } from "@/lib/booking/engine-availability";
+import { nextFreeDay } from "@/lib/booking/nearest-times";
 import { closedDayMessage, dateLabel } from "@/components/provider/booking-drawer";
 import { Notice, StepHeader, SummaryPanel } from "./ui";
 import { useBookFlow } from "./flow";
@@ -16,9 +17,12 @@ const parts = (iso: string) => {
   return { weekday: WEEKDAY.format(date), month: MONTH.format(date), day: d };
 };
 
+const linkClass =
+  "text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:underline";
+
 /** ③ Pick a day (a strip, today to the studio's booking window) and a time. */
 export function TimeStep() {
-  const { engine, params, branchReady, service, totalMinutes, days, minISO, studioPhone, go } = useBookFlow();
+  const { engine, params, branchReady, service, totalMinutes, days, minISO, studioPhone, staff, go } = useBookFlow();
   const gone = params.notice === "gone";
   const { branchesLoaded } = engine;
 
@@ -26,8 +30,10 @@ export function TimeStep() {
   useEffect(() => {
     if (!branchesLoaded) return;
     const missing = earliestMissingStep({ branch: params.branch, service: params.service, date: "x", time: "x" });
-    if (missing !== "time" && missing !== "confirm") go(missing, params, "replace");
-  }, [branchesLoaded, params, go]);
+    if (missing !== "time" && missing !== "confirm") return go(missing, params, "replace");
+    // A professional missing or no longer able to do this service: choose again. Wait until the list is known.
+    if (staff.redirect) go(staff.redirect, { branch: params.branch, service: params.service }, "replace");
+  }, [branchesLoaded, params, go, staff.redirect]);
 
   const activeISO = params.date && params.date >= minISO ? params.date : minISO;
   const activeDay = days?.find((d) => d.date === activeISO) ?? null;
@@ -36,8 +42,12 @@ export function TimeStep() {
   const anyFree = slots.some((s) => s.isAvailable);
   const branch = engine.selectedBranch;
 
-  const choose = (date: string, time?: string) => branch && service && go("time", { branch: branch.id, service: service.id, date, time }, "replace");
-  const next = () => branch && service && params.time && go("confirm", { branch: branch.id, service: service.id, date: activeISO, time: params.time });
+  const choose = (date: string, time?: string) =>
+    branch && service && go("time", { branch: branch.id, service: service.id, staff: params.staff, date, time }, "replace");
+  const next = () =>
+    branch && service && params.time && go("confirm", { branch: branch.id, service: service.id, staff: params.staff, date: activeISO, time: params.time });
+  // A named professional with nothing free on the chosen day: say who, and where they are free next.
+  const nextFree = staff.member && days && activeDay && !activeDay.isClosed && !anyFree ? nextFreeDay(days, activeISO) : null;
 
   const timeOk = Boolean(params.time && slots.some((s) => s.isAvailable && timeToMinutes(s.time24) === timeToMinutes(params.time!)));
   const when = params.time && timeOk ? `${dateLabel(activeISO)} · ${slots.find((s) => timeToMinutes(s.time24) === timeToMinutes(params.time!))?.time12}` : dateLabel(activeISO);
@@ -96,6 +106,27 @@ export function TimeStep() {
                 <Notice>Loading times…</Notice>
               ) : activeDay?.isClosed ? (
                 <Notice>{closedDayMessage(activeDay.closedReason, studioPhone)}</Notice>
+              ) : staff.member && !anyFree ? (
+                <div className="flex flex-col gap-3">
+                  <Notice>
+                    {staff.member.name} has no free time on {dateLabel(activeISO)}
+                    {nextFree ? `, next free: ${dateLabel(nextFree)}.` : "."}
+                  </Notice>
+                  <div className="flex flex-wrap gap-x-5 gap-y-2 text-sm font-semibold">
+                    {nextFree && (
+                      <button type="button" onClick={() => choose(nextFree)} className={linkClass}>
+                        Go to {dateLabel(nextFree)}
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => branch && service && go("time", { branch: branch.id, service: service.id, staff: ANY_STAFF, date: activeISO }, "replace")}
+                      className={linkClass}
+                    >
+                      Switch to any professional
+                    </button>
+                  </div>
+                </div>
               ) : slots.length === 0 || !anyFree ? (
                 <Notice>{activeISO === minISO ? "No times left today. Try another day." : "No times left on this day. Try another date."}</Notice>
               ) : (

@@ -9,6 +9,7 @@ import {
   parseBookParams,
   previousStep,
   resolveServiceChoice,
+  resolveStaffChoice,
   stepsFor,
 } from "./booking-route";
 
@@ -118,5 +119,53 @@ describe("location card status (Kathmandu time)", () => {
   it("says nothing when hours are unknown", () => {
     expect(branchToday(null, null, noon)).toEqual({ hoursText: null, state: null });
     expect(branchToday({ weekly: [], openTime: null, closeTime: null }, [], noon)).toEqual({ hoursText: null, state: null });
+  });
+});
+
+describe("the Professional step (ZMKT-43)", () => {
+  it("is in the step bar only when the studio shows staff", () => {
+    expect(stepsFor(false, true).map((s) => s.id)).toEqual(["services", "professional", "time", "confirm"]);
+    expect(stepsFor(true, true).map((s) => s.id)).toEqual(["location", "services", "professional", "time", "confirm"]);
+    expect(stepsFor(false).map((s) => s.id)).toEqual(["services", "time", "confirm"]);
+  });
+
+  it("puts staff after service in the URL and round-trips it", () => {
+    const staff = "11111111-2222-3333-4444-555555555555";
+    const p = { branch: "b1", service: "s1", staff, date: "2026-11-23", time: "09:00" };
+    const url = bookUrl("nuad", "confirm", p);
+    expect(url).toBe(`/providers/nuad/book/confirm?branch=b1&service=s1&staff=${staff}&date=2026-11-23&time=09:00`);
+    expect(parseBookParams(sp(url.split("?")[1]))).toEqual(p);
+    expect(bookUrl("nuad", "professional", { branch: "b1", service: "s1" })).toBe("/providers/nuad/book/professional?branch=b1&service=s1");
+    expect(parseBookParams(sp("staff=any")).staff).toBe("any");
+  });
+
+  it("drops a staff value that is not an id or 'any'", () => {
+    expect(parseBookParams(sp("staff=bob")).staff).toBeUndefined();
+    expect(parseBookParams(sp("notice=staff")).notice).toBe("staff");
+  });
+
+  it("Back from Time returns to Professional only when it is part of the booking", () => {
+    expect(previousStep("time", false, true)).toBe("professional");
+    expect(previousStep("time", false, false)).toBe("services");
+    expect(previousStep("professional", true, true)).toBe("services");
+  });
+
+  it("a missing professional sends the customer to Professional, only when staff shows", () => {
+    expect(earliestMissingStep({ branch: "b", service: "s", date: "d", time: "t" }, true)).toBe("professional");
+    expect(earliestMissingStep({ branch: "b", service: "s", staff: "any", date: "d", time: "t" }, true)).toBe("confirm");
+    expect(earliestMissingStep({ branch: "b", service: "s", date: "d", time: "t" }, false)).toBe("confirm");
+    expect(earliestMissingStep({ branch: "b", staff: "any" }, true)).toBe("services");
+  });
+
+  it("a professional who can't do the service is not kept", () => {
+    expect(resolveStaffChoice(undefined, ["a"])).toEqual({ kind: "none" });
+    expect(resolveStaffChoice("any", [])).toEqual({ kind: "any" });
+    expect(resolveStaffChoice("a", ["a", "b"])).toEqual({ kind: "kept", staffId: "a" });
+    expect(resolveStaffChoice("c", ["a", "b"])).toEqual({ kind: "not-eligible", staffId: "c" });
+  });
+
+  it("changing the service or branch drops the professional (those steps never pass it on)", () => {
+    // The services and location steps build their next URL without `staff`, so it is cleared by construction.
+    expect(bookUrl("nuad", "services", { branch: "b1", service: "s2" })).not.toContain("staff");
   });
 });

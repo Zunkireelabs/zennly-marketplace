@@ -25,10 +25,10 @@ export function Notice({ children, tone = "muted", role = "status" }: { children
 
 /** "Step n of N" micro-label, the segmented bar, and Back — the same look as the drawer's header. */
 export function StepHeader({ step }: { step: Exclude<BookStep, "done"> }) {
-  const { provider, multiBranch, params, go, locked } = useBookFlow();
-  const steps = stepsFor(multiBranch);
+  const { provider, multiBranch, params, go, locked, staff } = useBookFlow();
+  const steps = stepsFor(multiBranch, staff.headerShown);
   const index = Math.max(0, steps.findIndex((s) => s.id === step));
-  const prev = previousStep(step, multiBranch);
+  const prev = previousStep(step, multiBranch, staff.stepShown);
   const backHref = prev ? null : `/providers/${provider.slug}`;
 
   const backClass =
@@ -47,13 +47,13 @@ export function StepHeader({ step }: { step: Exclude<BookStep, "done"> }) {
               <ChevronLeftIcon />
             </button>
           ))}
-        <div className="min-w-0">
+        <div className={`min-w-0 ${staff.known ? "" : "invisible"}`}>
           <p className="font-[family-name:var(--font-inter)] text-[11px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">
             Step {index + 1} of {steps.length}
           </p>
         </div>
       </div>
-      <ol className="mt-4 flex gap-1" aria-label="Booking steps">
+      <ol className={`mt-4 flex gap-1 ${staff.known ? "" : "invisible"}`} aria-label="Booking steps">
         {steps.map((s, i) => (
           <li key={s.id} className="flex-1">
             <span className={`block h-1 rounded-[var(--radius-full)] ${i <= index ? "bg-primary" : "bg-muted"}`} />
@@ -84,7 +84,7 @@ export function SummaryPanel({
   disabled?: boolean;
   children?: React.ReactNode;
 }) {
-  const { provider, service, totalMinutes, engine } = useBookFlow();
+  const { provider, service, totalMinutes, engine, staff } = useBookFlow();
   const branch = engine.selectedBranch;
   const total = service?.price ?? 0;
   const button = (
@@ -108,6 +108,7 @@ export function SummaryPanel({
             provider={provider.name}
             branch={branch ? [branch.name, branch.address].filter(Boolean).join(" · ") : null}
             services={service ? [service.name] : []}
+            withLabel={service ? staff.withLabel : null}
             when={when ?? null}
             total={service ? total : null}
             minutes={service ? totalMinutes : null}
@@ -121,7 +122,7 @@ export function SummaryPanel({
       <div className="fixed inset-x-0 bottom-0 z-30 flex items-center justify-between gap-4 border-t border-border bg-background/95 px-5 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur lg:hidden">
         <div className="min-w-0">
           <p className="truncate text-xs text-muted-foreground">
-            {service ? `${service.name} · ${formatDuration([totalMinutes])}` : "No service selected"}
+            {service ? `${service.name} · ${formatDuration([totalMinutes])}${staff.withLabel ? ` · ${staff.withLabel}` : ""}` : "No service selected"}
           </p>
           <p className="font-mono text-lg font-semibold tabular-nums">
             <Price amount={total} engineProviderId={provider.engineProviderId} />

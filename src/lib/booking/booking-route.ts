@@ -6,31 +6,37 @@ import { isDateInRanges, minutesToTime12, nepalClock, slotRangeForDate, type Bra
  *
  *   /providers/:slug/book            ① Location (skipped for a one-branch studio)
  *   /providers/:slug/book/services   ② Services
+ *   /providers/:slug/book/professional  Professional (only when the studio lets customers choose; 2+ eligible)
  *   /providers/:slug/book/time       ③ Time
  *   /providers/:slug/book/confirm    ④ Confirm
  *   /providers/:slug/book/done       done
  */
 
-export type BookStep = "location" | "services" | "time" | "confirm" | "done";
+export type BookStep = "location" | "services" | "professional" | "time" | "confirm" | "done";
 
 export type BookParams = {
   branch?: string;
   service?: string;
+  /** A professional's id, or "any" for the most free times. Only used when the studio shows staff. */
+  staff?: string;
   /** YYYY-MM-DD */
   date?: string;
   /** HH:MM, 24-hour */
   time?: string;
   /** One-off message for the next page (not a choice): the saved time was taken meanwhile. */
-  notice?: "gone";
+  notice?: "gone" | "staff";
 };
 
-const PATH: Record<BookStep, string> = { location: "", services: "/services", time: "/time", confirm: "/confirm", done: "/done" };
+export const ANY_STAFF = "any";
+
+const PATH: Record<BookStep, string> = { location: "", services: "/services", professional: "/professional", time: "/time", confirm: "/confirm", done: "/done" };
 
 /** The step names the step bar shows, in order. Location is left out for a one-branch studio. */
-export function stepsFor(multiBranch: boolean): { id: Exclude<BookStep, "done">; label: string }[] {
+export function stepsFor(multiBranch: boolean, showStaff = false): { id: Exclude<BookStep, "done">; label: string }[] {
   const all = [
     { id: "location" as const, label: "Location" },
     { id: "services" as const, label: "Services" },
+    ...(showStaff ? [{ id: "professional" as const, label: "Professional" }] : []),
     { id: "time" as const, label: "Time" },
     { id: "confirm" as const, label: "Confirm" },
   ];
@@ -43,6 +49,7 @@ export function bookUrl(slug: string, step: BookStep, params: BookParams = {}): 
   const q: string[] = [];
   if (params.branch) q.push(`branch=${encodeURIComponent(params.branch)}`);
   if (params.service) q.push(`service=${encodeURIComponent(params.service)}`);
+  if (params.staff) q.push(`staff=${encodeURIComponent(params.staff)}`);
   if (params.date) q.push(`date=${params.date}`);
   if (params.time) q.push(`time=${params.time}`);
   if (params.notice) q.push(`notice=${params.notice}`);
@@ -58,29 +65,48 @@ export function parseBookParams(sp: SearchParamsLike): BookParams {
   const time = sp.get("time");
   const branch = sp.get("branch");
   const service = sp.get("service");
+  const staff = sp.get("staff");
+  const notice = sp.get("notice");
   return {
     branch: branch && branch.length <= 64 ? branch : undefined,
     service: service && service.length <= 64 ? service : undefined,
+    staff: staff && (staff === ANY_STAFF || /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(staff)) ? staff : undefined,
     date: date && /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : undefined,
     time: time && /^([01]\d|2[0-3]):[0-5]\d$/.test(time) ? time : undefined,
-    notice: sp.get("notice") === "gone" ? "gone" : undefined,
+    notice: notice === "gone" || notice === "staff" ? notice : undefined,
   };
 }
 
 /** The step before this one, or null when the customer should go back to the studio page. */
-export function previousStep(step: BookStep, multiBranch: boolean): BookStep | null {
-  if (step === "time") return "services";
+export function previousStep(step: BookStep, multiBranch: boolean, showStaff = false): BookStep | null {
+  if (step === "time") return showStaff ? "professional" : "services";
+  if (step === "professional") return "services";
   if (step === "confirm") return "time";
   if (step === "services") return multiBranch ? "location" : null;
   return null;
 }
 
 /** Which step the URL's choices are enough for. Used to send a half-filled URL to the right place. */
-export function earliestMissingStep(p: BookParams): BookStep {
+export function earliestMissingStep(p: BookParams, showStaff = false): BookStep {
   if (!p.branch) return "location";
   if (!p.service) return "services";
+  if (showStaff && !p.staff) return "professional";
   if (!p.date || !p.time) return "time";
   return "confirm";
+}
+
+export type StaffChoice =
+  | { kind: "none" }
+  | { kind: "any" }
+  | { kind: "kept"; staffId: string }
+  /** A professional was chosen earlier, but is not among those who can do this service here. */
+  | { kind: "not-eligible"; staffId: string };
+
+/** Is the professional carried in the URL still one who can do the chosen service? */
+export function resolveStaffChoice(staff: string | undefined, eligibleIds: readonly string[]): StaffChoice {
+  if (!staff) return { kind: "none" };
+  if (staff === ANY_STAFF) return { kind: "any" };
+  return eligibleIds.includes(staff) ? { kind: "kept", staffId: staff } : { kind: "not-eligible", staffId: staff };
 }
 
 export type ServiceChoice =

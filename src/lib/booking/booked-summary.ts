@@ -13,6 +13,8 @@ export type BookedSummary = {
   startTime: string | null; // HH:MM[:SS]
   serviceName: string | null;
   amount: number | null; // NPR
+  /** "Any professional" or the person's name, as chosen. Not from bookX's reply; absent when the studio has no choice. */
+  withLabel?: string | null;
 };
 
 const text = (v: unknown): string | null => (typeof v === "string" && v.trim() ? v.trim() : typeof v === "number" ? String(v) : null);

@@ -52,7 +52,7 @@ describe("flag off (NEXT_PUBLIC_ENGINE_BOOKING unset): nothing changes", () => {
     expect(await data.fetchEngineClosedRanges("b", "2026-11-23", "2026-12-23")).toBeNull();
     expect(await data.fetchEngineBranchHours("b")).toBeNull();
     expect(await data.fetchEngineAvailabilityWindow("b", "2026-11-23", "2026-12-23")).toEqual({ rooms: [], bookings: [] });
-    expect(await data.fetchEngineTherapistWindow("x", "b", "2026-11-23", "2026-12-23")).toEqual([]);
+    expect(await data.fetchEngineTherapistWindow("x", "b", "2026-11-23", "2026-12-23")).toBeNull();
     expect(await data.fetchEngineGenderHeadcount("x", "b", "s")).toEqual({ male: 0, female: 0 });
     expect(createClient).not.toHaveBeenCalled();
   });

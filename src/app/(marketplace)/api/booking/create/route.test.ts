@@ -154,6 +154,21 @@ describe("what is sent to bookX", () => {
     expect(sent.customer).toMatchObject({ full_name: "Asha Rai", phone: "9800000000" });
   });
 
+  it("sends the chosen professional as therapist_ids, one id only; none or 'any' sends null", async () => {
+    const staff = "33333333-3333-4333-8333-333333333333";
+    await POST(req({ ...goodBody, therapistIds: [staff] }));
+    expect(sentToBookx().therapist_ids).toEqual([staff]);
+    fetchMock.mockClear();
+    await POST(req({ ...goodBody, therapistIds: null }));
+    expect(sentToBookx().therapist_ids).toBeNull();
+    fetchMock.mockClear();
+    const many = await POST(req({ ...goodBody, therapistIds: [staff, staff] }));
+    expect(many.status).toBe(400);
+    expect(fetchMock).not.toHaveBeenCalled();
+    const bad = await POST(req({ ...goodBody, therapistIds: ["any"] }));
+    expect(bad.status).toBe(400);
+  });
+
   it("the shared secret goes only in the Authorization header, never in the body or the response", async () => {
     const res = await POST(req(goodBody));
     expect(fetchMock.mock.calls[0][1].headers.Authorization).toBe("Bearer test-secret-value");

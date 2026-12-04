@@ -22,6 +22,8 @@ export type EngineOrg = {
   enableRooms: boolean;
   enableStaffGender: boolean;
   showStaffSelection: boolean;
+  /** Show a professional's rating only when the studio has turned this on (the RPC returns it either way). */
+  enableStaffRatings: boolean;
   staffLabel: string;
 };
 
@@ -55,6 +57,10 @@ export type EngineTherapist = {
   name: string;
   position: string | null;
   photoUrl: string | null;
+  /** Personal fields: the RPC sends them NULL when the studio's staff selection is off. */
+  rating: number | null;
+  experienceYears: number | null;
+  bio: string | null;
 };
 
 export type EngineRoom = { id: string; capacity: number };
@@ -101,6 +107,7 @@ export async function fetchEngineOrg(orgSlug: string): Promise<EngineOrg | null>
     enableRooms: industry?.enable_rooms !== false,
     enableStaffGender: industry?.enable_staff_gender !== false,
     showStaffSelection: settings?.show_staff_selection === true,
+    enableStaffRatings: settings?.enable_staff_ratings === true,
     staffLabel: industry?.staff_label || "Therapist",
   };
 }
@@ -204,6 +211,9 @@ export async function fetchEngineTherapists(
     name: String(t.name),
     position: (t.position as string | null) ?? null,
     photoUrl: (t.photo_url as string | null) ?? null,
+    rating: t.rating === null || t.rating === undefined || t.rating === "" || !Number.isFinite(Number(t.rating)) ? null : Number(t.rating),
+    experienceYears: t.experience_years === null || t.experience_years === undefined || !Number.isFinite(Number(t.experience_years)) ? null : Number(t.experience_years),
+    bio: typeof t.bio === "string" && t.bio.trim() ? t.bio : null,
   }));
 }
 
@@ -314,16 +324,17 @@ export async function fetchEngineTherapistWindow(
   branchId: string,
   startDate: string,
   endDate: string
-): Promise<EngineTherapistBusyRow[]> {
+): Promise<EngineTherapistBusyRow[] | null> {
   const client = getEngineClient();
-  if (!client) return [];
+  if (!client) return null;
   const { data, error } = await client.rpc("public_check_therapist_bookings_range", {
     p_org_slug: orgSlug,
     p_branch_id: branchId,
     p_start_date: startDate,
     p_end_date: endDate,
   });
-  if (error || !data) return [];
+  // null = couldn't be read: "unknown" must never look like "everyone is free".
+  if (error || !data) return null;
   return data as EngineTherapistBusyRow[];
 }
 

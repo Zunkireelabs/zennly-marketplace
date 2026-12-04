@@ -17,7 +17,7 @@ const FORM_ID = "booking-confirm-form";
 
 /** ④ Confirm. A logged-out customer logs in first (their choices are in the URL, so nothing is lost). */
 export function ConfirmStep() {
-  const { provider, engine, params, service, days, studioPhone, submitting, confirmError, outcomeUnknown, locked, booked, submit, rememberForLogin, go } =
+  const { provider, engine, params, service, days, studioPhone, submitting, confirmError, outcomeUnknown, locked, booked, submit, rememberForLogin, go, staff, recovery, chooseNearTime } =
     useBookFlow();
   const { user, ready, openLogin } = useAuth();
   const [guest, setGuest] = useState<{ name?: string; phone?: string; notes: string }>({ notes: "" });
@@ -31,9 +31,11 @@ export function ConfirmStep() {
   // Choices missing from the URL: back to the step that lacks one.
   useEffect(() => {
     if (!engine.branchesLoaded || locked || booked) return;
-    const missing = earliestMissingStep(params);
-    if (missing !== "confirm") go(missing, params, "replace");
-  }, [engine.branchesLoaded, params, go, locked, booked]);
+    const missing = earliestMissingStep(params, staff.stepShown);
+    if (missing !== "confirm") return go(missing, params, "replace");
+    // A professional no longer able to do this service: choose again (once the list is known).
+    if (staff.redirect) go(staff.redirect, { branch: params.branch, service: params.service }, "replace");
+  }, [engine.branchesLoaded, params, go, locked, booked, staff.stepShown, staff.redirect]);
 
   // Back from a login that left the page (Google): the saved choices have done their job.
   useEffect(() => {
@@ -43,11 +45,12 @@ export function ConfirmStep() {
   // The time must still be on offer (someone may have taken it, or we came back from a login).
   // If not, say so on the time step rather than letting the booking fail at the end.
   useEffect(() => {
-    if (!days || !params.date || !params.time || !branch || !service || locked || booked || submitting) return;
+    // While the nearest free times are being offered after a refusal, the refused time is expected to be gone.
+    if (!days || !params.date || !params.time || !branch || !service || locked || booked || submitting || recovery) return;
     const day = days.find((d) => d.date === params.date);
     const daySlots = day && !day.isClosed ? day.slots.map((s) => ({ minutes: timeToMinutes(s.time24), available: s.isAvailable })) : null;
     if (!slotStillOffered(daySlots, timeToMinutes(params.time))) {
-      go("time", { branch: branch.id, service: service.id, date: params.date, notice: "gone" }, "replace");
+      go("time", { branch: branch.id, service: service.id, staff: params.staff, date: params.date, notice: "gone" }, "replace");
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [days]);
@@ -180,6 +183,35 @@ export function ConfirmStep() {
           <Notice>You pay at the studio. {changeOrCancelText(studioPhone)}</Notice>
           {outcomeUnknown && <Notice tone="error" role="alert">{unknownOutcomeMessage(branch?.name ?? provider.name, studioPhone)}</Notice>}
           {confirmError && !outcomeUnknown && <Notice tone="error" role="alert">{confirmError}</Notice>}
+          {recovery && !outcomeUnknown && (
+            <div className="flex flex-col gap-3 rounded-[var(--radius-md)] border border-border p-4">
+              <p className="text-sm font-semibold">
+                {recovery.loading ? "Looking for the nearest free times…" : recovery.times.length > 0 ? "Nearest free times" : "No other free times nearby."}
+              </p>
+              {recovery.times.length > 0 && (
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+                  {recovery.times.map((t) => (
+                    <button
+                      key={`${t.date}-${t.time24}`}
+                      type="button"
+                      onClick={() => chooseNearTime(t)}
+                      className="rounded-[var(--radius-sm)] border border-border bg-card px-3 py-2.5 text-left text-sm transition-colors duration-150 hover:border-foreground/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                    >
+                      <span className="block font-semibold tabular-nums">{t.time12}</span>
+                      <span className="block text-xs text-muted-foreground">{dateLabel(t.date)}</span>
+                    </button>
+                  ))}
+                </div>
+              )}
+              <button
+                type="button"
+                onClick={() => service && branch && go("time", { branch: branch.id, service: service.id, staff: params.staff, date: params.date }, "replace")}
+                className="self-start text-sm font-semibold text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:underline"
+              >
+                Pick another time
+              </button>
+            </div>
+          )}
         </form>
         <SummaryPanel
           when={when}

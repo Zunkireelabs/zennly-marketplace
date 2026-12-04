@@ -1117,8 +1117,11 @@ export function SummaryBlock({
   minutes,
   engineProviderId,
   branch = null,
+  withLabel = null,
 }: {
   provider: string;
+  /** "Any professional" or a name; shown as "With: …". */
+  withLabel?: string | null;
   services: string[];
   when: string | null;
   total: number | null;
@@ -1134,6 +1137,7 @@ export function SummaryBlock({
       </p>
       {branch && <p className="mt-0.5 text-sm text-muted-foreground">{branch}</p>}
       {when && <p className="mt-1 text-sm text-muted-foreground">{when}</p>}
+      {withLabel && <p className="mt-1 text-sm text-muted-foreground">With: {withLabel}</p>}
       {services.length > 0 && (
         <ul className="mt-3 flex flex-col gap-1 border-t border-border pt-3 text-sm">
           {services.map((name) => (
