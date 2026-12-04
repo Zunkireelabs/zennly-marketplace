@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       commit_sha:
-        description: "Commit SHA to roll back to"
+        description: "Commit SHA to roll back to (a SHA that was deployed to prod)"
         required: true
         type: string
       reason:
@@ -13,31 +13,73 @@ on:
         type: string
         default: "Production issue"
 
+env:
+  IMAGE: ghcr.io/zunkireelabs/zennly-marketplace
+
 jobs:
   rollback:
     name: Rollback to ${{ inputs.commit_sha }}
     runs-on: ubuntu-latest
     environment: production
+    # GHCR pull auth: this job's own GITHUB_TOKEN (read-only packages), same as deploy.yml.
+    permissions:
+      contents: read
+      packages: read
     steps:
       - name: Rollback via SSH
         uses: appleboy/ssh-action@v1
+        env:
+          GHCR_USER: ${{ github.actor }}
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TARGET_SHA: ${{ inputs.commit_sha }}
+          ROLLBACK_REASON: ${{ inputs.reason }}
+          IMAGE: ${{ env.IMAGE }}
         with:
           host: ${{ secrets.VPS_HOST }}
           username: ${{ secrets.VPS_USER }}
           key: ${{ secrets.VPS_SSH_KEY }}
+          # A rollback pulls :prod-<older-sha>, which is not the image on the box, so it is a cold pull.
+          # It also runs during an incident: give it the longest realistic window.
+          command_timeout: 25m
+          envs: GHCR_USER,GHCR_TOKEN,TARGET_SHA,ROLLBACK_REASON,IMAGE
           script: |
             set -e
             REPO="${{ github.event.repository.name }}"
             DIR="/home/zunkireelabs/devprojects/${REPO}-app-prod"
             CONTAINER="${REPO}-app-prod"
 
-            echo "Rolling back production to ${{ inputs.commit_sha }}"
-            echo "Reason: ${{ inputs.reason }}"
+            # The SHA and reason arrive as environment variables, never pasted into this script text.
+            case "$TARGET_SHA" in
+              ""|*[!0-9a-f]*) echo "ERROR: commit_sha must be a full lowercase hex commit SHA."; exit 1 ;;
+            esac
+            if [ "${#TARGET_SHA}" -ne 40 ]; then
+              echo "ERROR: commit_sha must be the full 40-character SHA."
+              exit 1
+            fi
+
+            echo "=============================================================="
+            echo "ROLLBACK to $TARGET_SHA — reason: $ROLLBACK_REASON"
+            echo "WARNING: this reverts CODE ONLY. The database is NOT rolled back."
+            echo "If the bad deploy included a migration, resolve the database first."
+            echo "After the incident, roll FORWARD with a normal deploy from main."
+            echo "=============================================================="
 
             cd "$DIR"
-            git fetch origin
-            git checkout ${{ inputs.commit_sha }}
-            docker compose up -d --build
+            trap 'docker logout ghcr.io >/dev/null 2>&1 || true' EXIT
+            echo "$GHCR_TOKEN" | docker login ghcr.io -u "$GHCR_USER" --password-stdin
+
+            # deploy.yml tags every production build :prod-<sha>. Roll back by pulling that pre-built
+            # image: no build on this box, no git checkout.
+            if ! docker manifest inspect "$IMAGE:prod-$TARGET_SHA" > /dev/null 2>&1; then
+              echo "ERROR: image $IMAGE:prod-$TARGET_SHA not found in GHCR."
+              echo "That SHA was not deployed to prod by deploy.yml, so there is no image to roll back to."
+              exit 1
+            fi
+            docker pull "$IMAGE:prod-$TARGET_SHA"
+            # Point :prod (what docker-compose.yml references) at it, then restart that one container.
+            docker tag "$IMAGE:prod-$TARGET_SHA" "$IMAGE:prod"
+            docker compose up -d
+            docker image prune -f
 
             echo "Waiting for container to be healthy..."
             sleep 10

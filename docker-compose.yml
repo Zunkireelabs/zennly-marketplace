@@ -1,18 +1,8 @@
 services:
   app:
     container_name: zennly-marketplace-app-prod
-    build:
-      context: .
-      dockerfile: Dockerfile
-      args:
-        NEXT_PUBLIC_SUPABASE_URL: ${NEXT_PUBLIC_SUPABASE_URL}
-        NEXT_PUBLIC_SUPABASE_ANON_KEY: ${NEXT_PUBLIC_SUPABASE_ANON_KEY}
-        NEXT_PUBLIC_SITE_URL: ${NEXT_PUBLIC_SITE_URL}
-        NEXT_PUBLIC_TRACK_EVENTS: ${NEXT_PUBLIC_TRACK_EVENTS}
-        NEXT_PUBLIC_BOOK_SPA_ENGINE_URL: ${NEXT_PUBLIC_BOOK_SPA_ENGINE_URL}
-        NEXT_PUBLIC_BOOK_SPA_ENGINE_ANON_KEY: ${NEXT_PUBLIC_BOOK_SPA_ENGINE_ANON_KEY}
-        NEXT_PUBLIC_ENGINE_BOOKING: ${NEXT_PUBLIC_ENGINE_BOOKING}
-        NEXT_PUBLIC_BOOKING_ENGINE_ORIGIN: ${NEXT_PUBLIC_BOOKING_ENGINE_ORIGIN}
+    # Built in CI and pushed to GHCR by deploy.yml; the server only pulls it. Never built on the box.
+    image: ghcr.io/zunkireelabs/zennly-marketplace:prod
     env_file:
       - .env
     restart: unless-stopped

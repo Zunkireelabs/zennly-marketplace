@@ -8,6 +8,9 @@ concurrency:
   group: deploy-production
   cancel-in-progress: false
 
+env:
+  IMAGE: ghcr.io/zunkireelabs/zennly-marketplace
+
 jobs:
   checks:
     name: Pre-deploy Checks
@@ -43,15 +46,101 @@ jobs:
           # See ci.yml - no DB vars here either, matching the Dockerfile build
           # on the VPS (DB access is runtime-only, via .env, not a build ARG).
 
-  deploy:
-    name: Deploy to Production
+  # The image is built here, in CI, and pushed to GHCR; the VPS only pulls it (same shape as book-spa and
+  # edgeXcrm). Only the NEXT_PUBLIC_* values are build args: they are inlined into the browser bundle anyway.
+  # No server-only secret (DB URLs, service-role key, Resend, OTP, bookX secret) is ever a build arg; those
+  # are written to the runtime .env on the box in the deploy job below.
+  build-push:
+    name: Build & Push Image
     runs-on: ubuntu-latest
     needs: checks
     environment: production
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - name: Log in to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Build and push
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          tags: |
+            ${{ env.IMAGE }}:prod
+            ${{ env.IMAGE }}:prod-${{ github.sha }}
+          # Links the package to this repo, so it takes the repo's visibility and the repo's own
+          # GITHUB_TOKEN can pull it. Without this label GHCR makes an unlinked, private package.
+          labels: |
+            org.opencontainers.image.source=https://github.com/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+          build-args: |
+            NEXT_PUBLIC_SUPABASE_URL=${{ secrets.PROD_NEXT_PUBLIC_SUPABASE_URL }}
+            NEXT_PUBLIC_SUPABASE_ANON_KEY=${{ secrets.PROD_NEXT_PUBLIC_SUPABASE_ANON_KEY }}
+            NEXT_PUBLIC_SITE_URL=https://${{ vars.PROD_DOMAIN }}
+            NEXT_PUBLIC_TRACK_EVENTS=${{ vars.PROD_NEXT_PUBLIC_TRACK_EVENTS }}
+            NEXT_PUBLIC_BOOK_SPA_ENGINE_URL=${{ secrets.PROD_NEXT_PUBLIC_BOOK_SPA_ENGINE_URL }}
+            NEXT_PUBLIC_BOOK_SPA_ENGINE_ANON_KEY=${{ secrets.PROD_NEXT_PUBLIC_BOOK_SPA_ENGINE_ANON_KEY }}
+            NEXT_PUBLIC_ENGINE_BOOKING=${{ vars.PROD_NEXT_PUBLIC_ENGINE_BOOKING }}
+            NEXT_PUBLIC_BOOKING_ENGINE_ORIGIN=${{ vars.PROD_NEXT_PUBLIC_BOOKING_ENGINE_ORIGIN }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  # Applies pending migrations to the production database BEFORE the container swaps, from the CI runner
+  # (the VPS no longer builds anything, so it has no prisma CLI). Runs on EVERY deploy: `prisma migrate
+  # deploy` is idempotent and does nothing in seconds when no migration is pending. It is deliberately not
+  # skipped by looking at this push's diff: a diff only sees THIS push, so a migration from an earlier push
+  # that failed or was skipped would never be retried (code shipped, migration never applied). It also
+  # proves on every deploy that the database is reachable from CI. Fail-closed: any error fails this job,
+  # and the deploy job below then does not run, with the live site untouched.
+  # `npm install` (not `npx prisma` alone) so the CLI is the project's pinned version: a bare `npx prisma`
+  # once fetched a newer major and broke a deploy. --ignore-scripts skips the client generation and the
+  # maplibre copy, which `migrate deploy` does not need.
+  migrate:
+    name: Apply Pending Migrations
+    runs-on: ubuntu-latest
+    needs: build-push
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm install --ignore-scripts
+      - name: prisma migrate deploy
+        run: npx prisma migrate deploy
+        env:
+          # prisma.config.ts reads DIRECT_URL first, then DATABASE_URL.
+          DIRECT_URL: ${{ secrets.PROD_DIRECT_URL }}
+          DATABASE_URL: ${{ secrets.PROD_DATABASE_URL }}
+
+  deploy:
+    name: Deploy to Production
+    runs-on: ubuntu-latest
+    # Only when the image is built AND the migrations succeeded: new code never lands on an unmigrated
+    # database. (Plain `needs` already skips this job if either failed; the explicit check is belt and braces.)
+    needs: [build-push, migrate]
+    if: needs.build-push.result == 'success' && needs.migrate.result == 'success'
+    environment: production
+    # GHCR pull auth: this job's own GITHUB_TOKEN (read-only packages), passed over SSH, used for one
+    # `docker login`, and logged out again at the end. No long-lived pull token is stored on the box or in
+    # the repo's secrets. The package is linked to this repo by the image.source label set in build-push.
+    permissions:
+      contents: read
+      packages: read
     steps:
       - name: Deploy via SSH
         uses: appleboy/ssh-action@v1
         env:
+          GHCR_USER: ${{ github.actor }}
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.PROD_NEXT_PUBLIC_SUPABASE_URL }}
           NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.PROD_NEXT_PUBLIC_SUPABASE_ANON_KEY }}
           NEXT_PUBLIC_SITE_URL: https://${{ vars.PROD_DOMAIN }}
@@ -65,26 +154,24 @@ jobs:
           NEXT_PUBLIC_BOOKING_ENGINE_ORIGIN: ${{ vars.PROD_NEXT_PUBLIC_BOOKING_ENGINE_ORIGIN }}
           BOOK_SPA_FUNCTIONS_URL: ${{ secrets.PROD_BOOK_SPA_FUNCTIONS_URL }}
           BOOK_SPA_MARKETPLACE_SECRET: ${{ secrets.PROD_BOOK_SPA_MARKETPLACE_SECRET }}
-          # Marketing "free demo" code flow (/api/otp/*). Server-only, so runtime-only — not a
-          # build arg. RESEND_API_KEY can be the SAME key already used for Supabase auth email:
-          # Resend verifies a DOMAIN, and zennly.io is already verified there (auth mail sends
-          # from it today), so one key covers info@zennly.io too. Until both are set,
-          # /api/otp/send answers 500 server-misconfigured rather than silently sending nothing.
+          # Marketing "free demo" code flow (/api/otp/*). Server-only, so runtime-only, never a build arg.
+          # RESEND_API_KEY can be the SAME key already used for Supabase auth email: Resend verifies a
+          # DOMAIN, and zennly.io is already verified there. Until both are set, /api/otp/send answers 500
+          # server-misconfigured rather than silently sending nothing.
           RESEND_API_KEY: ${{ secrets.PROD_RESEND_API_KEY }}
           OTP_SECRET: ${{ secrets.PROD_OTP_SECRET }}
         with:
           host: ${{ secrets.VPS_HOST }}
           username: ${{ secrets.VPS_USER }}
           key: ${{ secrets.VPS_SSH_KEY }}
-          # Default is 10m; the production image build now takes about that long and the action
-          # killed the deploy mid-way ("Run Command Timeout").
-          command_timeout: 30m
-          # appleboy/ssh-action forwards ONLY the variables named here — a step-level `env:` does
-          # not cross the SSH boundary on its own. Anything added to `env:` above and missed here
-          # arrives as an empty string in the remote script and is written blank into the runtime
-          # .env, with no error anywhere. That is exactly how RESEND_API_KEY and OTP_SECRET
-          # shipped empty and /api/otp/send answered 500 server-misconfigured in production.
-          envs: NEXT_PUBLIC_SUPABASE_URL,NEXT_PUBLIC_SUPABASE_ANON_KEY,NEXT_PUBLIC_SITE_URL,NEXT_PUBLIC_TRACK_EVENTS,DATABASE_URL,DIRECT_URL,SUPABASE_SERVICE_ROLE_KEY,NEXT_PUBLIC_BOOK_SPA_ENGINE_URL,NEXT_PUBLIC_BOOK_SPA_ENGINE_ANON_KEY,NEXT_PUBLIC_ENGINE_BOOKING,NEXT_PUBLIC_BOOKING_ENGINE_ORIGIN,BOOK_SPA_FUNCTIONS_URL,BOOK_SPA_MARKETPLACE_SECRET,RESEND_API_KEY,OTP_SECRET
+          # Default is 10m. A GHCR pull of a changed image can be slow (edgeXcrm hit this and raised it to
+          # 25m); a timeout here would leave the database migrated and the container old.
+          command_timeout: 25m
+          # appleboy/ssh-action forwards ONLY the variables named here: a step-level `env:` does not cross
+          # the SSH boundary on its own. Anything added to `env:` above and missed here arrives empty in the
+          # remote script and is written blank into the runtime .env, with no error anywhere. That is
+          # exactly how RESEND_API_KEY and OTP_SECRET once shipped empty.
+          envs: GHCR_USER,GHCR_TOKEN,NEXT_PUBLIC_SUPABASE_URL,NEXT_PUBLIC_SUPABASE_ANON_KEY,NEXT_PUBLIC_SITE_URL,NEXT_PUBLIC_TRACK_EVENTS,DATABASE_URL,DIRECT_URL,SUPABASE_SERVICE_ROLE_KEY,NEXT_PUBLIC_BOOK_SPA_ENGINE_URL,NEXT_PUBLIC_BOOK_SPA_ENGINE_ANON_KEY,NEXT_PUBLIC_ENGINE_BOOKING,NEXT_PUBLIC_BOOKING_ENGINE_ORIGIN,BOOK_SPA_FUNCTIONS_URL,BOOK_SPA_MARKETPLACE_SECRET,RESEND_API_KEY,OTP_SECRET
           script: |
             set -e
             REPO="${{ github.event.repository.name }}"
@@ -102,9 +189,8 @@ jobs:
             git checkout main
             git pull origin main
 
-            # Runtime .env (overwritten each deploy) — holds both the build-arg
-            # values (needed again here since the image builds on this box) and
-            # the server-only DB/Supabase secrets the app reads at runtime.
+            # Runtime .env (overwritten each deploy): the server-only DB/Supabase/Resend secrets the app
+            # reads at runtime, plus the public values. The image itself holds only the public ones.
             cat > .env << ENVEOF
             NEXT_PUBLIC_SUPABASE_URL=$NEXT_PUBLIC_SUPABASE_URL
             NEXT_PUBLIC_SUPABASE_ANON_KEY=$NEXT_PUBLIC_SUPABASE_ANON_KEY
@@ -124,36 +210,13 @@ jobs:
             ENVEOF
             chmod 600 .env
 
-            # Build the runtime image first (cached layers are shared with the
-            # migrator build below, since both come from the same Dockerfile).
-            docker compose build app
-
-            # Migrations run against the `builder` stage, NOT the runtime
-            # image `docker compose build` just produced: the standalone
-            # runtime output deliberately excludes dev-only CLI packages
-            # (prisma) and the schema/migrations directory itself, since the
-            # running server never imports them. `npx prisma` against that
-            # image finds nothing installed and silently fetches the latest
-            # major version from the registry instead of this project's
-            # pinned ^7.10.0 - broke a deploy with
-            # "`prisma migrate deploy` is a Prisma 7 command and is not
-            # available in Prisma 8". `builder` already has the full
-            # devDependencies, the right CLI version, and the schema.
-            docker build --target builder \
-              --build-arg NEXT_PUBLIC_SUPABASE_URL="$NEXT_PUBLIC_SUPABASE_URL" \
-              --build-arg NEXT_PUBLIC_SUPABASE_ANON_KEY="$NEXT_PUBLIC_SUPABASE_ANON_KEY" \
-              --build-arg NEXT_PUBLIC_SITE_URL="$NEXT_PUBLIC_SITE_URL" \
-              --build-arg NEXT_PUBLIC_TRACK_EVENTS="$NEXT_PUBLIC_TRACK_EVENTS" \
-              --build-arg NEXT_PUBLIC_BOOK_SPA_ENGINE_URL="$NEXT_PUBLIC_BOOK_SPA_ENGINE_URL" \
-              --build-arg NEXT_PUBLIC_BOOK_SPA_ENGINE_ANON_KEY="$NEXT_PUBLIC_BOOK_SPA_ENGINE_ANON_KEY" \
-              --build-arg NEXT_PUBLIC_ENGINE_BOOKING="$NEXT_PUBLIC_ENGINE_BOOKING" \
-              --build-arg NEXT_PUBLIC_BOOKING_ENGINE_ORIGIN="$NEXT_PUBLIC_BOOKING_ENGINE_ORIGIN" \
-              -t zennly-marketplace-migrate:latest .
-            docker run --rm --env-file .env zennly-marketplace-migrate:latest npx prisma migrate deploy
-            docker rmi zennly-marketplace-migrate:latest || true
-
-            # Migrations succeeded - now swap in the actual runtime container.
+            # Pull the image built in CI (no build on this box). The job token is short-lived, so log out
+            # again however this script ends, instead of leaving an expired credential in ~/.docker.
+            trap 'docker logout ghcr.io >/dev/null 2>&1 || true' EXIT
+            echo "$GHCR_TOKEN" | docker login ghcr.io -u "$GHCR_USER" --password-stdin
+            docker compose pull app
             docker compose up -d
+            docker image prune -f
 
             echo "Waiting for container to be healthy..."
             sleep 10
