@@ -109,17 +109,19 @@ export function Overview({ provider }: { provider: Provider }) {
         ))}
       </div>
 
-      <div className="mt-6 flex flex-wrap items-center gap-2">
-        <span className={`${OVERLINE} mr-1`}>Great for</span>
-        {provider.greatFor.map((tag) => (
-          <span
-            key={tag}
-            className="rounded-[var(--radius-full)] border border-muted px-3 py-1 text-xs font-medium text-muted-foreground"
-          >
-            {tag}
-          </span>
-        ))}
-      </div>
+      {provider.greatFor.length > 0 && (
+        <div className="mt-6 flex flex-wrap items-center gap-2">
+          <span className={`${OVERLINE} mr-1`}>Great for</span>
+          {provider.greatFor.map((tag) => (
+            <span
+              key={tag}
+              className="rounded-[var(--radius-full)] border border-muted px-3 py-1 text-xs font-medium text-muted-foreground"
+            >
+              {tag}
+            </span>
+          ))}
+        </div>
+      )}
     </section>
   );
 }
