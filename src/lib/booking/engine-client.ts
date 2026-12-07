@@ -25,6 +25,10 @@ export function getEngineClient(): SupabaseClient | null {
     cached = createClient(config.url, config.key, {
       auth: { persistSession: false, autoRefreshToken: false },
       global: { fetch: engineFetch },
+      // postgrest-js (2.117) retries GETs 3 more times after a network error (1s/2s/4s backoff),
+      // which would multiply engineFetch's own retry: up to 8 requests over ~63s. engineFetch owns
+      // the budget instead: 2 attempts, ~14s at worst.
+      db: { retry: false },
     });
   }
   return cached;

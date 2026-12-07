@@ -210,11 +210,12 @@ function buildLiveServices(
 }
 
 /**
- * ZMKT-55: the booking pages' starting data, from the same reads (no extra bookX call). Only with
- * the branches read (scope on): without them there is nothing for the pages to start from.
+ * ZMKT-55: the booking pages' starting data, from the same reads (no extra bookX call). Only when
+ * the branches AND the links were read: without the links a branch could be shown another branch's
+ * services, so the pages read from the browser instead. No links at all ([]) is a real answer.
  */
 function buildSeed(rows: Record<string, unknown>[], scope: BranchScope | null, links: ServiceLink[] | null): EngineSeed | null {
-  if (!scope) return null;
+  if (!scope || links === null) return null;
   return {
     org: toEngineOrg(scope.org),
     branches: scope.perBranch.map((b) => toEngineBranch(b.branch)),

@@ -88,6 +88,8 @@ export function useEngineBooking(
   const [closedRanges, setClosedRanges] = useState<ClosedRange[] | null>(null);
   const [hours, setHours] = useState<BranchHours | null>(null);
   const [availabilityLoaded, setAvailabilityLoaded] = useState(false);
+  // A read of bookings, rooms, closed days or hours failed: no times are offered, the page says so (ZMKT-55).
+  const [availabilityFailed, setAvailabilityFailed] = useState(false);
 
   // Who can do the chosen service here, and when each is busy. null window = couldn't be read.
   const [therapists, setTherapists] = useState<EngineTherapist[]>([]);
@@ -191,6 +193,12 @@ export function useEngineBooking(
       staffOn && orgSlug ? fetchEngineTherapistWindow(orgSlug, selectedBranch.id, start, end) : Promise.resolve(null),
     ]).then(([window, ranges, branchHours, busy]) => {
       if (cancelled) return;
+      if (!window || !ranges || !branchHours) {
+        setAvailabilityLoaded(false);
+        setAvailabilityFailed(true);
+        return;
+      }
+      setAvailabilityFailed(false);
       setRooms(window.rooms);
       setBookings(window.bookings);
       setClosedRanges(ranges);
@@ -205,7 +213,10 @@ export function useEngineBooking(
     // refreshTick: asked to load again (a booking was refused, so the times shown may be stale).
   }, [active, selectedBranch, advanceBookingDays, staffOn, orgSlug, refreshTick]);
 
-  const refreshAvailability = useCallback(() => setRefreshTick((t) => t + 1), []);
+  const refreshAvailability = useCallback(() => {
+    setAvailabilityFailed(false);
+    setRefreshTick((t) => t + 1);
+  }, []);
 
   /** Who can do this service at the selected branch, in the studio's own order. Loaded early (while still on Services). */
   const therapistRequests = useRef(createLatestRequest());
@@ -283,6 +294,7 @@ export function useEngineBooking(
       closedRanges,
       hours,
       availabilityLoaded,
+      availabilityFailed,
       advanceBookingDays,
       genderCounts,
       genderCountsKey,
@@ -315,6 +327,7 @@ export function useEngineBooking(
       closedRanges,
       hours,
       availabilityLoaded,
+      availabilityFailed,
       advanceBookingDays,
       genderCounts,
       genderCountsKey,

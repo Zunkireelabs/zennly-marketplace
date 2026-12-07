@@ -4,8 +4,8 @@ vi.mock("server-only", () => ({}));
 
 import { fetchEngineBranchServices } from "./engine-data";
 import { fetchLiveServices, resetLiveServicesCache } from "./engine-live-services";
-import { SCENARIOS, restPath, type Scenario } from "./engine-live-services.fixtures";
-import { servicesForBranch } from "./engine-shapes";
+import { SCENARIOS, restPath, scenarioFetch, type Scenario } from "./engine-live-services.fixtures";
+import { seedFor, servicesForBranch } from "./engine-shapes";
 
 /**
  * ZMKT-55: the booking pages may start from the server's seed instead of reading bookX from the
@@ -79,6 +79,35 @@ describe("seeded services = the browser's own read, branch by branch (ZMKT-55)",
 
 describe("the scenarios above really compared something", () => {
   it("most scope-on scenarios produce a seed", () => {
-    expect(checked.filter((c) => c.endsWith("branches")).length).toBeGreaterThanOrEqual(8);
+    // 7: every scope-on scenario whose reads all succeeded (links failing gives no seed, by design).
+    expect(checked.filter((c) => c.endsWith("branches")).length).toBeGreaterThanOrEqual(7);
+  });
+});
+
+describe("no seed without the links read (ZMKT-55 review)", () => {
+  it("links read failed → seed null (the browser reads instead); the page's own fields still come back", async () => {
+    vi.stubGlobal("fetch", vi.fn(scenarioFetch(SCENARIOS["scope on: links read fails"]!.replies)));
+    const live = (await fetchLiveServices("fixture-spa", { scopeToBranches: true }))!;
+    expect(live.seed).toBeNull();
+    expect(live.services.length).toBeGreaterThan(0); // the 4 original fields: see the parity snapshot
+  });
+
+  it("no links at all ([]) is a real answer: seeded, links []", async () => {
+    vi.stubGlobal("fetch", vi.fn(scenarioFetch(SCENARIOS["scope on: no links at all"]!.replies)));
+    const live = (await fetchLiveServices("fixture-spa", { scopeToBranches: true }))!;
+    expect(live.seed).not.toBeNull();
+    expect(live.seed!.links).toEqual([]);
+  });
+});
+
+describe("a seed that doesn't know the URL's branch is dropped (ZMKT-55 review)", () => {
+  const seed = { org: {}, branches: [{ id: "A" }, { id: "C" }], excludedByBranch: {}, services: [], links: [] } as unknown as Parameters<typeof seedFor>[0];
+  it("branch in the seed, or no branch: the seed is used", () => {
+    expect(seedFor(seed, "A")).toBe(seed);
+    expect(seedFor(seed, undefined)).toBe(seed);
+    expect(seedFor(null, "A")).toBeNull();
+  });
+  it("branch B, seed [A, C]: no seed (read fresh from the browser)", () => {
+    expect(seedFor(seed, "B")).toBeNull();
   });
 });

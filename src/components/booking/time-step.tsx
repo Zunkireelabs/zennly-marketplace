@@ -69,9 +69,20 @@ export function TimeStep() {
             </div>
           )}
 
+          {engine.availabilityFailed && (
+            <div className="flex flex-col items-start gap-3">
+              <Notice tone="error" role="alert">
+                We couldn&apos;t load available times.
+              </Notice>
+              <button type="button" onClick={engine.refreshAvailability} className={linkClass}>
+                Try again
+              </button>
+            </div>
+          )}
+
           <section aria-label="Choose a day">
             <h2 className="text-2xl font-semibold">Choose a day</h2>
-            {!branchReady || !days ? (
+            {engine.availabilityFailed ? null : !branchReady || !days ? (
               <p className="mt-4 text-sm text-muted-foreground">Loading days…</p>
             ) : (
               <ol className="mt-4 flex gap-2 overflow-x-auto pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
@@ -112,7 +123,7 @@ export function TimeStep() {
               <p className="text-xs text-muted-foreground">{formatDuration([totalMinutes])} total</p>
             </div>
             <div className="mt-4">
-              {!days ? (
+              {engine.availabilityFailed ? null : !days ? (
                 <Notice>Loading times…</Notice>
               ) : activeDay?.isClosed ? (
                 <Notice>{closedDayMessage(activeDay.closedReason, studioPhone)}</Notice>

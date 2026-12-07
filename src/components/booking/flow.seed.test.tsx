@@ -97,3 +97,10 @@ describe("location step, first render, a 2-branch studio (ZMKT-55)", () => {
     expect(render(<LocationStep />, null, "")).toContain("Loading locations");
   });
 });
+
+describe("an out-of-date seed is not used (ZMKT-55 review)", () => {
+  it("URL branch B, seed [Annex, Main]: today's fetch path (Loading services), not the seed", () => {
+    const html = render(<ServicesStep />, live.seed, "branch=b-unknown");
+    expect(html).toContain("Loading services");
+  });
+});

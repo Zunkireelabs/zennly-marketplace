@@ -131,3 +131,9 @@ export type EngineSeed = {
 export function servicesForBranch(seed: EngineSeed, branchId: string): EngineService[] {
   return branchServices(seed.services, seed.excludedByBranch[branchId] ?? [], seed.links, branchId);
 }
+
+/** The seed, unless the URL names a branch it doesn't have (then null: read fresh from the browser). */
+export function seedFor(seed: EngineSeed | null, branchId: string | undefined): EngineSeed | null {
+  if (!seed || !branchId) return seed;
+  return seed.branches.some((b) => b.id === branchId) ? seed : null;
+}

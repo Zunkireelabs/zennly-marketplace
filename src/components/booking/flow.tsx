@@ -6,7 +6,7 @@ import { useAuth } from "@/lib/auth/auth-provider";
 import type { Provider, Service } from "@/lib/providers";
 import { useEngineBooking } from "@/lib/booking/use-engine-booking";
 import type { EngineTherapist } from "@/lib/booking/engine-data";
-import type { EngineSeed } from "@/lib/booking/engine-shapes";
+import { seedFor, type EngineSeed } from "@/lib/booking/engine-shapes";
 import { isStaffProblemCode, isTimeGoneCode, nearestFreeTimes, type NearTime } from "@/lib/booking/nearest-times";
 import { computeSoloSlots, getNepalToday, minutesToTime24, timeToMinutes, type SoloDay } from "@/lib/booking/engine-availability";
 import { createBookingAttempt } from "@/lib/booking/booking-attempt";
@@ -89,6 +89,7 @@ type Flow = {
 
 const Ctx = createContext<Flow | null>(null);
 
+
 export function useBookFlow(): Flow {
   const v = useContext(Ctx);
   if (!v) throw new Error("useBookFlow must be used inside <BookFlow>");
@@ -157,7 +158,11 @@ function Inner({ provider, seed, children }: { provider: Provider; seed: EngineS
   const sp = useSearchParams();
   const params = useMemo(() => parseBookParams(sp), [sp]);
   const { user, openLogin } = useAuth();
-  const engine = useEngineBooking(provider, true, true, seed, params.branch ?? null);
+  // A seed that doesn't know the URL's branch is out of date (the branch list changed since it was
+  // read): this mount reads the branches from the browser instead, so the branch is found and the
+  // Services step doesn't send the customer back to Location, round and round (ZMKT-55).
+  const usableSeed = useMemo(() => seedFor(seed, params.branch), [seed, params.branch]);
+  const engine = useEngineBooking(provider, true, true, usableSeed, params.branch ?? null);
 
   // Put the branch named in the URL in place (a one-branch studio is picked by the hook itself).
   const { branches, branchesLoaded, selectedBranch, pickBranch } = engine;

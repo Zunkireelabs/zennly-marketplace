@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { ENGINE_TIMEOUT_MS, engineFetch } from "./engine-client";
+import { ENGINE_TIMEOUT_MS, engineFetch, getEngineClient } from "./engine-client";
 
 /** ZMKT-55: browser reads from bookX get 7s each (body included) and one more try. */
 
@@ -78,5 +78,41 @@ describe("engineFetch", () => {
     await expect(p).rejects.toThrow(/aborted/);
     expect(seen[0]!.aborted).toBe(true);
     expect(f).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("through the real supabase-js client: engineFetch owns the retry budget", () => {
+  it.each([
+    ["a stalled body", () => stalled()],
+    ["a network error", () => Promise.reject(new TypeError("Failed to fetch"))],
+  ])("%s on a GET: exactly 2 requests, then an error; no SDK retries on top", async (_n, answer) => {
+    vi.stubEnv("NEXT_PUBLIC_BOOK_SPA_ENGINE_URL", "https://engine.example.test");
+    vi.stubEnv("NEXT_PUBLIC_BOOK_SPA_ENGINE_ANON_KEY", "anon");
+    const f = vi.fn(async () => answer());
+    vi.stubGlobal("fetch", f);
+    const client = getEngineClient()!;
+    let result: { error: unknown } | null = null;
+    const p = Promise.resolve(client.from("branches").select("id").eq("org_id", "o")).then((r) => (result = r));
+    await vi.advanceTimersByTimeAsync(60_000); // far past anything the SDK's own backoff (1s/2s/4s) would add
+    await p;
+    expect(result!.error).toBeTruthy();
+    expect(f).toHaveBeenCalledTimes(2);
+    vi.unstubAllEnvs();
+  });
+
+  it("a stalled body: the error arrives at 14s, not later", async () => {
+    vi.stubEnv("NEXT_PUBLIC_BOOK_SPA_ENGINE_URL", "https://engine.example.test");
+    vi.stubEnv("NEXT_PUBLIC_BOOK_SPA_ENGINE_ANON_KEY", "anon");
+    const f = vi.fn(async () => stalled());
+    vi.stubGlobal("fetch", f);
+    let done = false;
+    const p = Promise.resolve(getEngineClient()!.from("rooms").select("id")).then(() => (done = true));
+    await vi.advanceTimersByTimeAsync(2 * ENGINE_TIMEOUT_MS - 1);
+    expect(done).toBe(false);
+    await vi.advanceTimersByTimeAsync(1);
+    await p;
+    expect(done).toBe(true);
+    expect(f).toHaveBeenCalledTimes(2);
+    vi.unstubAllEnvs();
   });
 });

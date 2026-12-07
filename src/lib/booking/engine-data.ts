@@ -144,7 +144,8 @@ export async function fetchEngineTherapists(
   }));
 }
 
-export async function fetchEngineRooms(branchId: string): Promise<EngineRoom[]> {
+/** null = couldn't be read. */
+export async function fetchEngineRooms(branchId: string): Promise<EngineRoom[] | null> {
   const client = getEngineClient();
   if (!client) return [];
   const { data, error } = await client
@@ -152,7 +153,7 @@ export async function fetchEngineRooms(branchId: string): Promise<EngineRoom[]> 
     .select("id, capacity")
     .eq("branch_id", branchId)
     .eq("is_active", true);
-  if (error || !data) return [];
+  if (error || !data) return null;
   return data.map((r) => ({ id: r.id, capacity: r.capacity ?? 1 }));
 }
 
@@ -232,9 +233,9 @@ export async function fetchEngineAvailabilityWindow(
   branchId: string,
   startDate: string,
   endDate: string
-): Promise<{ rooms: EngineRoom[]; bookings: EngineBooking[] }> {
+): Promise<{ rooms: EngineRoom[]; bookings: EngineBooking[] } | null> {
   const client = getEngineClient();
-  if (!client) return { rooms: [], bookings: [] };
+  if (!client) return null;
   const [rooms, bookingsRes] = await Promise.all([
     fetchEngineRooms(branchId),
     client.rpc("public_check_branch_bookings_range", {
@@ -243,7 +244,10 @@ export async function fetchEngineAvailabilityWindow(
       p_end_date: endDate,
     }),
   ]);
-  return { rooms, bookings: (bookingsRes.data as EngineBooking[] | null) || [] };
+  // null = couldn't be read (ZMKT-55): a failed bookings read must never look like "no bookings",
+  // which would offer times that are already taken.
+  if (rooms === null || bookingsRes.error || !bookingsRes.data) return null;
+  return { rooms, bookings: bookingsRes.data as EngineBooking[] };
 }
 
 export async function fetchEngineTherapistWindow(
