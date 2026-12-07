@@ -119,7 +119,7 @@ export function SummaryPanel({
           {button}
         </div>
       </aside>
-      <div className="fixed inset-x-0 bottom-0 z-30 flex items-center justify-between gap-4 border-t border-border bg-background/95 px-5 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur lg:hidden">
+      <div data-bottom-bar className="fixed inset-x-0 bottom-0 z-30 flex min-h-[var(--bottom-bar-h)] items-center justify-between gap-4 border-t border-border bg-background/95 px-5 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur lg:hidden">
         <div className="min-w-0">
           <p className="truncate text-xs text-muted-foreground">
             {service ? `${service.name} · ${formatDuration([totalMinutes])}${staff.withLabel ? ` · ${staff.withLabel}` : ""}` : "No service selected"}
