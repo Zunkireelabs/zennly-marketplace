@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { toast } from "sonner";
+import { toast, type ToasterProps } from "sonner";
 import { useSaved } from "@/lib/saved/use-saved";
 import { CubeIcon, HeartIcon, ImagesIcon, ShareIcon } from "./icons";
 import { useProviderUi } from "./provider-shell";
@@ -65,6 +65,13 @@ export function HeroPhotoButton() {
   );
 }
 
+/** Below lg the default top-right toast would sit on these round buttons, so phone and tablet
+ * toasts go to the bottom, above the sticky Book now bar (the Toaster's bottom offsets). Desktop
+ * keeps the site-wide default. */
+function studioToastPosition(): ToasterProps["position"] {
+  return window.matchMedia("(min-width: 1024px)").matches ? undefined : "bottom-center";
+}
+
 const ROUND_BTN =
   "group flex size-11 items-center justify-center rounded-[var(--radius-full)] focus-visible:outline-none";
 const ROUND_FACE =
@@ -74,15 +81,15 @@ const ROUND_FACE =
  * thumb. Signed in, saves sync to the account; signed out, they stay on the device until the
  * visitor logs in (saved-sync.tsx merges them in at that point). */
 export function RoundShareSave({ slug, name }: { slug: string; name: string }) {
-  const { saved, toggle } = useSaved(slug, name);
+  const { saved, toggle } = useSaved(slug, name, studioToastPosition);
 
   const share = async () => {
     const url = window.location.href;
     try {
       await navigator.clipboard.writeText(url);
-      toast.success("Link copied");
+      toast.success("Link copied", { position: studioToastPosition() });
     } catch {
-      toast.error("Couldn't copy the link", { description: url });
+      toast.error("Couldn't copy the link", { description: url, position: studioToastPosition() });
     }
   };
 

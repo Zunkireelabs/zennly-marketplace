@@ -77,8 +77,14 @@ export default function RootLayout({
           {children}
         </AuthProvider>
         <LoginResultToast />
-        {/* Top-right, below the nav. */}
-        <Toaster position="top-right" richColors offset={{ top: 80, right: 24 }} mobileOffset={{ top: 72, left: 16, right: 16 }} />
+        {/* Top-right, below the nav. The bottom offsets only apply to toasts that ask for a bottom
+            position (the studio page below lg): they clear the sticky Book now bar. */}
+        <Toaster
+          position="top-right"
+          richColors
+          offset={{ top: 80, right: 24, bottom: "calc(88px + env(safe-area-inset-bottom))" }}
+          mobileOffset={{ top: 72, left: 16, right: 16, bottom: "calc(88px + env(safe-area-inset-bottom))" }}
+        />
       </body>
     </html>
   );
