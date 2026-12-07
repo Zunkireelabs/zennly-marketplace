@@ -95,7 +95,7 @@ export function Nav({
           below it. Before, a 61px box sat in a 64px row and looked glued to the top edge. Without
           search (homepage, and below md where the box is hidden) the row stays 64px. */}
       <div
-        className={`relative mx-auto flex h-16 max-w-7xl items-center justify-between whitespace-nowrap px-6 ${
+        className={`relative mx-auto flex h-16 max-w-7xl items-center justify-between px-6 ${
           search ? "md:h-[88px]" : ""
         }`}
       >
@@ -116,7 +116,7 @@ export function Nav({
           <AccountControl ink={ink} avatar={tone.avatar} />
           <Link
             href={providersHref}
-            className={`hidden rounded-[var(--radius-full)] border px-4 py-2 font-mono text-sm font-medium transition-colors duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] sm:inline-block ${ink} ${edge}`}
+            className={`hidden whitespace-nowrap rounded-[var(--radius-full)] border px-4 py-2 font-mono text-sm font-medium transition-colors duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] sm:inline-block ${ink} ${edge}`}
           >
             For Businesses
           </Link>
@@ -276,7 +276,7 @@ function AccountControl({ ink, avatar }: { ink: string; avatar: string }) {
       <button
         type="button"
         onClick={() => openLogin()}
-        className={`hidden text-sm font-medium ${ink} sm:inline-block`}
+        className={`hidden whitespace-nowrap text-sm font-medium ${ink} sm:inline-block`}
       >
         Log in
       </button>
