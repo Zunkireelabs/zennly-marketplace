@@ -3,8 +3,9 @@ import { studioSummary } from "@/lib/seo/studio-summary";
 import Link from "next/link";
 import type { Provider } from "@/lib/providers";
 import { isEngineActive } from "@/lib/booking/engine-flag";
+import { directionsUrl, mapEmbedUrl } from "@/lib/directions";
 import { ChevronIcon, ClockIcon, PinIcon, StarIcon } from "./icons";
-import { SaveShare } from "./hero-actions";
+import { LocationMap } from "./location-map";
 import { AmenityIcon } from "./amenity-icons";
 import { hasRating } from "@/lib/rating";
 
@@ -75,7 +76,6 @@ export function Overview({ provider }: { provider: Provider }) {
             </span>
           </p>
         </div>
-        <SaveShare slug={provider.slug} name={provider.name} />
       </div>
 
       <p className="mt-4 max-w-2xl text-[15px] leading-relaxed text-foreground/80">{studioSummary(provider)}</p>
@@ -110,17 +110,19 @@ export function Overview({ provider }: { provider: Provider }) {
         ))}
       </div>
 
-      <div className="mt-6 flex flex-wrap items-center gap-2">
-        <span className={`${OVERLINE} mr-1`}>Great for</span>
-        {provider.greatFor.map((tag) => (
-          <span
-            key={tag}
-            className="rounded-[var(--radius-full)] border border-muted px-3 py-1 text-xs font-medium text-muted-foreground"
-          >
-            {tag}
-          </span>
-        ))}
-      </div>
+      {provider.greatFor.length > 0 && (
+        <div className="mt-6 flex flex-wrap items-center gap-2">
+          <span className={`${OVERLINE} mr-1`}>Great for</span>
+          {provider.greatFor.map((tag) => (
+            <span
+              key={tag}
+              className="rounded-[var(--radius-full)] border border-muted px-3 py-1 text-xs font-medium text-muted-foreground"
+            >
+              {tag}
+            </span>
+          ))}
+        </div>
+      )}
     </section>
   );
 }
@@ -142,33 +144,21 @@ export function Amenities({ provider }: { provider: Provider }) {
 }
 
 export function Location({ provider }: { provider: Provider }) {
-  const directions = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
-    `${provider.name} ${provider.address}`
-  )}`;
+  const directions = directionsUrl(provider);
 
   return (
     <section id="location" className="scroll-mt-20 pt-12">
       <h2 className="text-2xl font-semibold">Location</h2>
 
       <div className="mt-5 grid gap-6 sm:grid-cols-[1.2fr_1fr]">
-        {/* Placeholder map tile: a static block in the provider's own tone instead of an embedded
-            map, since the showcase has no map provider wired up yet. */}
+        {/* Google's keyless embed, found by the same name + address search as Get directions. It
+            loads only as Location nears the viewport; the grey shows until it paints. On touch,
+            Google needs two fingers to pan, so a one-finger swipe still scrolls the page. */}
         <div
-          className="relative flex min-h-[220px] items-center justify-center overflow-hidden rounded-[var(--radius-lg)]"
-          style={{ background: provider.tone }}
+          className="relative min-h-[260px] overflow-hidden rounded-[var(--radius-lg)] sm:min-h-[220px]"
+          style={{ background: "linear-gradient(160deg, #efefef, #dedede)" }}
         >
-          <span
-            aria-hidden
-            className="absolute inset-0 opacity-30"
-            style={{
-              backgroundImage:
-                "linear-gradient(var(--card) 1px, transparent 1px), linear-gradient(90deg, var(--card) 1px, transparent 1px)",
-              backgroundSize: "48px 48px",
-            }}
-          />
-          <span className="relative flex h-12 w-12 items-center justify-center rounded-[var(--radius-full)] bg-primary text-primary-foreground shadow-[var(--shadow-floating)]">
-            <PinIcon width={22} height={22} />
-          </span>
+          <LocationMap src={mapEmbedUrl(provider)} title={`Map showing ${provider.name}`} />
         </div>
 
         <div className="flex flex-col gap-5">

@@ -2,7 +2,8 @@
 
 import { formatDuration } from "@/lib/providers";
 import { isEngineActive } from "@/lib/booking/engine-flag";
-import { ShieldIcon, StarIcon } from "./icons";
+import { directionsUrl } from "@/lib/directions";
+import { PinIcon, ShieldIcon, StarIcon } from "./icons";
 import { useProviderUi } from "./provider-shell";
 import { Price } from "@/components/ui/price";
 import { DemoPill } from "@/components/ui/demo-pill";
@@ -10,14 +11,12 @@ import { BookingOffBar, BookingOffCard } from "./booking-off";
 import { hasRating } from "@/lib/rating";
 
 /**
- * Sticky booking card that overlaps the bottom-right edge of the hero (structure from
- * lecollectionist.com's property page; own content and tokens). Desktop only: on mobile the
- * MobileBookBar below takes over.
+ * Sticky booking card beside the studio content, below the photo grid. No service picker: Book now
+ * opens the booking flow, where services are chosen. Desktop only: on mobile the MobileBookBar
+ * below takes over.
  */
 export function BookingCard() {
-  const { provider, availability, selectedIds, selectedServices, totalPrice, totalMinutes, chooseService, openBooking } =
-    useProviderUi();
-  const multiple = selectedIds.length > 1;
+  const { provider, availability, selectedServices, totalPrice, totalMinutes, openBooking } = useProviderUi();
 
   return (
     <div className="rounded-[var(--radius-lg)] border border-border bg-card p-6 text-card-foreground shadow-[var(--shadow-floating)]">
@@ -46,38 +45,7 @@ export function BookingCard() {
         <BookingOffCard availability={availability} />
       ) : (
         <>
-      <div className="mt-5 border-t border-border pt-5">
-        <label htmlFor="card-service" className="text-sm font-medium">
-          Service
-        </label>
-        {multiple ? (
-          <button
-            type="button"
-            onClick={() => openBooking()}
-            className="mt-1.5 flex h-12 w-full items-center justify-between rounded-[var(--radius-sm)] border border-border bg-card px-3 text-left text-sm transition-colors duration-150 hover:border-foreground/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-          >
-            <span>{selectedIds.length} services selected</span>
-            <span className="text-muted-foreground">Edit</span>
-          </button>
-        ) : (
-          <select
-            id="card-service"
-            value={selectedIds[0] ?? ""}
-            onChange={(e) => chooseService(e.target.value)}
-            className="mt-1.5 h-12 w-full rounded-[var(--radius-sm)] border border-border bg-card px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-          >
-            <option value="">Choose a service</option>
-            {provider.services.map((service) => (
-              <option key={service.id} value={service.id}>
-                {service.name} · {formatDuration(service.durations)} ·{" "}
-                <Price amount={service.price} engineProviderId={provider.engineProviderId} />
-              </option>
-            ))}
-          </select>
-        )}
-      </div>
-
-      <div className="mt-5 flex items-baseline justify-between">
+      <div className="mt-5 flex items-baseline justify-between border-t border-border pt-5">
         {selectedServices.length > 0 ? (
           <>
             <span className="text-sm text-muted-foreground">
@@ -108,6 +76,23 @@ export function BookingCard() {
           : "Free cancellation until 24 hours before. You pay at the studio."}
       </p>
         </>
+      )}
+
+      {provider.address && (
+        <div className="mt-5 flex gap-2.5 border-t border-border pt-5 text-sm">
+          <PinIcon width={18} height={18} className="mt-px shrink-0 text-primary" />
+          <div>
+            <p>{provider.address}</p>
+            <a
+              href={directionsUrl(provider)}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mt-1 inline-block font-medium text-primary underline-offset-4 hover:underline"
+            >
+              Get directions
+            </a>
+          </div>
+        </div>
       )}
     </div>
   );

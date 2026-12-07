@@ -11,6 +11,7 @@ import { startTiming } from "@/lib/timing";
 import { availabilityFor } from "@/lib/booking/availability";
 import { ProviderShell } from "@/components/provider/provider-shell";
 import { ProviderHero } from "@/components/provider/hero";
+import { StudioHeader } from "@/components/provider/studio-header";
 import { BookingCard, MobileBookBar } from "@/components/provider/booking-card";
 import { TabBar } from "@/components/provider/tab-bar";
 import { ServicesSection } from "@/components/provider/services-section";
@@ -101,35 +102,49 @@ async function renderProviderPage(slug: string, timing: ReturnType<typeof startT
     <ProviderShell provider={provider} availability={availability}>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
       <div className="relative flex min-h-full flex-col bg-background">
-        <SiteNav variant="overlay" />
-        <main className="flex-1 pb-28 lg:pb-16">
+        {/* Phone and tablet: the studio header (Back, name, Menu). From lg: the site nav. */}
+        <StudioHeader name={provider.name} />
+        <div className="hidden lg:block">
+          <SiteNav variant="solid" />
+        </div>
+        <main className="flex-1">
+          {/* Desktop only: the breadcrumb sits between the nav and the photo grid. */}
+          <div className="mx-auto hidden max-w-7xl px-6 pb-4 lg:block">
+            <Breadcrumb provider={provider} />
+          </div>
           <ProviderHero provider={provider} />
 
-          <div className="mx-auto max-w-7xl px-6">
-            <div className="grid gap-12 lg:grid-cols-[minmax(0,1fr)_380px]">
-              <div className="min-w-0">
-                <Breadcrumb provider={provider} />
-                <TabBar />
-                <Overview provider={provider} />
-                <StudioHistory provider={provider} />
-                <ServicesSection />
-                <LookInside />
-                <ReviewsSection provider={provider} />
-                <Amenities provider={provider} />
-                <Location provider={provider} />
-                <Policies provider={provider} />
-              </div>
-
-              {/* The card is pulled up over the hero's lower edge; sticky keeps it in view. */}
-              <aside className="relative z-10 hidden lg:block" aria-label="Book this studio">
-                <div className="sticky top-6 -mt-[300px]">
-                  <BookingCard />
+          {/* The sheet: everything after the photo is opaque and above it, so on a phone it slides up
+              over the sticky photo (rounded top, overlapping the photo's last 24px). */}
+          <div className="relative z-10 -mt-6 rounded-t-3xl bg-background pb-28 lg:mt-0 lg:rounded-none lg:pb-16">
+            <div className="mx-auto max-w-7xl px-6 lg:pt-4">
+              {/* The section tabs span both columns, so the booking card starts below their line. */}
+              <TabBar />
+              <div className="grid gap-12 lg:grid-cols-[minmax(0,1fr)_380px]">
+                <div className="min-w-0">
+                  <Overview provider={provider} />
+                  <StudioHistory provider={provider} />
+                  <ServicesSection />
+                  <LookInside />
+                  <ReviewsSection provider={provider} />
+                  <Amenities provider={provider} />
+                  <Location provider={provider} />
+                  <Policies provider={provider} />
                 </div>
-              </aside>
-            </div>
-          </div>
 
-          <RelatedProviders related={related} />
+                {/* The card starts below the tab row, its top level with the studio name (Overview's
+                    pt-8); when it sticks it clears the sticky tab row, whose height TabBar publishes
+                    as --tabbar-h. */}
+                <aside className="relative z-10 hidden pt-8 lg:block" aria-label="Book this studio">
+                  <div className="sticky top-[calc(var(--tabbar-h,0px)+24px)]">
+                    <BookingCard />
+                  </div>
+                </aside>
+              </div>
+            </div>
+
+            <RelatedProviders related={related} />
+          </div>
         </main>
         <Footer />
       </div>

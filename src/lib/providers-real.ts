@@ -55,7 +55,7 @@ export const realProviders: RealProvider[] = [
     reviewCount: 0,
     isNew: true,
     isRecommended: false,
-    tone: "linear-gradient(160deg, #cfd9c9, #a9b89f)",
+    tone: "linear-gradient(160deg, #efefef, #dedede)",
     image: "/images/providers/nuad-thai-spa/hero.jpg",
     gallery: [
       "/images/providers/nuad-thai-spa/hero.jpg",
@@ -131,7 +131,7 @@ export const realProviders: RealProvider[] = [
     reviewCount: 0,
     isNew: true,
     isRecommended: false,
-    tone: "linear-gradient(160deg, #e6d4cd, #c9a89c)",
+    tone: "linear-gradient(160deg, #efefef, #dedede)",
     image: "/images/providers/sami-s-brow-and-lashes/hero-reception.webp",
     // The team photo (gallery-team.webp) is deliberately NOT used until Sami's owner confirms we may show their staff.
     gallery: [

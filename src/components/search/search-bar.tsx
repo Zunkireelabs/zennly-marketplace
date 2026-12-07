@@ -51,6 +51,10 @@ export function SearchBar({
   variant?: "hero" | "nav";
 }) {
   const nav = variant === "nav";
+  // Nav: tighter fields keep the box at 56px, so it sits 16px from the top and bottom of the
+  // 88px nav row (nav.tsx). The hero keeps its original spacing: its -mt offsets below were
+  // measured against that height.
+  const fieldPad = nav ? "gap-0.5 py-1" : "gap-1 py-1.5";
   const router = useRouter();
   // Mobile only: the hero bar starts as a single pill and expands into the three-field card on
   // tap. Three stacked fields plus a Search button is ~210px of a ~700px viewport, and because
@@ -357,7 +361,7 @@ export function SearchBar({
           initial={reduceMotion || nav ? false : { opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.3, ease: EASE_STANDARD, delay: reduceMotion ? 0 : 0.08 }}
-          className={nav ? "mx-6 hidden min-w-0 max-w-3xl flex-1 items-center gap-0 rounded-[var(--radius-lg)] bg-card p-1 shadow-[var(--shadow-floating)] ring-1 ring-border md:flex" : `relative mx-auto -mt-8 w-full max-w-3xl bg-card transition-shadow duration-200 sm:-mt-[34px] sm:rounded-[var(--radius-lg)] sm:p-2 ${expanded ? "rounded-[var(--radius-lg)] p-3" : "rounded-[var(--radius-full)] p-1.5"} ${stuck ? "shadow-[0_1px_2px_rgba(35,33,29,0.10),0_4px_8px_rgba(35,33,29,0.12),0_8px_16px_-4px_rgba(35,33,29,0.14),0_0_0_1px_rgba(35,33,29,0.07)]" : "shadow-[var(--shadow-floating)]"}`}
+          className={nav ? "mx-6 hidden h-14 min-w-0 max-w-3xl flex-1 items-center gap-0 rounded-[var(--radius-lg)] bg-card p-1 shadow-[var(--shadow-floating)] ring-1 ring-border md:flex" : `relative mx-auto -mt-8 w-full max-w-3xl bg-card transition-shadow duration-200 sm:-mt-[34px] sm:rounded-[var(--radius-lg)] sm:p-2 ${expanded ? "rounded-[var(--radius-lg)] p-3" : "rounded-[var(--radius-full)] p-1.5"} ${stuck ? "shadow-[0_1px_2px_rgba(35,33,29,0.10),0_4px_8px_rgba(35,33,29,0.12),0_8px_16px_-4px_rgba(35,33,29,0.14),0_0_0_1px_rgba(35,33,29,0.07)]" : "shadow-[var(--shadow-floating)]"}`}
         >
           {/* The collapsed pill. `sm:hidden` rather than conditional rendering, so the three
               fields below stay mounted at every width — unmounting them would drop whatever the
@@ -411,7 +415,7 @@ export function SearchBar({
             id="hero-search-fields"
             className={`w-full min-w-0 flex-1 flex-col gap-2 sm:flex sm:flex-row sm:items-center sm:gap-0 ${nav || expanded ? "flex" : "hidden"}`}
           >
-          <div className={`flex min-w-0 flex-col gap-1 rounded-[var(--radius-md)] px-3 py-1.5 transition-[flex-grow,background-color,opacity] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] sm:basis-0 ${panelOpen ? "bg-muted sm:grow-[2.6]" : active ? "opacity-60 sm:grow-[0.7]" : "sm:grow"}`}>
+          <div className={`flex min-w-0 flex-col rounded-[var(--radius-md)] px-3 ${fieldPad} transition-[flex-grow,background-color,opacity] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] sm:basis-0 ${panelOpen ? "bg-muted sm:grow-[2.6]" : active ? "opacity-60 sm:grow-[0.7]" : "sm:grow"}`}>
             <label htmlFor="hero-search-location" className="flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-[0.04em] text-muted-foreground">
               <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M12 21s-7-6.2-7-11a7 7 0 1 1 14 0c0 4.8-7 11-7 11Z" /><circle cx="12" cy="10" r="2.5" /></svg>
               Where
@@ -437,7 +441,7 @@ export function SearchBar({
 
           <div className="mx-1.5 hidden h-9 w-px bg-border sm:block" />
 
-          <div className={`flex min-w-0 flex-col gap-1 rounded-[var(--radius-md)] px-3 py-1.5 transition-[flex-grow,background-color,opacity] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] sm:basis-0 ${active === "what" ? "bg-muted sm:grow-[2.6]" : active ? "opacity-60 sm:grow-[0.7]" : "sm:grow"}`}>
+          <div className={`flex min-w-0 flex-col rounded-[var(--radius-md)] px-3 ${fieldPad} transition-[flex-grow,background-color,opacity] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] sm:basis-0 ${active === "what" ? "bg-muted sm:grow-[2.6]" : active ? "opacity-60 sm:grow-[0.7]" : "sm:grow"}`}>
             <label htmlFor="hero-search-treatment" className="flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-[0.04em] text-muted-foreground">
               <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden><circle cx="11" cy="11" r="6.5" /><path d="m16 16 4 4" /></svg>
               What
@@ -463,7 +467,7 @@ export function SearchBar({
 
           <div className="mx-1.5 hidden h-9 w-px bg-border sm:block" />
 
-          <div className={`flex min-w-0 flex-col gap-1 rounded-[var(--radius-md)] px-3 py-1.5 transition-[flex-grow,background-color,opacity] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] sm:basis-0 ${active === "when" ? "bg-muted sm:grow-[2.6]" : active ? "opacity-60 sm:grow-[0.7]" : "sm:grow"}`}>
+          <div className={`flex min-w-0 flex-col rounded-[var(--radius-md)] px-3 ${fieldPad} transition-[flex-grow,background-color,opacity] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] sm:basis-0 ${active === "when" ? "bg-muted sm:grow-[2.6]" : active ? "opacity-60 sm:grow-[0.7]" : "sm:grow"}`}>
             <label htmlFor="hero-search-date" className="flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-[0.04em] text-muted-foreground">
               <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden><rect x="4" y="5.5" width="16" height="14" rx="2.5" /><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4" /></svg>
               When

@@ -27,7 +27,7 @@ export const collectionSeeds: CollectionSeed[] = [
     description: "Slow mornings, hot stone, and studios built for doing absolutely nothing.",
     intro:
       "Studios chosen for how they make an hour feel longer: low light, warm stone, heat you can sink into and staff who never rush you out.",
-    tone: "linear-gradient(160deg, #dccbb0, #b89a72)",
+    tone: "linear-gradient(160deg, #ebebeb, #dadada)",
     image:
       "https://images.pexels.com/photos/6560308/pexels-photo-6560308.jpeg?auto=compress&cs=tinysrgb&w=1600",
     imageAlt: "A tranquil massage room with natural light and neatly arranged furnishings",
@@ -49,7 +49,7 @@ export const collectionSeeds: CollectionSeed[] = [
     description: "Facials, lashes, and skin prep for the week before the big day.",
     intro:
       "Skin, lashes and hair, booked in the right order. Start a week out for facials, finish the day before with lashes and a blow-dry.",
-    tone: "linear-gradient(160deg, #e0cdc7, #c79a90)",
+    tone: "linear-gradient(160deg, #ededed, #dcdcdc)",
     image:
       "https://images.pexels.com/photos/32078961/pexels-photo-32078961.jpeg?auto=compress&cs=tinysrgb&w=1600",
     imageAlt: "A relaxing spa facial treatment with a light therapy device for skincare",
@@ -69,7 +69,7 @@ export const collectionSeeds: CollectionSeed[] = [
     description: "The newest studios and practitioners to join in your city.",
     intro:
       "The newest studios to join Zennly, starting with Portland's Even Keel Bodywork. Early guests get the quietest appointments, and every studio here opened within the last month.",
-    tone: "linear-gradient(160deg, #cdd6cb, #a3b89f)",
+    tone: "linear-gradient(160deg, #efefef, #dedede)",
     image:
       "https://images.pexels.com/photos/38661701/pexels-photo-38661701.jpeg?auto=compress&cs=tinysrgb&w=1600",
     imageAlt: "Portland's skyline with the Hawthorne Bridge and Willamette River",
@@ -89,7 +89,7 @@ export const collectionSeeds: CollectionSeed[] = [
     description: "A slow, unhurried hour to close out the week — no plans, just rest.",
     intro:
       "No plans, no phone. Slow movement, a float, a long massage: places that suit the last unhurried hour of the week.",
-    tone: "linear-gradient(160deg, #d3cdc0, #ab9d84)",
+    tone: "linear-gradient(160deg, #ececec, #dbdbdb)",
     image:
       "https://images.pexels.com/photos/7532108/pexels-photo-7532108.jpeg?auto=compress&cs=tinysrgb&w=1600",
     imageAlt: "A cup of coffee on a white duvet, evoking cozy Sunday mornings",
@@ -110,7 +110,7 @@ export const collectionSeeds: CollectionSeed[] = [
     description: "Cold plunge, sauna, and breathwork for the days after a hard effort.",
     intro:
       "Heat, cold and breath, in the order that works. For the days after a hard race, a long flight or a week that took more than it gave.",
-    tone: "linear-gradient(160deg, #c7d2d6, #92aab5)",
+    tone: "linear-gradient(160deg, #ededed, #dcdcdc)",
     image:
       "https://images.pexels.com/photos/31092914/pexels-photo-31092914.jpeg?auto=compress&cs=tinysrgb&w=1600",
     imageAlt: "Water poured over sauna stones, creating steam in a serene sauna",
