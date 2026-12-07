@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { pillClass } from "@/components/ui/pill";
 import { headerOffsetAfterJump } from "./studio-header-offset";
 
 export const SECTION_TABS = [
@@ -22,6 +21,7 @@ export const SECTION_TABS = [
 export function TabBar() {
   const [active, setActive] = useState<string>(SECTION_TABS[0].id);
   const nav = useRef<HTMLElement>(null);
+  const row = useRef<HTMLUListElement>(null);
 
   // Publish our height so the Services category row can stick directly below us.
   useEffect(() => {
@@ -58,6 +58,25 @@ export function TabBar() {
     return () => observer.disconnect();
   }, []);
 
+  // On a phone the row scrolls sideways: when scroll-spy moves the active tab off the visible part
+  // of the row, slide the row (and only the row) to show it. Not scrollIntoView: that may also
+  // scroll the page vertically, the kind of jump ZMKT-42 removed.
+  useEffect(() => {
+    const ul = row.current;
+    if (!ul || ul.scrollWidth <= ul.clientWidth) return;
+    const link = ul.querySelector<HTMLElement>(`a[href="#${active}"]`);
+    if (!link) return;
+    const pad = parseFloat(getComputedStyle(ul).paddingLeft) || 0;
+    const left = link.getBoundingClientRect().left - ul.getBoundingClientRect().left + ul.scrollLeft;
+    const right = left + link.offsetWidth;
+    let target: number | null = null;
+    if (left - pad < ul.scrollLeft) target = left - pad;
+    else if (right + pad > ul.scrollLeft + ul.clientWidth) target = right + pad - ul.clientWidth;
+    if (target === null) return;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    ul.scrollTo({ left: Math.max(0, target), behavior: reduce ? "auto" : "smooth" });
+  }, [active]);
+
   const jump = (event: React.MouseEvent, id: string) => {
     event.preventDefault();
     const node = document.getElementById(id);
@@ -75,21 +94,30 @@ export function TabBar() {
     <nav
       ref={nav}
       aria-label="Page sections"
-      className="sticky top-[var(--studio-header-offset,60px)] z-20 mt-2 border-b transition-[top] duration-[250ms] ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none lg:top-0 lg:transition-none border-border bg-background/95 backdrop-blur"
+      className="sticky top-[var(--studio-header-offset,60px)] z-20 -mx-6 mt-2 border-b border-border bg-background/95 backdrop-blur transition-[top] duration-[250ms] ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none lg:top-0 lg:mx-0 lg:transition-none"
     >
-      <ul className="flex gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      {/* Full bleed on a phone, scrolling sideways. The 1px bottom padding (taken back by the negative
+          margin) keeps the active bar, which sits on the nav's line, inside the scroll box. */}
+      <ul
+        ref={row}
+        className="-mb-px flex gap-7 overflow-x-auto px-6 pb-px [scrollbar-width:none] lg:gap-12 lg:px-0 [&::-webkit-scrollbar]:hidden"
+      >
         {SECTION_TABS.map((tab) => {
           const isActive = tab.id === active;
           return (
             <li key={tab.id} className="shrink-0">
-              {/* Hover chip + underline preview + press feedback so the tabs read as clickable. */}
               <a
                 href={`#${tab.id}`}
                 onClick={(e) => jump(e, tab.id)}
                 aria-current={isActive ? "true" : undefined}
-                className={`my-3 ${pillClass({ selected: isActive })}`}
+                className="group relative flex h-12 items-center whitespace-nowrap rounded-[4px] text-[15px] font-medium text-muted-foreground transition-colors duration-150 hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent aria-[current=true]:text-foreground lg:h-[52px]"
               >
                 {tab.label}
+                {/* The ink bar on the line: full width when active, a faint short preview on hover. */}
+                <span
+                  aria-hidden
+                  className="absolute inset-x-0 -bottom-px h-[3px] scale-x-0 rounded-t-[2px] bg-foreground transition-[transform,opacity] duration-[250ms] ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-x-[0.35] group-hover:opacity-25 group-aria-[current=true]:scale-x-100 group-aria-[current=true]:opacity-100 motion-reduce:transition-none"
+                />
               </a>
             </li>
           );

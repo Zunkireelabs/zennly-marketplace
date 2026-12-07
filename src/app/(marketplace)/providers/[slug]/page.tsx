@@ -118,9 +118,10 @@ async function renderProviderPage(slug: string, timing: ReturnType<typeof startT
               over the sticky photo (rounded top, overlapping the photo's last 24px). */}
           <div className="relative z-10 -mt-6 rounded-t-3xl bg-background pb-28 lg:mt-0 lg:rounded-none lg:pb-16">
             <div className="mx-auto max-w-7xl px-6 lg:pt-4">
+              {/* The section tabs span both columns, so the booking card starts below their line. */}
+              <TabBar />
               <div className="grid gap-12 lg:grid-cols-[minmax(0,1fr)_380px]">
                 <div className="min-w-0">
-                  <TabBar />
                   <Overview provider={provider} />
                   <StudioHistory provider={provider} />
                   <ServicesSection />
@@ -131,10 +132,11 @@ async function renderProviderPage(slug: string, timing: ReturnType<typeof startT
                   <Policies provider={provider} />
                 </div>
 
-                {/* The card starts below the photos, its top level with the tab bar (which has mt-2);
-                    sticky keeps it in view. */}
-                <aside className="relative z-10 hidden lg:block" aria-label="Book this studio">
-                  <div className="sticky top-6 mt-2">
+                {/* The card starts below the tab row, its top level with the studio name (Overview's
+                    pt-8); when it sticks it clears the sticky tab row, whose height TabBar publishes
+                    as --tabbar-h. */}
+                <aside className="relative z-10 hidden pt-8 lg:block" aria-label="Book this studio">
+                  <div className="sticky top-[calc(var(--tabbar-h,0px)+24px)]">
                     <BookingCard />
                   </div>
                 </aside>
