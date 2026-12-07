@@ -1,4 +1,5 @@
 import "server-only";
+import { fetchJsonWithin } from "./fetch-json";
 import { FRESH_MS, MAX_STALE_MS, keepAlive, type CacheNote } from "./swr";
 
 /**
@@ -18,7 +19,7 @@ import { FRESH_MS, MAX_STALE_MS, keepAlive, type CacheNote } from "./swr";
  * not_live / not_found) between 60s and 5 minutes old is served at once while ONE background ask
  * refreshes it. A refresh that comes back "error" never replaces a real answer; not_live and
  * not_found are real answers and do. "error" itself is never served stale. The booking create API
- * stays strict (the default): nothing older than 60s, exactly as before.
+ * stays strict (the default): nothing older than 60s, and it is handed an "error" when bookX fails.
  */
 
 export type StudioStatusKind = "live" | "not_live" | "not_found" | "error";
@@ -51,17 +52,16 @@ async function ask(orgSlug: string): Promise<StudioStatus> {
   const secret = process.env.BOOK_SPA_MARKETPLACE_SECRET;
   if (!functionsUrl || !secret) return FAILED;
   try {
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), TIMEOUT_MS);
-    const res = await fetch(`${functionsUrl}/marketplace-customer-lookup`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: `Bearer ${secret}` },
-      body: JSON.stringify({ action: "status", org_slug: orgSlug }),
-      cache: "no-store",
-      signal: controller.signal,
-    }).finally(() => clearTimeout(timeout));
-    if (!res.ok) return FAILED;
-    const json: unknown = await res.json().catch(() => null);
+    const json = await fetchJsonWithin(
+      `${functionsUrl}/marketplace-customer-lookup`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${secret}` },
+        body: JSON.stringify({ action: "status", org_slug: orgSlug }),
+        cache: "no-store",
+      },
+      TIMEOUT_MS
+    );
     if (!json || typeof json !== "object") return FAILED;
     const { status, phone } = json as { status?: unknown; phone?: unknown };
     if (status !== "live" && status !== "not_live" && status !== "not_found") return FAILED;
@@ -85,17 +85,19 @@ export function studioStatusCacheState(orgSlug: string | null | undefined): Cach
 
 /**
  * One ask to bookX for this studio, shared by everyone who asks while it runs. Never rejects.
- * A foreground ask stores whatever came back, "error" included (10s), exactly as before ZMKT-53.
- * A background refresh does not let "error" replace a real answer.
+ * The caller always gets what bookX said, "error" included (the create API must refuse). The cache
+ * keeps a real answer under 5 minutes old rather than an "error", whoever started the ask; with no
+ * such answer the error is kept for 10s as before (ZMKT-53 review).
  */
-function refresh(orgSlug: string, background: boolean): Promise<StudioStatus> {
+function refresh(orgSlug: string): Promise<StudioStatus> {
   const running = inFlight.get(orgSlug);
   if (running) return running;
   const p = (async () => {
     try {
       const value = await ask(orgSlug);
       const prev = cache.get(orgSlug);
-      const keepPrev = background && value.status === "error" && prev && prev.value.status !== "error";
+      const keepPrev =
+        value.status === "error" && !!prev && prev.value.status !== "error" && Date.now() - prev.at < MAX_STALE_MS;
       if (!keepPrev) {
         if (cache.size >= MAX_CACHED) cache.clear();
         cache.set(orgSlug, { at: Date.now(), ttl: value.status === "error" ? ERROR_TTL_MS : OK_TTL_MS, value });
@@ -112,21 +114,21 @@ function refresh(orgSlug: string, background: boolean): Promise<StudioStatus> {
 }
 
 /**
- * Ask bookX now and refresh the cache (the warm-up, ZMKT-53). Background rules: an "error" never
- * replaces a real answer. Same in-flight dedupe as the pages. Never rejects.
+ * Ask bookX now and refresh the cache (the warm-up, ZMKT-53). Same rules and in-flight dedupe as
+ * the pages: an "error" never replaces a real answer under 5 minutes old. Never rejects.
  */
 export function refreshStudioStatus(orgSlug: string): Promise<StudioStatus> {
-  return refresh(orgSlug, true).then((s) => ({ ...s }));
+  return refresh(orgSlug).then((s) => ({ ...s }));
 }
 
 export async function getStudioStatus(orgSlug: string, options: { allowStale?: boolean } = {}): Promise<StudioStatus> {
   const hit = cache.get(orgSlug);
   if (hit && isFresh(hit)) return { ...hit.value };
   if (hit && options.allowStale && canServeStale(hit)) {
-    keepAlive(refresh(orgSlug, true));
+    keepAlive(refresh(orgSlug));
     return { ...hit.value };
   }
-  return { ...(await refresh(orgSlug, false)) };
+  return { ...(await refresh(orgSlug)) };
 }
 
 /** A studio with no bookX link has nothing to ask: it is a demo. */

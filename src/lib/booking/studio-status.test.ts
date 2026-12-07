@@ -238,4 +238,41 @@ describe("stale-while-revalidate for pages (ZMKT-53)", () => {
     expect((await getStudioStatus("nuad")).status).toBe("not_found");
     expect(studioStatusCacheState("nuad")).toBe("hit");
   });
+
+  it("a strict read that fails while a good answer is 2 min old: the caller gets error, the cache keeps live", async () => {
+    await primeLive();
+    vi.advanceTimersByTime(2 * 60_000);
+    fetchMock.mockResolvedValueOnce(reply(500, {}));
+    expect((await getStudioStatus("nuad")).status).toBe("error"); // the create API refuses
+    expect(studioStatusCacheState("nuad")).toBe("stale");
+    expect((await getStudioStatus("nuad", STALE)).status).toBe("live"); // pages keep the good copy
+  });
+
+  it("a strict read that fails while the good answer is 6 min old: the error is stored (10s)", async () => {
+    await primeLive();
+    vi.advanceTimersByTime(6 * 60_000);
+    fetchMock.mockResolvedValueOnce(reply(500, {}));
+    expect((await getStudioStatus("nuad")).status).toBe("error");
+    expect((await getStudioStatus("nuad", STALE)).status).toBe("error");
+    expect(fetchMock).toHaveBeenCalledTimes(1); // answered from the stored error
+    vi.advanceTimersByTime(10_001);
+    expect(studioStatusCacheState("nuad")).toBe("miss");
+  });
+
+  it("a stalled response body gives up at 4s: error, in-flight cleared, the next call asks again", async () => {
+    await primeLive();
+    vi.advanceTimersByTime(2 * 60_000);
+    fetchMock.mockImplementation(async () => ({ ok: true, status: 200, json: () => new Promise(() => {}) }));
+    let done = false;
+    const p = getStudioStatus("nuad").then((v) => ((done = true), v));
+    await vi.advanceTimersByTimeAsync(3_999);
+    expect(done).toBe(false);
+    await vi.advanceTimersByTimeAsync(1);
+    expect((await p).status).toBe("error");
+    expect(studioStatusCacheState("nuad")).toBe("stale"); // the good copy is kept
+
+    void getStudioStatus("nuad");
+    expect(fetchMock).toHaveBeenCalledTimes(2); // a new ask, not the stalled one
+    await vi.advanceTimersByTimeAsync(4_000);
+  });
 });

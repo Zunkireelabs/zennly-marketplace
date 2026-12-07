@@ -3,6 +3,7 @@ import type { Provider, Service } from "@/lib/providers";
 import { branchBookability, weeklyHoursRows, type BranchHours, type WeeklyHoursRow } from "./engine-availability";
 import { cheapestPrice, readBookableService } from "./engine-price";
 import { servicesOfferedAtAnyBranch, type ServiceLink } from "./engine-service-scope";
+import { fetchJsonWithin } from "./fetch-json";
 import { cacheNoteForAge, keepAlive, type CacheNote } from "./swr";
 
 /**
@@ -26,15 +27,11 @@ type BranchRow = {
 /** One anon GET against PostgREST, failing soft to null. Same reads the drawer itself makes. */
 async function restGet<T>(base: string, key: string, path: string): Promise<T | null> {
   try {
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), TIMEOUT_MS);
-    const res = await fetch(`${base}/rest/v1/${path}`, {
-      headers: { apikey: key, Authorization: `Bearer ${key}` },
-      cache: "no-store",
-      signal: controller.signal,
-    }).finally(() => clearTimeout(timeout));
-    if (!res.ok) return null;
-    return (await res.json()) as T;
+    return (await fetchJsonWithin(
+      `${base}/rest/v1/${path}`,
+      { headers: { apikey: key, Authorization: `Bearer ${key}` }, cache: "no-store" },
+      TIMEOUT_MS
+    )) as T | null;
   } catch {
     return null;
   }
@@ -100,18 +97,16 @@ type BranchScope = NonNullable<Awaited<ReturnType<typeof fetchBranchScope>>>;
 /** The org-wide bookable list (rpc public_get_bookable_services), or null on any failure. */
 async function fetchBookableServices(base: string, key: string, orgSlug: string): Promise<Service[] | null> {
   try {
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), TIMEOUT_MS);
-    const res = await fetch(`${base}/rest/v1/rpc/public_get_bookable_services`, {
-      method: "POST",
-      headers: { apikey: key, Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ p_org_slug: orgSlug }),
-      cache: "no-store",
-      signal: controller.signal,
-    }).finally(() => clearTimeout(timeout));
-
-    if (!res.ok) return null;
-    const data: unknown = await res.json();
+    const data = await fetchJsonWithin(
+      `${base}/rest/v1/rpc/public_get_bookable_services`,
+      {
+        method: "POST",
+        headers: { apikey: key, Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ p_org_slug: orgSlug }),
+        cache: "no-store",
+      },
+      TIMEOUT_MS
+    );
     if (!Array.isArray(data) || data.length === 0) return null;
 
     return data.map((row) => {
@@ -263,11 +258,11 @@ function refresh(k: string, orgSlug: string, scopeToBranches: boolean): Promise<
 
 /**
  * Read bookX now for this studio and refresh the cache (the warm-up, ZMKT-53). Same read and same
- * in-flight dedupe as a page; a failed read keeps the good copy. Never rejects.
+ * in-flight dedupe as a page; a failed read keeps the good copy. Returns a copy. Never rejects.
  */
 export function refreshLiveServices(orgSlug: string, options: { scopeToBranches?: boolean } = {}): Promise<LiveServices | null> {
   const scopeToBranches = !!options.scopeToBranches;
-  return refresh(cacheKey(orgSlug, scopeToBranches), orgSlug, scopeToBranches);
+  return refresh(cacheKey(orgSlug, scopeToBranches), orgSlug, scopeToBranches).then((v) => (v ? structuredClone(v) : null));
 }
 
 /** "hit" | "stale" | "miss": how fetchLiveServices would answer right now. Read-only; for the [timing] log. */

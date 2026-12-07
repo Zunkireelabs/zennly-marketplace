@@ -290,4 +290,54 @@ describe("stale-while-revalidate (ZMKT-53)", () => {
     expect(await warm).toBeNull();
     expect(await fetchLiveServices("spa")).toEqual(old);
   });
+
+  it("refreshLiveServices hands out a copy, and null on failure", async () => {
+    vi.stubGlobal("fetch", vi.fn(scenarioFetch({ "rpc/public_get_bookable_services": OLD })));
+    const a = (await refreshLiveServices("spa"))!;
+    a.services[0]!.price = 1;
+    expect((await fetchLiveServices("spa"))!.services[0]!.price).not.toBe(1);
+    resetLiveServicesCache();
+    vi.stubGlobal("fetch", vi.fn(scenarioFetch({ "rpc/public_get_bookable_services": null })));
+    expect(await refreshLiveServices("spa")).toBeNull();
+  });
+});
+
+describe("a stalled response body gives up at the timeout (ZMKT-53 review)", () => {
+  /** Headers arrive (200), then the body never does. */
+  const stalled = () => vi.fn(async () => ({ ok: true, status: 200, json: () => new Promise(() => {}) }) as unknown as Response);
+
+  it.each([
+    ["scope off: the rpc body stalls", false, () => stalled()],
+    [
+      "scope on: a REST body (rooms) stalls",
+      true,
+      () => {
+        const answer = scenarioFetch(FULL);
+        return vi.fn(async (input: RequestInfo | URL) =>
+          restPath(String(input)) === "rooms"
+            ? ({ ok: true, status: 200, json: () => new Promise(() => {}) } as unknown as Response)
+            : answer(input)
+        );
+      },
+    ],
+  ])("%s → the read ends at 2.5s, the in-flight entry is cleared, the next call reads again", async (_n, scope, make) => {
+    const m = make();
+    vi.stubGlobal("fetch", m);
+    let done = false;
+    const p = fetchLiveServices("spa", { scopeToBranches: scope }).then((v) => ((done = true), v));
+    await vi.advanceTimersByTimeAsync(2_499);
+    expect(done).toBe(false);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(done).toBe(true);
+    const got = await p;
+    if (scope) expect(got).not.toBeNull(); // rooms is optional: the page keeps the org-wide list
+    else expect(got).toBeNull();
+
+    const before = m.mock.calls.length;
+    if (!scope) {
+      void fetchLiveServices("spa");
+      expect(m.mock.calls.length).toBe(before + 1); // a new read, not the stalled one
+      await vi.advanceTimersByTimeAsync(2_500);
+    }
+  });
 });
