@@ -290,6 +290,11 @@ export function computeSoloSlots(params: {
   /** null = the branch's hours couldn't be loaded (fail closed). */
   hours: BranchHours | null;
   onlineCapacity: number | null;
+  /**
+   * ZMKT-52: "date|HH:MM" starts nobody eligible is free for (bookX 'no_staff' rows, read with the service + duration).
+   * Omitted = none known (the studio doesn't enforce staff availability, or the read wasn't made for a service).
+   */
+  noStaffStarts?: ReadonlySet<string>;
   /** The instant to treat as "now". Defaults to the real clock; injectable for tests. */
   now?: Date;
 }): SoloDay[] {
@@ -306,6 +311,7 @@ export function computeSoloSlots(params: {
     therapistCounts,
     closedRanges,
   } = params;
+  const noStaff = params.noStaffStarts;
 
   const { byRoom, byGender, byBranch } = buildOccupancy(bookings);
   const therapistOccupancy = therapistFilter ? buildTherapistOccupancy(therapistWindowRows || []) : null;
@@ -378,7 +384,13 @@ export function computeSoloSlots(params: {
         }
       }
 
-      const isAvailable = !isPast && !isClosed && roomAvailable && genderOk && therapistOk && branchCapacityOk;
+      // bookX DateTimeSelection.jsx:235, unchanged: a chosen professional is judged on their own; anyone else
+      // ("any professional", no staff step) needs someone free. Equality on the start, never an overlap. Assumes our
+      // 30-min starts from branch_working_hours sit on bookX's 15-min grid from branches.open_time (to close − duration);
+      // a start off that grid has no row and counts as staffed, as in bookX.
+      const staffOk = therapistFilter?.therapistId ? true : !noStaff?.has(`${date}|${minutesToTime24(start)}`);
+
+      const isAvailable = !isPast && !isClosed && roomAvailable && genderOk && therapistOk && branchCapacityOk && staffOk;
 
       slots.push({
         time24: minutesToTime24(start),

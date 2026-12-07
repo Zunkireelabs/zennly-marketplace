@@ -133,13 +133,13 @@ describe("a failed availability read is never 'no bookings' (ZMKT-55)", () => {
   it("both reads ok: rooms and bookings", async () => {
     roomsAnswer(ROOMS);
     rpc.mockResolvedValue({ data: [{ id: "bk1" }], error: null });
-    expect(await window()).toEqual({ rooms: [{ id: "r1", capacity: 2 }], bookings: [{ id: "bk1" }] });
+    expect(await window()).toEqual({ rooms: [{ id: "r1", capacity: 2 }], bookings: [{ id: "bk1" }], noStaffStarts: new Set() });
   });
 
   it("a successful empty bookings answer is a real 'no bookings'", async () => {
     roomsAnswer(ROOMS);
     rpc.mockResolvedValue({ data: [], error: null });
-    expect(await window()).toEqual({ rooms: [{ id: "r1", capacity: 2 }], bookings: [] });
+    expect(await window()).toEqual({ rooms: [{ id: "r1", capacity: 2 }], bookings: [], noStaffStarts: new Set() });
   });
 
   it.each([
@@ -155,5 +155,43 @@ describe("a failed availability read is never 'no bookings' (ZMKT-55)", () => {
     roomsAnswer({ data: null, error: { message: "x" } });
     rpc.mockResolvedValue({ data: [], error: null });
     expect(await window()).toBeNull();
+  });
+});
+
+describe("staff availability: service + duration (ZMKT-52, bookX's own rule)", () => {
+  const roomsOk = () => {
+    const q = { select: () => q, eq: () => q, then: (ok: (v: unknown) => unknown) => Promise.resolve({ data: [], error: null }).then(ok) };
+    from.mockReturnValue(q);
+  };
+  const BASE = { p_branch_id: "b", p_start_date: "2026-12-08", p_end_date: "2027-01-07" };
+
+  it.each([
+    ["both set → both sent", { serviceId: "s1", durationMinutes: 45 }, { ...BASE, p_service_id: "s1", p_duration_minutes: 45 }],
+    ["no options → neither (today's call)", undefined, BASE],
+    ["no service → neither", { serviceId: null, durationMinutes: 45 }, BASE],
+    ["no duration → neither", { serviceId: "s1", durationMinutes: 0 }, BASE],
+  ])("%s", async (_n, opts, expected) => {
+    roomsOk();
+    rpc.mockResolvedValue({ data: [], error: null });
+    await fetchEngineAvailabilityWindow("b", "2026-12-08", "2027-01-07", opts);
+    expect(rpc).toHaveBeenLastCalledWith("public_check_branch_bookings_range", expected);
+  });
+
+  it("'no_staff' rows become date|HH:MM starts and never reach the bookings", async () => {
+    roomsOk();
+    const booking = { booking_date: "2026-12-08", start_time: "10:00:00", duration_minutes: 60, source: "booking" };
+    const block = { booking_date: "2026-12-08", start_time: "12:00:00", duration_minutes: 30, source: "block" };
+    rpc.mockResolvedValue({
+      data: [
+        booking,
+        { booking_date: "2026-12-08", start_time: "18:30:00", duration_minutes: 15, source: "no_staff" },
+        block,
+        { booking_date: "2026-12-09", start_time: "09:15:00", duration_minutes: 15, source: "no_staff" },
+      ],
+      error: null,
+    });
+    const w = await fetchEngineAvailabilityWindow("b", "2026-12-08", "2027-01-07", { serviceId: "s1", durationMinutes: 45 });
+    expect(w?.bookings).toEqual([booking, block]);
+    expect([...(w?.noStaffStarts ?? [])].sort()).toEqual(["2026-12-08|18:30", "2026-12-09|09:15"]);
   });
 });

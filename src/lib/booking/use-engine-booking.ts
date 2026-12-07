@@ -24,8 +24,22 @@ import {
   type EngineBooking,
   type EngineRoom,
   type ClosedRange,
+  type NoStaffStarts,
 } from "./engine-data";
 import { servicesForBranch, type EngineSeed } from "./engine-shapes";
+
+/**
+ * ZMKT-52: what an availability read belongs to. Branch, service and duration only — never the date, so a date
+ * click never reads again. null = no service chosen yet (nothing to read).
+ */
+export function availabilityKeyFor(branchId: string | null, serviceId: string | null, durationMinutes: number | null): string | null {
+  return branchId && serviceId ? `${branchId}:${serviceId}:${durationMinutes ?? ""}` : null;
+}
+
+/** Times may be computed only from a read made for the current choice (never another service's window). */
+export function availabilityMatches(currentKey: string | null, loadedKey: string | null): boolean {
+  return currentKey !== null && loadedKey === currentKey;
+}
 
 /**
  * All the engine state a connected provider's drawer needs: branch resolution (book-spa's own
@@ -53,7 +67,13 @@ export function useEngineBooking(
    */
   seedIn: EngineSeed | null = null,
   /** The branch in the URL, so a seeded page has its branch (and services) from the first render. */
-  initialBranchId: string | null = null
+  initialBranchId: string | null = null,
+  /**
+   * ZMKT-52: the chosen service and its duration. Availability is read for it (bookX's own booking page does the
+   * same), so a studio with "staff must be available" on never offers a start nobody is free for. No service yet:
+   * nothing is read.
+   */
+  availabilityFor: { serviceId: string; durationMinutes: number } | null = null
 ) {
   const active = isEngineActive(provider.engineProviderId);
   const orgSlug = provider.engineProviderId;
@@ -84,10 +104,13 @@ export function useEngineBooking(
 
   const [rooms, setRooms] = useState<EngineRoom[]>([]);
   const [bookings, setBookings] = useState<EngineBooking[]>([]);
+  const [noStaffStarts, setNoStaffStarts] = useState<NoStaffStarts>(() => new Set());
   // null = couldn't be loaded; the drawer then offers no slots rather than guessing.
   const [closedRanges, setClosedRanges] = useState<ClosedRange[] | null>(null);
   const [hours, setHours] = useState<BranchHours | null>(null);
-  const [availabilityLoaded, setAvailabilityLoaded] = useState(false);
+  // "branchId:serviceId:duration" the availability above was read for. availabilityLoaded is true only while it
+  // matches the current choice: a window read for another service (without its no_staff starts) never shows times.
+  const [loadedAvailabilityKey, setLoadedAvailabilityKey] = useState<string | null>(null);
   // A read of bookings, rooms, closed days or hours failed: no times are offered, the page says so (ZMKT-55).
   const [availabilityFailed, setAvailabilityFailed] = useState(false);
 
@@ -175,18 +198,23 @@ export function useEngineBooking(
   }, [active, orgSlug, selectedBranch, seed]);
 
   // Rooms + bookings + closed ranges for the branch's effective advance-booking window — fetched
-  // once per branch, not per date click, mirroring book-spa's own DateTimeSelection.jsx.
+  // once per branch + chosen service (ZMKT-52), not per date click, mirroring book-spa's own DateTimeSelection.jsx.
   const advanceBookingDays = selectedBranch?.advanceBookingDays ?? 30;
   const staffOn = withStaff && showStaffSelection;
+  const availServiceId = availabilityFor?.serviceId ?? null;
+  const availDuration = availabilityFor?.durationMinutes ?? null;
+  const availabilityKey = availabilityKeyFor(selectedBranch?.id ?? null, availServiceId, availDuration);
+  const availabilityLoaded = availabilityMatches(availabilityKey, loadedAvailabilityKey);
   useEffect(() => {
-    if (!active || !selectedBranch) return;
+    const key = availabilityKeyFor(selectedBranch?.id ?? null, availServiceId, availDuration);
+    if (!active || !selectedBranch || !key) return;
     let cancelled = false;
     // Kathmandu's date, not the UTC date: the studio's days run on Kathmandu time.
     const start = getNepalToday();
     const [y, m, d] = start.split("-").map(Number);
     const end = new Date(Date.UTC(y, m - 1, d + advanceBookingDays)).toISOString().slice(0, 10);
     Promise.all([
-      fetchEngineAvailabilityWindow(selectedBranch.id, start, end),
+      fetchEngineAvailabilityWindow(selectedBranch.id, start, end, { serviceId: availServiceId, durationMinutes: availDuration }),
       fetchEngineClosedRanges(selectedBranch.id, start, end),
       fetchEngineBranchHours(selectedBranch.id),
       // In parallel with the branch's own range: no waterfall.
@@ -194,24 +222,25 @@ export function useEngineBooking(
     ]).then(([window, ranges, branchHours, busy]) => {
       if (cancelled) return;
       if (!window || !ranges || !branchHours) {
-        setAvailabilityLoaded(false);
+        setLoadedAvailabilityKey(null);
         setAvailabilityFailed(true);
         return;
       }
       setAvailabilityFailed(false);
       setRooms(window.rooms);
       setBookings(window.bookings);
+      setNoStaffStarts(window.noStaffStarts);
       setClosedRanges(ranges);
       setHours(branchHours);
       setTherapistWindow(busy);
-      setAvailabilityLoaded(true);
+      setLoadedAvailabilityKey(key);
       setAvailabilityVersion((v) => v + 1);
     });
     return () => {
       cancelled = true;
     };
     // refreshTick: asked to load again (a booking was refused, so the times shown may be stale).
-  }, [active, selectedBranch, advanceBookingDays, staffOn, orgSlug, refreshTick]);
+  }, [active, selectedBranch, availServiceId, availDuration, advanceBookingDays, staffOn, orgSlug, refreshTick]);
 
   const refreshAvailability = useCallback(() => {
     setAvailabilityFailed(false);
@@ -291,6 +320,7 @@ export function useEngineBooking(
       servicesLoaded,
       rooms,
       bookings,
+      noStaffStarts,
       closedRanges,
       hours,
       availabilityLoaded,
@@ -324,6 +354,7 @@ export function useEngineBooking(
       servicesLoaded,
       rooms,
       bookings,
+      noStaffStarts,
       closedRanges,
       hours,
       availabilityLoaded,
