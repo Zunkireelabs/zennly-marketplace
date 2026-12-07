@@ -7,11 +7,11 @@
   tokens consumable as Tailwind utilities (bg-background, text-primary, etc).
 */
 :root {
-  --background: #fefdfb;
+  --background: #ffffff;
   --foreground: #23211d;
-  --muted: #ede9e0;
-  --muted-foreground: #6b6255;
-  --border: #e6e1d6;
+  --muted: #e9e9e9;
+  --muted-foreground: #636363;
+  --border: #e1e1e1;
   --card: #ffffff;
   --card-foreground: #23211d;
   --primary: #5b6e56;

@@ -47,10 +47,10 @@ export function ProviderPitch() {
 
   return (
     // Full-width band (not inset like every other section) so this pitch reads as its own
-    // distinct block. Lighter than --muted (#ede9e0, used for the toggle pill/chip borders
+    // distinct block. Lighter than --muted (#e9e9e9, used for the toggle pill/chip borders
     // elsewhere) on purpose — a scoped tint rather than the shared token, so lightening this
     // band doesn't wash out those other bg-muted/border-muted usages.
-    <section className="w-full bg-[#f3f0e8] pb-12 pt-12">
+    <section className="w-full bg-[#f0f0f0] pb-12 pt-12">
       {/* Two-column pitch — structurally adapted from Fresha's "Fresha for business" block
           (headline + subcopy + CTA + trust stat beside a product image), own copy/photo per
           the reference principle. This section talks to providers deciding whether to list,
