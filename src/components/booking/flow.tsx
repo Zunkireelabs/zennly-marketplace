@@ -162,7 +162,11 @@ function Inner({ provider, seed, children }: { provider: Provider; seed: EngineS
   // read): this mount reads the branches from the browser instead, so the branch is found and the
   // Services step doesn't send the customer back to Location, round and round (ZMKT-55).
   const usableSeed = useMemo(() => seedFor(seed, params.branch), [seed, params.branch]);
-  const engine = useEngineBooking(provider, true, true, usableSeed, params.branch ?? null);
+  const service = useMemo(() => provider.services.find((s) => s.id === params.service) ?? null, [provider.services, params.service]);
+  const totalMinutes = service ? Math.max(...service.durations) : 0;
+  // ZMKT-52: availability is read for the chosen service and its duration (bookX's own rule).
+  const availabilityFor = useMemo(() => (service ? { serviceId: service.id, durationMinutes: totalMinutes } : null), [service, totalMinutes]);
+  const engine = useEngineBooking(provider, true, true, usableSeed, params.branch ?? null, availabilityFor);
 
   // Put the branch named in the URL in place (a one-branch studio is picked by the hook itself).
   const { branches, branchesLoaded, selectedBranch, pickBranch } = engine;
@@ -172,9 +176,6 @@ function Inner({ provider, seed, children }: { provider: Provider; seed: EngineS
     if (b) pickBranch(b);
   }, [branchesLoaded, branches, params.branch, selectedBranch, pickBranch]);
   const branchReady = Boolean(params.branch && selectedBranch?.id === params.branch);
-
-  const service = useMemo(() => provider.services.find((s) => s.id === params.service) ?? null, [provider.services, params.service]);
-  const totalMinutes = service ? Math.max(...service.durations) : 0;
 
   // Who can do this service here: asked as soon as a service is in the URL, so the Professional step is
   // instant. Only for a studio that lets customers choose.
@@ -271,6 +272,7 @@ function Inner({ provider, seed, children }: { provider: Provider; seed: EngineS
       closedRanges: engine.closedRanges,
       hours: engine.hours,
       onlineCapacity: selectedBranch.onlineBookingCapacity,
+      noStaffStarts: engine.noStaffStarts,
     });
   }, [branchReady, selectedBranch, service, engine, genderCountsKey, minISO, maxISO, totalMinutes, staffOn, staffReady, staffFilter]);
 

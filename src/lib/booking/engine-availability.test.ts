@@ -420,3 +420,60 @@ describe("branchBookability (location step: which branches look choosable)", () 
     expect(branchBookability({ hours: null, roomCount: null, enableRooms: true })).toEqual({ bookable: true });
   });
 });
+
+describe("staff must be available: bookX 'no_staff' starts (ZMKT-52, DateTimeSelection.jsx:235)", () => {
+  // Monday 09:00–17:00, 60-min service. bookX says nobody eligible is free to START at 10:00 or 13:30.
+  const NO_STAFF = new Set([`${MON}|10:00`, `${MON}|13:30`]);
+  const free = (days: SoloDay[]) => days[0].slots.filter((s) => s.isAvailable).map((s) => s.time24);
+  const busyRow = { therapist_id: "t-busy", busy_date: MON, start_time: "15:00:00", duration_minutes: 60 };
+
+  it("no staff step (filter null): a no_staff start is not offered", () => {
+    const times = free(run({ dates: [MON], noStaffStarts: NO_STAFF }));
+    expect(times).not.toContain("10:00");
+    expect(times).not.toContain("13:30");
+    expect(times).toContain("09:00");
+  });
+
+  it("equality on the start only: the neighbours whose span covers 10:00 stay offered", () => {
+    const times = free(run({ dates: [MON], noStaffStarts: NO_STAFF }));
+    expect(times).toEqual(expect.arrayContaining(["09:30", "10:30", "13:00", "14:00"]));
+  });
+
+  it("'any professional': no_staff applies on top of the professionals' own bookings (both are gates)", () => {
+    const times = free(
+      run({
+        dates: [MON],
+        noStaffStarts: NO_STAFF,
+        therapistFilter: { therapistId: null, eligibleIds: ["t-busy"] },
+        therapistWindowRows: [busyRow],
+      })
+    );
+    expect(times).not.toContain("10:00"); // no_staff
+    expect(times).not.toContain("15:00"); // their own booking (ZMKT-43)
+    expect(times).toContain("09:00");
+  });
+
+  it("a chosen professional is judged on their own: no_staff is skipped", () => {
+    const times = free(
+      run({
+        dates: [MON],
+        noStaffStarts: NO_STAFF,
+        therapistFilter: { therapistId: "t-busy", eligibleIds: ["t-busy"] },
+        therapistWindowRows: [busyRow],
+      })
+    );
+    expect(times).toContain("10:00");
+    expect(times).toContain("13:30");
+    expect(times).not.toContain("15:00"); // still their own booking
+  });
+
+  it("none known (omitted or empty): exactly today's slots", () => {
+    const before = run({ dates: [MON] });
+    expect(run({ dates: [MON], noStaffStarts: new Set() })).toEqual(before);
+    expect(free(before)).toContain("10:00");
+  });
+
+  it("a no_staff start on another day leaves this day alone", () => {
+    expect(free(run({ dates: [MON], noStaffStarts: new Set([`${TUE}|10:00`]) }))).toContain("10:00");
+  });
+});

@@ -136,7 +136,14 @@ export function BookingDrawer() {
   // Everything below gated on `engine.active` is false (every fetch a no-op) for unconnected
   // providers or with the flag off — see src/lib/booking/engine-flag.ts. Behaviour in that case
   // is byte-identical to the simulator this replaces.
-  const engine = useEngineBooking(provider, bookingOpen);
+  // ZMKT-52: availability is read for the chosen service and its duration (bookX's own rule). The engine path
+  // takes one service (chooseService), so its duration is the total.
+  const engineService = selectedServices.length === 1 ? selectedServices[0] : null;
+  const availabilityFor = useMemo(
+    () => (engineService ? { serviceId: engineService.id, durationMinutes: totalMinutes } : null),
+    [engineService, totalMinutes]
+  );
+  const engine = useEngineBooking(provider, bookingOpen, false, null, null, availabilityFor);
   const showLocationStep = engine.active && engine.branches.length > 1;
   const STEPS = showLocationStep ? STEPS_WITH_LOCATION : BASE_STEPS;
   const needsLogin = engine.active && ready && !user;
@@ -236,6 +243,7 @@ export function BookingDrawer() {
       closedRanges: engine.closedRanges,
       hours: engine.hours,
       onlineCapacity: engine.selectedBranch.onlineBookingCapacity,
+      noStaffStarts: engine.noStaffStarts,
     });
   }, [
     engine.active,
@@ -243,6 +251,7 @@ export function BookingDrawer() {
     engine.availabilityLoaded,
     engine.rooms,
     engine.bookings,
+    engine.noStaffStarts,
     engine.enableRooms,
     engine.genderCounts,
     engine.closedRanges,

@@ -228,12 +228,20 @@ export async function fetchEngineBranchHours(branchId: string): Promise<BranchHo
   };
 }
 
-/** rooms + bookings for the branch's effective window, in one round trip like book-spa's fetchBranchAvailabilityWindow. */
+/** "date|HH:MM" start times nobody eligible is free for (bookX's 'no_staff' rows). */
+export type NoStaffStarts = Set<string>;
+
+/**
+ * rooms + bookings for the branch's effective window, in one round trip like book-spa's fetchBranchAvailabilityWindow
+ * (bookX src/services/api.js). With a service AND its duration, the studio's "staff must be available" start times
+ * come back too (ZMKT-52, bookX migration 474): one row per start that must not be offered, matched on equality.
+ */
 export async function fetchEngineAvailabilityWindow(
   branchId: string,
   startDate: string,
-  endDate: string
-): Promise<{ rooms: EngineRoom[]; bookings: EngineBooking[] } | null> {
+  endDate: string,
+  { serviceId, durationMinutes }: { serviceId?: string | null; durationMinutes?: number | null } = {}
+): Promise<{ rooms: EngineRoom[]; bookings: EngineBooking[]; noStaffStarts: NoStaffStarts } | null> {
   const client = getEngineClient();
   if (!client) return null;
   const [rooms, bookingsRes] = await Promise.all([
@@ -242,12 +250,21 @@ export async function fetchEngineAvailabilityWindow(
       p_branch_id: branchId,
       p_start_date: startDate,
       p_end_date: endDate,
+      // bookX's rule: both or neither.
+      ...(serviceId && durationMinutes ? { p_service_id: serviceId, p_duration_minutes: durationMinutes } : {}),
     }),
   ]);
   // null = couldn't be read (ZMKT-55): a failed bookings read must never look like "no bookings",
   // which would offer times that are already taken.
   if (rooms === null || bookingsRes.error || !bookingsRes.data) return null;
-  return { rooms, bookings: bookingsRes.data as EngineBooking[] };
+  // 'no_staff' rows are start times, not busy intervals: keep them out of the occupancy maps.
+  const noStaffStarts: NoStaffStarts = new Set();
+  const bookings: EngineBooking[] = [];
+  for (const row of bookingsRes.data as (EngineBooking & { source?: string })[]) {
+    if (row.source === "no_staff") noStaffStarts.add(`${row.booking_date}|${String(row.start_time).slice(0, 5)}`);
+    else bookings.push(row);
+  }
+  return { rooms, bookings, noStaffStarts };
 }
 
 export async function fetchEngineTherapistWindow(
