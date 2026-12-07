@@ -35,7 +35,7 @@ vi.mock("@/lib/booking/load-provider", () => ({
 const status = vi.fn();
 vi.mock("@/lib/booking/studio-status", () => ({
   getProviderBookingStatus: (...a: unknown[]) => status(...a),
-  isStudioStatusCached: () => false,
+  studioStatusCacheState: () => "miss",
 }));
 
 import ProviderPage from "./page";

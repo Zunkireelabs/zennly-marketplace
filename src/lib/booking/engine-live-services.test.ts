@@ -2,8 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
 
-import { fetchLiveServices, isLiveServicesCached, resetLiveServicesCache } from "./engine-live-services";
-import { SCENARIOS, restPath, scenarioFetch } from "./engine-live-services.fixtures";
+import { fetchLiveServices, liveServicesCacheState, resetLiveServicesCache } from "./engine-live-services";
+import { RPC_ROWS, SCENARIOS, restPath, scenarioFetch } from "./engine-live-services.fixtures";
 
 const FULL = SCENARIOS["scope on: full studio"].replies;
 
@@ -20,15 +20,15 @@ afterEach(() => {
 });
 
 describe("60s live-services cache (ZMKT-41)", () => {
-  it("miss reads bookX, a hit within 60s reads nothing, and isLiveServicesCached says so", async () => {
+  it("miss reads bookX, a hit within 60s reads nothing, and liveServicesCacheState says so", async () => {
     const fetchMock = vi.fn(scenarioFetch(FULL));
     vi.stubGlobal("fetch", fetchMock);
-    expect(isLiveServicesCached("spa", { scopeToBranches: true })).toBe(false);
+    expect(liveServicesCacheState("spa", { scopeToBranches: true })).toBe("miss");
 
     const first = await fetchLiveServices("spa", { scopeToBranches: true });
     const reads = fetchMock.mock.calls.length;
     expect(reads).toBe(6);
-    expect(isLiveServicesCached("spa", { scopeToBranches: true })).toBe(true);
+    expect(liveServicesCacheState("spa", { scopeToBranches: true })).toBe("hit");
 
     vi.advanceTimersByTime(59_000);
     const second = await fetchLiveServices("spa", { scopeToBranches: true });
@@ -36,22 +36,24 @@ describe("60s live-services cache (ZMKT-41)", () => {
     expect(second).toEqual(first);
   });
 
-  it("expires after 60s and reads bookX again", async () => {
+  it("after 60s it is stale and reads bookX again (in the background, ZMKT-53)", async () => {
     const fetchMock = vi.fn(scenarioFetch(FULL));
     vi.stubGlobal("fetch", fetchMock);
     await fetchLiveServices("spa", { scopeToBranches: true });
     vi.advanceTimersByTime(60_001);
-    expect(isLiveServicesCached("spa", { scopeToBranches: true })).toBe(false);
+    expect(liveServicesCacheState("spa", { scopeToBranches: true })).toBe("stale");
     await fetchLiveServices("spa", { scopeToBranches: true });
+    await vi.advanceTimersByTimeAsync(0);
     expect(fetchMock.mock.calls.length).toBe(12);
+    expect(liveServicesCacheState("spa", { scopeToBranches: true })).toBe("hit");
   });
 
   it("is keyed by studio and by the scope flag", async () => {
     const fetchMock = vi.fn(scenarioFetch(FULL));
     vi.stubGlobal("fetch", fetchMock);
     await fetchLiveServices("spa", { scopeToBranches: true });
-    expect(isLiveServicesCached("spa", { scopeToBranches: false })).toBe(false);
-    expect(isLiveServicesCached("other-spa", { scopeToBranches: true })).toBe(false);
+    expect(liveServicesCacheState("spa", { scopeToBranches: false })).toBe("miss");
+    expect(liveServicesCacheState("other-spa", { scopeToBranches: true })).toBe("miss");
     const all = await fetchLiveServices("spa", { scopeToBranches: false });
     expect(fetchMock.mock.calls.length).toBe(7); // one more: the rpc only
     expect(all!.services).toHaveLength(6); // the org-wide list, not the scoped one
@@ -61,7 +63,7 @@ describe("60s live-services cache (ZMKT-41)", () => {
     const failing = vi.fn(scenarioFetch({ ...FULL, "rpc/public_get_bookable_services": null }));
     vi.stubGlobal("fetch", failing);
     expect(await fetchLiveServices("spa", { scopeToBranches: true })).toBeNull();
-    expect(isLiveServicesCached("spa", { scopeToBranches: true })).toBe(false);
+    expect(liveServicesCacheState("spa", { scopeToBranches: true })).toBe("miss");
 
     const ok = vi.fn(scenarioFetch(FULL));
     vi.stubGlobal("fetch", ok);
@@ -72,14 +74,14 @@ describe("60s live-services cache (ZMKT-41)", () => {
   it("a thrown network error is not cached either", async () => {
     vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new TypeError("fetch failed")));
     expect(await fetchLiveServices("spa")).toBeNull();
-    expect(isLiveServicesCached("spa")).toBe(false);
+    expect(liveServicesCacheState("spa")).toBe("miss");
   });
 
   it("missing engine config is not cached", async () => {
     vi.stubEnv("NEXT_PUBLIC_BOOK_SPA_ENGINE_URL", "");
     vi.stubGlobal("fetch", vi.fn(scenarioFetch(FULL)));
     expect(await fetchLiveServices("spa")).toBeNull();
-    expect(isLiveServicesCached("spa")).toBe(false);
+    expect(liveServicesCacheState("spa")).toBe("miss");
   });
 
   it("hands out copies: changing what you got never changes the cache or another caller's copy", async () => {
@@ -153,5 +155,126 @@ describe("the bookX reads overlap (ZMKT-41)", () => {
     expect(done).toBe(true);
     expect(await p).toBeNull();
     await vi.advanceTimersByTimeAsync(3000); // let the abandoned chain finish: no unhandled rejection
+  });
+});
+
+describe("stale-while-revalidate (ZMKT-53)", () => {
+  // Scope off: one bookX call (the rpc) per read, so call counts are reads.
+  const OLD = RPC_ROWS;
+  const NEW = RPC_ROWS.map((r) => ({ ...r, effective_price_npr: 9999, price_npr: 9999 }));
+  const rpcCalls = (m: ReturnType<typeof vi.fn>) =>
+    m.mock.calls.filter((c) => restPath(String(c[0])) === "rpc/public_get_bookable_services").length;
+
+  /** A fetch whose rpc reply we control by hand, so a read can be held open. */
+  function heldFetch() {
+    const pending: ((rows: unknown) => void)[] = [];
+    const fn = vi.fn(
+      () =>
+        new Promise<Response>((resolve) => {
+          pending.push((rows) =>
+            resolve(rows === null ? new Response("", { status: 500 }) : new Response(JSON.stringify(rows), { status: 200 }))
+          );
+        })
+    );
+    return { fn, answer: (rows: unknown) => pending.splice(0).forEach((r) => r(rows)) };
+  }
+
+  async function primeWith(rows: unknown) {
+    vi.stubGlobal("fetch", vi.fn(scenarioFetch({ "rpc/public_get_bookable_services": rows })));
+    const v = await fetchLiveServices("spa");
+    expect(v).not.toBeNull();
+    return v!;
+  }
+
+  it("fresh hit: no fetch", async () => {
+    await primeWith(OLD);
+    const m = vi.fn(scenarioFetch({ "rpc/public_get_bookable_services": NEW }));
+    vi.stubGlobal("fetch", m);
+    vi.advanceTimersByTime(59_999);
+    await fetchLiveServices("spa");
+    expect(m).not.toHaveBeenCalled();
+  });
+
+  it("stale: answers with the old copy without waiting on bookX, fires one refresh, next call gets the new value", async () => {
+    const old = await primeWith(OLD);
+    const h = heldFetch();
+    vi.stubGlobal("fetch", h.fn);
+    vi.advanceTimersByTime(61_000);
+
+    const got = await fetchLiveServices("spa"); // resolves although bookX hasn't answered
+    expect(got).toEqual(old);
+    expect(h.fn).toHaveBeenCalledTimes(1);
+
+    h.answer(NEW);
+    await vi.advanceTimersByTimeAsync(0);
+    const next = await fetchLiveServices("spa");
+    expect(next!.services[0]!.price).toBe(9999);
+    expect(h.fn).toHaveBeenCalledTimes(1);
+  });
+
+  it("5 concurrent stale calls → 1 bookX call", async () => {
+    await primeWith(OLD);
+    const h = heldFetch();
+    vi.stubGlobal("fetch", h.fn);
+    vi.advanceTimersByTime(120_000);
+    await Promise.all(Array.from({ length: 5 }, () => fetchLiveServices("spa")));
+    expect(h.fn).toHaveBeenCalledTimes(1);
+    h.answer(NEW);
+    await vi.advanceTimersByTimeAsync(0);
+  });
+
+  it("5 concurrent misses → 1 bookX call, each gets its own copy", async () => {
+    const m = vi.fn(scenarioFetch({ "rpc/public_get_bookable_services": OLD }, { "rpc/public_get_bookable_services": 100 }));
+    vi.stubGlobal("fetch", m);
+    const all = Promise.all(Array.from({ length: 5 }, () => fetchLiveServices("spa")));
+    await vi.advanceTimersByTimeAsync(100);
+    const results = await all;
+    expect(rpcCalls(m)).toBe(1);
+    expect(results.every((r) => r && r.services.length === 6)).toBe(true);
+    expect(results[0]).not.toBe(results[1]);
+  });
+
+  it.each([
+    ["null (HTTP 500)", () => vi.fn(scenarioFetch({ "rpc/public_get_bookable_services": null }))],
+    ["a thrown network error", () => vi.fn().mockRejectedValue(new TypeError("fetch failed"))],
+  ])("a failed refresh (%s) keeps the old copy", async (_n, make) => {
+    const old = await primeWith(OLD);
+    const m = make();
+    vi.stubGlobal("fetch", m);
+    vi.advanceTimersByTime(90_000);
+    expect(await fetchLiveServices("spa")).toEqual(old);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(m).toHaveBeenCalledTimes(1);
+    // Still stale (not deleted, not marked fresh): the next view serves it and tries again.
+    expect(liveServicesCacheState("spa")).toBe("stale");
+    expect(await fetchLiveServices("spa")).toEqual(old);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(m).toHaveBeenCalledTimes(2);
+  });
+
+  it("over 5 minutes old: waits for a fresh read", async () => {
+    await primeWith(OLD);
+    const h = heldFetch();
+    vi.stubGlobal("fetch", h.fn);
+    vi.advanceTimersByTime(5 * 60_000);
+    expect(liveServicesCacheState("spa")).toBe("miss");
+    let done = false;
+    const p = fetchLiveServices("spa").then((v) => ((done = true), v));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(done).toBe(false);
+    h.answer(NEW);
+    expect((await p)!.services[0]!.price).toBe(9999);
+  });
+
+  it("a stale copy is a clone too: changing it never changes the cache", async () => {
+    await primeWith(OLD);
+    vi.stubGlobal("fetch", heldFetch().fn);
+    vi.advanceTimersByTime(61_000);
+    const a = (await fetchLiveServices("spa"))!;
+    a.services[0]!.price = 1;
+    a.services.length = 0;
+    const b = (await fetchLiveServices("spa"))!;
+    expect(b.services).toHaveLength(6);
+    expect(b.services[0]!.price).not.toBe(1);
   });
 });

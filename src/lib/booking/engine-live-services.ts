@@ -3,11 +3,11 @@ import type { Provider, Service } from "@/lib/providers";
 import { branchBookability, weeklyHoursRows, type BranchHours, type WeeklyHoursRow } from "./engine-availability";
 import { cheapestPrice, readBookableService } from "./engine-price";
 import { servicesOfferedAtAnyBranch, type ServiceLink } from "./engine-service-scope";
+import { cacheNoteForAge, keepAlive, type CacheNote } from "./swr";
 
 /**
  * Live services + prices for an engine-connected provider, fetched server-side (`cache: "no-store"`
- * on every bookX read) and kept in memory for 60s per studio (ZMKT-41, see fetchLiveServices), so
- * a price change in book-spa shows up within a minute.
+ * on every bookX read) and kept in memory per studio (ZMKT-41/53, see fetchLiveServices).
  *
  * Fails soft, always: short timeout + try/catch + defensive shape-checking. Returns null on any
  * failure, which the caller treats as "keep the seeded services" — a demo page must never error
@@ -211,28 +211,59 @@ async function readLiveServices(orgSlug: string, scopeToBranches: boolean): Prom
 }
 
 /**
- * ZMKT-41: a successful read is kept for 60s per studio (and per scope flag), the same pattern as
- * studio-status.ts, so a busy studio page doesn't wait on bookX every view. A price change in
- * bookX shows within a minute. Only successes are kept: a failed read (null) is asked again next
- * time. Availability and slots are never cached here (engine-availability / engine-data).
- * Callers get their own copy, so writing it onto a provider can't change what's cached.
+ * ZMKT-41: a successful read is kept per studio (and per scope flag), so a busy studio page doesn't
+ * wait on bookX every view. Only successes are kept: a failed read (null) is asked again next time.
+ * Availability and slots are never cached here (engine-availability / engine-data). Callers get
+ * their own copy, so writing it onto a provider can't change what's cached.
+ *
+ * ZMKT-53 stale-while-revalidate (swr.ts): under 60s old the copy is served as is. Between 60s and
+ * 5 minutes it is served at once and ONE background read refreshes it, so a visitor never waits on
+ * bookX (in Seoul, 1–2s) for a copy that young. Older, or nothing cached: wait for a fresh read.
+ * A refresh that fails (null or throws) leaves the good copy alone. Concurrent reads of one key
+ * share one bookX call. A price change in bookX shows on the next view after the refresh lands.
  */
-const OK_TTL_MS = 60_000;
 const MAX_CACHED = 200;
 const cache = new Map<string, { at: number; value: LiveServices }>();
+const inFlight = new Map<string, Promise<LiveServices | null>>();
 
 const cacheKey = (orgSlug: string, scopeToBranches: boolean) => `${orgSlug}|${scopeToBranches ? "scoped" : "all"}`;
 
 /** For tests only. */
 export function resetLiveServicesCache() {
   cache.clear();
+  inFlight.clear();
 }
 
-/** Would fetchLiveServices answer from its cache right now? Read-only; only used by the ZMKT-41 timing log. */
-export function isLiveServicesCached(orgSlug: string | null | undefined, options: { scopeToBranches?: boolean } = {}): boolean {
-  if (!orgSlug) return false;
+/** One bookX read for this key, shared by everyone who asks while it runs. Never rejects. */
+function refresh(k: string, orgSlug: string, scopeToBranches: boolean): Promise<LiveServices | null> {
+  const running = inFlight.get(k);
+  if (running) return running;
+  const p = (async () => {
+    try {
+      const value = await readLiveServices(orgSlug, scopeToBranches);
+      if (value) {
+        if (cache.size >= MAX_CACHED) cache.clear();
+        cache.set(k, { at: Date.now(), value });
+      }
+      return value;
+    } catch {
+      return null;
+    } finally {
+      inFlight.delete(k);
+    }
+  })();
+  inFlight.set(k, p);
+  return p;
+}
+
+/** "hit" | "stale" | "miss": how fetchLiveServices would answer right now. Read-only; for the [timing] log. */
+export function liveServicesCacheState(
+  orgSlug: string | null | undefined,
+  options: { scopeToBranches?: boolean } = {}
+): CacheNote {
+  if (!orgSlug) return "miss";
   const hit = cache.get(cacheKey(orgSlug, !!options.scopeToBranches));
-  return !!hit && Date.now() - hit.at < OK_TTL_MS;
+  return hit ? cacheNoteForAge(Date.now() - hit.at) : "miss";
 }
 
 export async function fetchLiveServices(
@@ -242,10 +273,12 @@ export async function fetchLiveServices(
   const scopeToBranches = !!options.scopeToBranches;
   const k = cacheKey(orgSlug, scopeToBranches);
   const hit = cache.get(k);
-  if (hit && Date.now() - hit.at < OK_TTL_MS) return structuredClone(hit.value);
-  const value = await readLiveServices(orgSlug, scopeToBranches);
-  if (!value) return null;
-  if (cache.size >= MAX_CACHED) cache.clear();
-  cache.set(k, { at: Date.now(), value });
-  return structuredClone(value);
+  const note = hit ? cacheNoteForAge(Date.now() - hit.at) : "miss";
+  if (hit && note === "hit") return structuredClone(hit.value);
+  if (hit && note === "stale") {
+    keepAlive(refresh(k, orgSlug, scopeToBranches));
+    return structuredClone(hit.value);
+  }
+  const value = await refresh(k, orgSlug, scopeToBranches);
+  return value ? structuredClone(value) : null;
 }

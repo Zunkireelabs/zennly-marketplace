@@ -6,7 +6,7 @@ import { studioSummary } from "@/lib/seo/studio-summary";
 import { studioTitle } from "@/lib/seo/studio-title";
 import { getProvider, getRelatedProviders } from "@/lib/providers-data";
 import { applyLive, liveServicesCacheNote, loadLiveServices } from "@/lib/booking/load-provider";
-import { getProviderBookingStatus, isStudioStatusCached } from "@/lib/booking/studio-status";
+import { getProviderBookingStatus, studioStatusCacheState } from "@/lib/booking/studio-status";
 import { startTiming } from "@/lib/timing";
 import { availabilityFor } from "@/lib/booking/availability";
 import { ProviderShell } from "@/components/provider/provider-shell";
@@ -65,17 +65,17 @@ async function renderProviderPage(slug: string, timing: ReturnType<typeof startT
   const provider = await timing.time("getProvider", () => getProvider(slug));
   if (!provider) notFound();
 
-  // Checked on every request (60s cache inside), never frozen into a cached page: whether a studio
-  // takes online bookings changes the moment bookX switches it. Only a live studio's services are
+  // Checked on every request (60s cache inside, served up to 5 min stale while it refreshes, ZMKT-53),
+  // never frozen into a cached page: whether a studio takes online bookings changes when bookX switches it. Only a live studio's services are
   // shown from the booking engine. ZMKT-41: the services read starts alongside the status check
-  // (both have a 60s cache), and is waited for and used only when the studio is live.
-  const statusNote = isStudioStatusCached(provider.engineProviderId) ? "hit" : "miss";
+  // (both cached, see above), and is waited for and used only when the studio is live.
+  const statusNote = studioStatusCacheState(provider.engineProviderId);
   const live = timing
     .time("liveServices", () => loadLiveServices(provider), liveServicesCacheNote(provider))
     .catch(() => null);
   const availability = availabilityFor(
     provider.engineProviderId,
-    await timing.time("status", () => getProviderBookingStatus(provider.engineProviderId), statusNote),
+    await timing.time("status", () => getProviderBookingStatus(provider.engineProviderId, { allowStale: true }), statusNote),
   );
   if (availability.state === "live") applyLive(provider, await live);
 
