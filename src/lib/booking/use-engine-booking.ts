@@ -132,7 +132,15 @@ export function useEngineBooking(
   // Which branches can take online bookings at all, so the location step can disable the ones that
   // can't (all days off, no hours set, no rooms) instead of leading to empty days. Only read when
   // there is a location step to show. A branch we couldn't read stays choosable.
-  const [branchStatus, setBranchStatus] = useState<Record<string, Bookability>>({});
+  // ZMKT-59: seeded from the server's read when it has them (no browser reads), else read below.
+  const [branchStatus, setBranchStatus] = useState<Record<string, Bookability>>(() =>
+    seed?.branchInfo ? Object.fromEntries(Object.entries(seed.branchInfo).map(([id, i]) => [id, i.bookability])) : {}
+  );
+  // Each branch's hours for the location list, from the same place (null = couldn't be read).
+  const [branchHours, setBranchHours] = useState<Record<string, BranchHours | null>>(() =>
+    seed?.branchInfo ? Object.fromEntries(Object.entries(seed.branchInfo).map(([id, i]) => [id, i.hours])) : {}
+  );
+  const seededBranchInfo = Boolean(seed?.branchInfo);
 
   // Org settings (enableRooms) and branches, once per provider while the drawer is open.
   useEffect(() => {
@@ -168,20 +176,22 @@ export function useEngineBooking(
   }, [active, open, orgSlug, seed]);
 
   useEffect(() => {
-    if (!active || !open || branches.length < 2) return;
+    if (!active || !open || branches.length < 2 || seededBranchInfo) return;
     let cancelled = false;
     Promise.all(
       branches.map(async (b) => {
-        const [branchHours, roomCount] = await Promise.all([fetchEngineBranchHours(b.id), fetchEngineRoomCount(b.id)]);
-        return [b.id, branchBookability({ hours: branchHours, roomCount, enableRooms })] as const;
+        const [hours, roomCount] = await Promise.all([fetchEngineBranchHours(b.id), fetchEngineRoomCount(b.id)]);
+        return { id: b.id, hours, status: branchBookability({ hours, roomCount, enableRooms }) };
       })
-    ).then((entries) => {
-      if (!cancelled) setBranchStatus(Object.fromEntries(entries));
+    ).then((rows) => {
+      if (cancelled) return;
+      setBranchStatus(Object.fromEntries(rows.map((r) => [r.id, r.status])));
+      setBranchHours(Object.fromEntries(rows.map((r) => [r.id, r.hours])));
     });
     return () => {
       cancelled = true;
     };
-  }, [active, open, branches, enableRooms]);
+  }, [active, open, branches, enableRooms, seededBranchInfo]);
 
   // Branch-scoped services, whenever the branch changes.
   useEffect(() => {
@@ -330,6 +340,7 @@ export function useEngineBooking(
       genderCountsKey,
       loadGenderCounts,
       branchStatus,
+      branchHours,
     }),
     [
       active,
@@ -364,6 +375,7 @@ export function useEngineBooking(
       genderCountsKey,
       loadGenderCounts,
       branchStatus,
+      branchHours,
     ]
   );
 }

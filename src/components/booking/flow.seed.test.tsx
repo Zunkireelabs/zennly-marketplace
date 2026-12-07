@@ -93,6 +93,19 @@ describe("location step, first render, a 2-branch studio (ZMKT-55)", () => {
     expect(html).toContain("Main");
   });
 
+  it("seeded (ZMKT-59): which locations can't take bookings is known at once, from the server's read", () => {
+    const html = render(<LocationStep />, live.seed, "");
+    // Annex has no rooms in this fixture: disabled from the first render, no browser read needed.
+    expect(html.match(/Not taking online bookings right now/g)?.length).toBe(1);
+    expect(html.match(/<button[^>]*disabled=""/g)?.length).toBe(1);
+  });
+
+  it("seeded without branch info (hours or rooms unread): nothing disabled until the browser has read them", () => {
+    const html = render(<LocationStep />, { ...live.seed!, branchInfo: null }, "");
+    expect(html).toContain("Annex");
+    expect(html).not.toContain("Not taking online bookings right now");
+  });
+
   it("no seed: today's first render, 'Loading locations…'", () => {
     expect(render(<LocationStep />, null, "")).toContain("Loading locations");
   });

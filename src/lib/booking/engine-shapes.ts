@@ -1,3 +1,4 @@
+import type { Bookability, BranchHours } from "./engine-availability";
 import { readBookableService } from "./engine-price";
 import { narrowServicesToBranch, type ServiceLink } from "./engine-service-scope";
 
@@ -126,6 +127,12 @@ export type EngineSeed = {
   excludedByBranch: Record<string, string[]>;
   services: EngineService[];
   links: ServiceLink[] | null;
+  /**
+   * ZMKT-59: each branch's hours and whether it can take online bookings, from the same server read
+   * (branch_working_hours, branches open/close, rooms), so the location list needs no per-branch
+   * reads from the browser. null when hours or rooms couldn't be read: the browser reads them then.
+   */
+  branchInfo: Record<string, { hours: BranchHours; bookability: Bookability }> | null;
 };
 
 export function servicesForBranch(seed: EngineSeed, branchId: string): EngineService[] {
