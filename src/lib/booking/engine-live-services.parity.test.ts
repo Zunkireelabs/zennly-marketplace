@@ -24,6 +24,15 @@ describe("fetchLiveServices output is unchanged by ZMKT-41", () => {
   it.each(Object.entries(SCENARIOS))("%s", async (_name, { scope, replies }) => {
     vi.stubGlobal("fetch", vi.fn(scenarioFetch(replies)));
     const live = await fetchLiveServices("fixture-spa", { scopeToBranches: scope });
-    expect(live).toMatchSnapshot();
+    // ZMKT-55 added a `seed` field; the four original fields must stay exactly as recorded.
+    expect(live && { services: live.services, serviceCategories: live.serviceCategories, fromPrice: live.fromPrice, branchHours: live.branchHours }).toMatchSnapshot();
+  });
+});
+
+describe("the booking pages' seed, from the same reads (ZMKT-55)", () => {
+  it.each(Object.entries(SCENARIOS))("%s", async (_name, { scope, replies }) => {
+    vi.stubGlobal("fetch", vi.fn(scenarioFetch(replies)));
+    const live = await fetchLiveServices("fixture-spa", { scopeToBranches: scope });
+    expect(live?.seed ?? null).toMatchSnapshot();
   });
 });

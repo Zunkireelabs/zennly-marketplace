@@ -6,6 +6,7 @@ import { useAuth } from "@/lib/auth/auth-provider";
 import type { Provider, Service } from "@/lib/providers";
 import { useEngineBooking } from "@/lib/booking/use-engine-booking";
 import type { EngineTherapist } from "@/lib/booking/engine-data";
+import type { EngineSeed } from "@/lib/booking/engine-shapes";
 import { isStaffProblemCode, isTimeGoneCode, nearestFreeTimes, type NearTime } from "@/lib/booking/nearest-times";
 import { computeSoloSlots, getNepalToday, minutesToTime24, timeToMinutes, type SoloDay } from "@/lib/booking/engine-availability";
 import { createBookingAttempt } from "@/lib/booking/booking-attempt";
@@ -128,31 +129,35 @@ function storeBooked(slug: string, summary: BookedSummary) {
   }
 }
 
-export function BookFlow({ provider, children }: { provider: Provider; children: React.ReactNode }) {
+/** `seed` (ZMKT-55): what the server already read for this live studio, so the steps start loaded. */
+export function BookFlow({ provider, seed = null, children }: { provider: Provider; seed?: EngineSeed | null; children: React.ReactNode }) {
   return (
     <Suspense fallback={null}>
-      <Keyed provider={provider}>{children}</Keyed>
+      <Keyed provider={provider} seed={seed}>
+        {children}
+      </Keyed>
     </Suspense>
   );
 }
 
 // A different branch means different services, hours and availability, so everything branch-scoped
 // starts clean: the engine hook's data is simply thrown away with the key.
-function Keyed({ provider, children }: { provider: Provider; children: React.ReactNode }) {
+// With a seed the fresh start costs no bookX call: org, branches and services come from it again.
+function Keyed({ provider, seed, children }: { provider: Provider; seed: EngineSeed | null; children: React.ReactNode }) {
   const sp = useSearchParams();
   return (
-    <Inner key={sp.get("branch") ?? ""} provider={provider}>
+    <Inner key={sp.get("branch") ?? ""} provider={provider} seed={seed}>
       {children}
     </Inner>
   );
 }
 
-function Inner({ provider, children }: { provider: Provider; children: React.ReactNode }) {
+function Inner({ provider, seed, children }: { provider: Provider; seed: EngineSeed | null; children: React.ReactNode }) {
   const router = useRouter();
   const sp = useSearchParams();
   const params = useMemo(() => parseBookParams(sp), [sp]);
   const { user, openLogin } = useAuth();
-  const engine = useEngineBooking(provider, true, true);
+  const engine = useEngineBooking(provider, true, true, seed, params.branch ?? null);
 
   // Put the branch named in the URL in place (a one-branch studio is picked by the hook itself).
   const { branches, branchesLoaded, selectedBranch, pickBranch } = engine;

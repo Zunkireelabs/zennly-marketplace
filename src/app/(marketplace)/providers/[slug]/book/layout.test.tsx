@@ -43,6 +43,33 @@ beforeEach(() => {
   getProvider.mockReset().mockResolvedValue({ slug: "nuad", engineProviderId: "nuad-org" });
 });
 
+/** The props BookFlow was given, found in the layout's returned element tree. */
+function bookFlowProps(node: unknown): Record<string, unknown> | null {
+  if (!node || typeof node !== "object") return null;
+  const el = node as { props?: Record<string, unknown> };
+  if (el.props && "seed" in el.props) return el.props;
+  const kids = el.props?.children;
+  for (const k of Array.isArray(kids) ? kids : [kids]) {
+    const found = bookFlowProps(k);
+    if (found) return found;
+  }
+  return null;
+}
+
+describe("the server's seed reaches the booking steps (ZMKT-55)", () => {
+  it("live: BookFlow gets the live read's seed", async () => {
+    const seed = { org: { id: "o" }, branches: [], excludedByBranch: {}, services: [], links: null };
+    loadLiveServices.mockResolvedValue({ ...LIVE, seed });
+    status.mockResolvedValue({ status: "live", phone: null });
+    expect(bookFlowProps(await run())?.seed).toBe(seed);
+  });
+  it("live but no live read: BookFlow gets no seed (the steps read from the browser)", async () => {
+    loadLiveServices.mockResolvedValue(null);
+    status.mockResolvedValue({ status: "live", phone: null });
+    expect(bookFlowProps(await run())?.seed).toBeNull();
+  });
+});
+
 describe("booking pages are for live studios only", () => {
   it("live → the page renders with the live services applied", async () => {
     status.mockResolvedValue({ status: "live", phone: null });
