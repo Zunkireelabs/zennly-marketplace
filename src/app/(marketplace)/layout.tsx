@@ -78,7 +78,8 @@ export default function RootLayout({
         </AuthProvider>
         <LoginResultToast />
         {/* Top-right, below the nav. The bottom offsets only apply to toasts that ask for a bottom
-            position (the studio page below lg): they clear the sticky Book now bar. */}
+            position (studio Save/Share): 88px clears the sticky Book now bar below lg, including tablets,
+            where sonner still uses the desktop offset. */}
         <Toaster
           position="top-right"
           richColors

@@ -65,12 +65,12 @@ export function HeroPhotoButton() {
   );
 }
 
-/** Below lg the default top-right toast would sit on these round buttons, so phone and tablet
- * toasts go to the bottom, above the sticky Book now bar (the Toaster's bottom offsets). Desktop
- * keeps the site-wide default. */
-function studioToastPosition(): ToasterProps["position"] {
-  return window.matchMedia("(min-width: 1024px)").matches ? undefined : "bottom-center";
-}
+/** The site-wide top-right toast would sit on these round buttons (top-right of the photo), so
+ * studio Save/Share toasts go to the bottom centre: on desktop that is over the content column,
+ * clear of the booking card on the right; below lg it is above the sticky Book now bar (the
+ * Toaster's mobile bottom offset). Other toasts stay top-right. */
+const STUDIO_TOAST = { position: "bottom-center" } as const satisfies { position: ToasterProps["position"] };
+const studioToastPosition = () => STUDIO_TOAST.position;
 
 const ROUND_BTN =
   "group flex size-11 items-center justify-center rounded-[var(--radius-full)] focus-visible:outline-none";
@@ -87,9 +87,9 @@ export function RoundShareSave({ slug, name }: { slug: string; name: string }) {
     const url = window.location.href;
     try {
       await navigator.clipboard.writeText(url);
-      toast.success("Link copied", { position: studioToastPosition() });
+      toast.success("Link copied", STUDIO_TOAST);
     } catch {
-      toast.error("Couldn't copy the link", { description: url, position: studioToastPosition() });
+      toast.error("Couldn't copy the link", { ...STUDIO_TOAST, description: url });
     }
   };
 
