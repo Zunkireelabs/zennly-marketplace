@@ -13,7 +13,8 @@ import { refreshStudioStatus } from "./studio-status";
  * rules: a failed read never replaces a good copy, an "error" status never overwrites). Studios are
  * done one after another, not all at once. Load: ~7 bookX calls per studio per pass.
  *
- * Switch: WARM_LIVE_CACHE=on|off. Unset means on in production (`next start`), off in dev and tests.
+ * Switch: WARM_LIVE_CACHE=on|off. Unset or empty means on in production (`next start`), off in dev
+ * and tests. In prod it comes from the repo variable PROD_WARM_LIVE_CACHE via deploy.yml (unset = on).
  * Started once per server process from src/instrumentation.ts.
  */
 export const WARM_INTERVAL_MS = 4 * 60_000;

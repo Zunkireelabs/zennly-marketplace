@@ -118,6 +118,9 @@ describe("starting the warm-up", () => {
 
   it("is on by default in production only, can be switched, and never runs during next build", () => {
     expect(warmEnabled(prod)).toBe(true);
+    // deploy.yml writes WARM_LIVE_CACHE= when the repo variable is unset: that must mean the default.
+    expect(warmEnabled({ NODE_ENV: "production", WARM_LIVE_CACHE: "" } as NodeJS.ProcessEnv)).toBe(true);
+    expect(warmEnabled({ NODE_ENV: "development", WARM_LIVE_CACHE: "" } as NodeJS.ProcessEnv)).toBe(false);
     expect(warmEnabled({ NODE_ENV: "development" } as NodeJS.ProcessEnv)).toBe(false);
     expect(warmEnabled({ NODE_ENV: "test" } as NodeJS.ProcessEnv)).toBe(false);
     expect(warmEnabled({ NODE_ENV: "development", WARM_LIVE_CACHE: "on" } as NodeJS.ProcessEnv)).toBe(true);
