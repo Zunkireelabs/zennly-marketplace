@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { formatDuration } from "@/lib/providers";
 import { bookUrl, notOfferedMessage, resolveServiceChoice } from "@/lib/booking/booking-route";
+import { branchMissing } from "@/lib/booking/engine-branches";
 import { Price } from "@/components/ui/price";
 import { CategoryTabs, GROUP_ATTR, scrollBelowBars } from "@/components/provider/category-tabs";
 import { ServiceDescription } from "@/components/provider/service-description";
@@ -19,8 +20,7 @@ export function ServicesStep() {
 
   // No branch (or one that doesn't exist) in the URL: back to Location, keeping the service.
   useEffect(() => {
-    if (!branchesLoaded) return;
-    if (!params.branch || !branches.some((b) => b.id === params.branch)) go("location", { service: params.service }, "replace");
+    if (branchMissing(branchesLoaded, branches.map((b) => b.id), params.branch)) go("location", { service: params.service }, "replace");
   }, [branchesLoaded, branches, params.branch, params.service, go]);
 
   const offeredIds = engine.services.map((s) => s.id);

@@ -1,5 +1,6 @@
 import "server-only";
 import type { Provider } from "@/lib/providers";
+import { initialBranch } from "./engine-branches";
 import { engineBookingEnabled } from "./engine-flag";
 import { fetchLiveServices, liveServicesCacheState, type LiveServices } from "./engine-live-services";
 import type { CacheNote } from "./swr";
@@ -24,6 +25,8 @@ export function applyLive(provider: Provider, live: LiveServices | null): void {
     provider.serviceCategories = live.serviceCategories;
     provider.fromPrice = live.fromPrice;
     provider.branchHours = live.branchHours ?? undefined;
+    // ZMKT-58: same rule as /book's own redirect (exactly one active branch), from the same read.
+    provider.bookBranchId = (live.seed && initialBranch(live.seed.branches)?.id) || undefined;
   }
 }
 

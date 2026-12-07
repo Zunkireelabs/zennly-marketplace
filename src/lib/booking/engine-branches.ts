@@ -11,3 +11,9 @@ export function initialBranch<T>(branches: readonly T[]): T | null {
 export function needsLocationStep(branchesLoaded: boolean, branchCount: number, hasSelection: boolean): boolean {
   return branchesLoaded && branchCount > 1 && !hasSelection;
 }
+
+/** True when the Services step must send the customer back to Location: no branch in the URL, or
+ *  one the studio no longer has (a stale Book link, ZMKT-58). Only once the branches are known. */
+export function branchMissing(branchesLoaded: boolean, branchIds: readonly string[], urlBranch: string | undefined): boolean {
+  return branchesLoaded && (!urlBranch || !branchIds.includes(urlBranch));
+}

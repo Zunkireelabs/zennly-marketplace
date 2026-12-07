@@ -136,8 +136,12 @@ export function startBooking({ provider, selection, forWhom }: StartBookingInput
   // Once the flag is on, a connected studio's real booking happens on our own booking pages
   // (/providers/:slug/book, ZNLY-338), in the same tab. It never opens the drawer or the Stage 1
   // hand-off below. The chosen service, if any, travels in the URL so a refresh keeps it.
+  // ZMKT-58: a one-branch studio goes straight to Services with its branch, never through /book's
+  // redirect. A branch that has since gone, or a second one added, is handled by the Services step.
   if (engineBookingEnabled() && provider.engineProviderId) {
-    const url = bookUrl(provider.slug, "location", { service: selection.serviceIds[0] });
+    const service = selection.serviceIds[0];
+    const branch = provider.bookBranchId;
+    const url = branch ? bookUrl(provider.slug, "services", { branch, service }) : bookUrl(provider.slug, "location", { service });
     return { kind: "page", handoffId, url };
   }
 
