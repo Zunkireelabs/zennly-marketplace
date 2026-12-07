@@ -5,7 +5,7 @@ import { Footer } from "@/components/layout/footer";
 import { BookHero } from "@/components/booking/book-hero";
 import { BookFlow } from "@/components/booking/flow";
 import { isEngineActive } from "@/lib/booking/engine-flag";
-import { applyLiveServices } from "@/lib/booking/load-provider";
+import { applyLive, liveServicesCacheNote, loadLiveServices } from "@/lib/booking/load-provider";
 import { startTiming } from "@/lib/timing";
 import { getProvider } from "@/lib/providers-data";
 import { getProviderBookingStatus, isBookable, isStudioStatusCached } from "@/lib/booking/studio-status";
@@ -30,11 +30,16 @@ export default async function BookLayout({ children, params }: LayoutProps<"/pro
     if (!isEngineActive(provider.engineProviderId)) redirect(`/providers/${slug}`);
     // Only a studio bookX says is live has booking pages. Not live, a demo, or a failed check all
     // go back to the studio page, which says why (ZNLY-346).
+    // ZMKT-41: the services read starts alongside the status check, and is waited for only once
+    // the studio is known to be live (a redirect doesn't wait for it).
     const statusNote = isStudioStatusCached(provider.engineProviderId) ? "hit" : "miss";
+    const live = timing
+      .time("liveServices", () => loadLiveServices(provider), liveServicesCacheNote(provider))
+      .catch(() => null);
     const status = await timing.time("status", () => getProviderBookingStatus(provider.engineProviderId), statusNote);
     if (!isBookable(status)) redirect(`/providers/${slug}`);
 
-    await timing.time("liveServices", () => applyLiveServices(provider));
+    applyLive(provider, await live);
 
     return (
       <div className="relative flex min-h-full flex-col bg-background">

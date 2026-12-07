@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
 
 import { toEngineService } from "./engine-data";
-import { fetchLiveServices } from "./engine-live-services";
+import { fetchLiveServices, resetLiveServicesCache } from "./engine-live-services";
 import { cheapestPrice, chargedPrice, readBookableService } from "./engine-price";
 
 // A tiered service shaped like a real public_get_bookable_services row: the tier spread
@@ -101,7 +101,10 @@ describe("cheapestPrice / readBookableService", () => {
   });
 });
 
-beforeEach(() => vi.unstubAllGlobals());
+beforeEach(() => {
+  vi.unstubAllGlobals();
+  resetLiveServicesCache();
+});
 afterEach(() => {
   vi.unstubAllGlobals();
   vi.unstubAllEnvs();
