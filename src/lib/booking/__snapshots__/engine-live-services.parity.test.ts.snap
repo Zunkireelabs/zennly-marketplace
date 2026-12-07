@@ -1,0 +1,1090 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`fetchLiveServices output is unchanged by ZMKT-41 > rpc fails 1`] = `null`;
+
+exports[`fetchLiveServices output is unchanged by ZMKT-41 > rpc returns garbage 1`] = `null`;
+
+exports[`fetchLiveServices output is unchanged by ZMKT-41 > rpc returns no services 1`] = `null`;
+
+exports[`fetchLiveServices output is unchanged by ZMKT-41 > scope off: org-wide list only 1`] = `
+{
+  "branchHours": null,
+  "fromPrice": 1800,
+  "serviceCategories": [
+    "Massage",
+    "Hair",
+    "Facial",
+    "Body",
+    "Other",
+  ],
+  "services": [
+    {
+      "category": "Massage",
+      "description": "Classic",
+      "durations": [
+        60,
+      ],
+      "id": "5e000000-0000-4000-8000-000000000001",
+      "name": "Thai Massage - 60min",
+      "price": 2500,
+    },
+    {
+      "category": "Massage",
+      "description": "",
+      "durations": [
+        90,
+      ],
+      "id": "5e000000-0000-4000-8000-000000000002",
+      "name": "Deep Tissue - 90min",
+      "price": 3600,
+    },
+    {
+      "category": "Hair",
+      "description": "",
+      "durations": [
+        45,
+      ],
+      "id": "5e000000-0000-4000-8000-000000000003",
+      "name": "Hair Spa",
+      "price": 1800,
+    },
+    {
+      "category": "Facial",
+      "description": "",
+      "durations": [
+        60,
+      ],
+      "id": "5e000000-0000-4000-8000-000000000004",
+      "name": "Annex-only Facial",
+      "price": 2200,
+    },
+    {
+      "category": "Body",
+      "description": "",
+      "durations": [
+        60,
+      ],
+      "id": "5e000000-0000-4000-8000-000000000005",
+      "name": "Old Branch Wrap",
+      "price": 4000,
+    },
+    {
+      "category": "Other",
+      "description": "",
+      "durations": [
+        15,
+      ],
+      "id": "5e000000-0000-4000-8000-000000000006",
+      "name": "Consult",
+      "price": 0,
+    },
+  ],
+}
+`;
+
+exports[`fetchLiveServices output is unchanged by ZMKT-41 > scope on: full studio 1`] = `
+{
+  "branchHours": [
+    {
+      "branch": "Annex",
+      "hours": [
+        {
+          "day": "Every day",
+          "open": "10:00 am – 6:00 pm",
+        },
+      ],
+    },
+    {
+      "branch": "Main",
+      "hours": [
+        {
+          "day": "Mon",
+          "open": "9:00 am – 8:00 pm",
+        },
+        {
+          "day": "Tue",
+          "open": "9:00 am – 8:00 pm",
+        },
+        {
+          "day": "Wed",
+          "open": "9:00 am – 8:00 pm",
+        },
+        {
+          "day": "Thu",
+          "open": "9:00 am – 8:00 pm",
+        },
+        {
+          "day": "Fri",
+          "open": "9:00 am – 8:00 pm",
+        },
+        {
+          "day": "Sat",
+          "open": "9:00 am – 8:00 pm",
+        },
+        {
+          "day": "Sun",
+          "open": "Closed",
+        },
+      ],
+    },
+  ],
+  "fromPrice": 2500,
+  "serviceCategories": [
+    "Massage",
+    "Other",
+  ],
+  "services": [
+    {
+      "category": "Massage",
+      "description": "Classic",
+      "durations": [
+        60,
+      ],
+      "id": "5e000000-0000-4000-8000-000000000001",
+      "name": "Thai Massage - 60min",
+      "price": 2500,
+    },
+    {
+      "category": "Massage",
+      "description": "",
+      "durations": [
+        90,
+      ],
+      "id": "5e000000-0000-4000-8000-000000000002",
+      "name": "Deep Tissue - 90min",
+      "price": 3600,
+    },
+    {
+      "category": "Other",
+      "description": "",
+      "durations": [
+        15,
+      ],
+      "id": "5e000000-0000-4000-8000-000000000006",
+      "name": "Consult",
+      "price": 0,
+    },
+  ],
+}
+`;
+
+exports[`fetchLiveServices output is unchanged by ZMKT-41 > scope on: hours read fails 1`] = `
+{
+  "branchHours": null,
+  "fromPrice": 2500,
+  "serviceCategories": [
+    "Massage",
+    "Other",
+  ],
+  "services": [
+    {
+      "category": "Massage",
+      "description": "Classic",
+      "durations": [
+        60,
+      ],
+      "id": "5e000000-0000-4000-8000-000000000001",
+      "name": "Thai Massage - 60min",
+      "price": 2500,
+    },
+    {
+      "category": "Massage",
+      "description": "",
+      "durations": [
+        90,
+      ],
+      "id": "5e000000-0000-4000-8000-000000000002",
+      "name": "Deep Tissue - 90min",
+      "price": 3600,
+    },
+    {
+      "category": "Other",
+      "description": "",
+      "durations": [
+        15,
+      ],
+      "id": "5e000000-0000-4000-8000-000000000006",
+      "name": "Consult",
+      "price": 0,
+    },
+  ],
+}
+`;
+
+exports[`fetchLiveServices output is unchanged by ZMKT-41 > scope on: links read fails 1`] = `
+{
+  "branchHours": [
+    {
+      "branch": "Annex",
+      "hours": [
+        {
+          "day": "Every day",
+          "open": "10:00 am – 6:00 pm",
+        },
+      ],
+    },
+    {
+      "branch": "Main",
+      "hours": [
+        {
+          "day": "Mon",
+          "open": "9:00 am – 8:00 pm",
+        },
+        {
+          "day": "Tue",
+          "open": "9:00 am – 8:00 pm",
+        },
+        {
+          "day": "Wed",
+          "open": "9:00 am – 8:00 pm",
+        },
+        {
+          "day": "Thu",
+          "open": "9:00 am – 8:00 pm",
+        },
+        {
+          "day": "Fri",
+          "open": "9:00 am – 8:00 pm",
+        },
+        {
+          "day": "Sat",
+          "open": "9:00 am – 8:00 pm",
+        },
+        {
+          "day": "Sun",
+          "open": "Closed",
+        },
+      ],
+    },
+  ],
+  "fromPrice": 2200,
+  "serviceCategories": [
+    "Massage",
+    "Facial",
+    "Body",
+    "Other",
+  ],
+  "services": [
+    {
+      "category": "Massage",
+      "description": "Classic",
+      "durations": [
+        60,
+      ],
+      "id": "5e000000-0000-4000-8000-000000000001",
+      "name": "Thai Massage - 60min",
+      "price": 2500,
+    },
+    {
+      "category": "Massage",
+      "description": "",
+      "durations": [
+        90,
+      ],
+      "id": "5e000000-0000-4000-8000-000000000002",
+      "name": "Deep Tissue - 90min",
+      "price": 3600,
+    },
+    {
+      "category": "Facial",
+      "description": "",
+      "durations": [
+        60,
+      ],
+      "id": "5e000000-0000-4000-8000-000000000004",
+      "name": "Annex-only Facial",
+      "price": 2200,
+    },
+    {
+      "category": "Body",
+      "description": "",
+      "durations": [
+        60,
+      ],
+      "id": "5e000000-0000-4000-8000-000000000005",
+      "name": "Old Branch Wrap",
+      "price": 4000,
+    },
+    {
+      "category": "Other",
+      "description": "",
+      "durations": [
+        15,
+      ],
+      "id": "5e000000-0000-4000-8000-000000000006",
+      "name": "Consult",
+      "price": 0,
+    },
+  ],
+}
+`;
+
+exports[`fetchLiveServices output is unchanged by ZMKT-41 > scope on: narrowing empties the list (kept org-wide) 1`] = `
+{
+  "branchHours": [
+    {
+      "branch": "Main",
+      "hours": [
+        {
+          "day": "Mon",
+          "open": "9:00 am – 8:00 pm",
+        },
+        {
+          "day": "Tue",
+          "open": "9:00 am – 8:00 pm",
+        },
+        {
+          "day": "Wed",
+          "open": "9:00 am – 8:00 pm",
+        },
+        {
+          "day": "Thu",
+          "open": "9:00 am – 8:00 pm",
+        },
+        {
+          "day": "Fri",
+          "open": "9:00 am – 8:00 pm",
+        },
+        {
+          "day": "Sat",
+          "open": "9:00 am – 8:00 pm",
+        },
+        {
+          "day": "Sun",
+          "open": "Closed",
+        },
+      ],
+    },
+  ],
+  "fromPrice": 1800,
+  "serviceCategories": [
+    "Massage",
+    "Hair",
+    "Facial",
+    "Body",
+    "Other",
+  ],
+  "services": [
+    {
+      "category": "Massage",
+      "description": "Classic",
+      "durations": [
+        60,
+      ],
+      "id": "5e000000-0000-4000-8000-000000000001",
+      "name": "Thai Massage - 60min",
+      "price": 2500,
+    },
+    {
+      "category": "Massage",
+      "description": "",
+      "durations": [
+        90,
+      ],
+      "id": "5e000000-0000-4000-8000-000000000002",
+      "name": "Deep Tissue - 90min",
+      "price": 3600,
+    },
+    {
+      "category": "Hair",
+      "description": "",
+      "durations": [
+        45,
+      ],
+      "id": "5e000000-0000-4000-8000-000000000003",
+      "name": "Hair Spa",
+      "price": 1800,
+    },
+    {
+      "category": "Facial",
+      "description": "",
+      "durations": [
+        60,
+      ],
+      "id": "5e000000-0000-4000-8000-000000000004",
+      "name": "Annex-only Facial",
+      "price": 2200,
+    },
+    {
+      "category": "Body",
+      "description": "",
+      "durations": [
+        60,
+      ],
+      "id": "5e000000-0000-4000-8000-000000000005",
+      "name": "Old Branch Wrap",
+      "price": 4000,
+    },
+    {
+      "category": "Other",
+      "description": "",
+      "durations": [
+        15,
+      ],
+      "id": "5e000000-0000-4000-8000-000000000006",
+      "name": "Consult",
+      "price": 0,
+    },
+  ],
+}
+`;
+
+exports[`fetchLiveServices output is unchanged by ZMKT-41 > scope on: no active branches 1`] = `
+{
+  "branchHours": null,
+  "fromPrice": 1800,
+  "serviceCategories": [
+    "Massage",
+    "Hair",
+    "Facial",
+    "Body",
+    "Other",
+  ],
+  "services": [
+    {
+      "category": "Massage",
+      "description": "Classic",
+      "durations": [
+        60,
+      ],
+      "id": "5e000000-0000-4000-8000-000000000001",
+      "name": "Thai Massage - 60min",
+      "price": 2500,
+    },
+    {
+      "category": "Massage",
+      "description": "",
+      "durations": [
+        90,
+      ],
+      "id": "5e000000-0000-4000-8000-000000000002",
+      "name": "Deep Tissue - 90min",
+      "price": 3600,
+    },
+    {
+      "category": "Hair",
+      "description": "",
+      "durations": [
+        45,
+      ],
+      "id": "5e000000-0000-4000-8000-000000000003",
+      "name": "Hair Spa",
+      "price": 1800,
+    },
+    {
+      "category": "Facial",
+      "description": "",
+      "durations": [
+        60,
+      ],
+      "id": "5e000000-0000-4000-8000-000000000004",
+      "name": "Annex-only Facial",
+      "price": 2200,
+    },
+    {
+      "category": "Body",
+      "description": "",
+      "durations": [
+        60,
+      ],
+      "id": "5e000000-0000-4000-8000-000000000005",
+      "name": "Old Branch Wrap",
+      "price": 4000,
+    },
+    {
+      "category": "Other",
+      "description": "",
+      "durations": [
+        15,
+      ],
+      "id": "5e000000-0000-4000-8000-000000000006",
+      "name": "Consult",
+      "price": 0,
+    },
+  ],
+}
+`;
+
+exports[`fetchLiveServices output is unchanged by ZMKT-41 > scope on: no branch bookable (pool falls back to all) 1`] = `
+{
+  "branchHours": [
+    {
+      "branch": "Annex",
+      "hours": [
+        {
+          "day": "Every day",
+          "open": "10:00 am – 6:00 pm",
+        },
+      ],
+    },
+    {
+      "branch": "Main",
+      "hours": [
+        {
+          "day": "Mon",
+          "open": "9:00 am – 8:00 pm",
+        },
+        {
+          "day": "Tue",
+          "open": "9:00 am – 8:00 pm",
+        },
+        {
+          "day": "Wed",
+          "open": "9:00 am – 8:00 pm",
+        },
+        {
+          "day": "Thu",
+          "open": "9:00 am – 8:00 pm",
+        },
+        {
+          "day": "Fri",
+          "open": "9:00 am – 8:00 pm",
+        },
+        {
+          "day": "Sat",
+          "open": "9:00 am – 8:00 pm",
+        },
+        {
+          "day": "Sun",
+          "open": "Closed",
+        },
+      ],
+    },
+  ],
+  "fromPrice": 1800,
+  "serviceCategories": [
+    "Massage",
+    "Hair",
+    "Facial",
+    "Other",
+  ],
+  "services": [
+    {
+      "category": "Massage",
+      "description": "Classic",
+      "durations": [
+        60,
+      ],
+      "id": "5e000000-0000-4000-8000-000000000001",
+      "name": "Thai Massage - 60min",
+      "price": 2500,
+    },
+    {
+      "category": "Massage",
+      "description": "",
+      "durations": [
+        90,
+      ],
+      "id": "5e000000-0000-4000-8000-000000000002",
+      "name": "Deep Tissue - 90min",
+      "price": 3600,
+    },
+    {
+      "category": "Hair",
+      "description": "",
+      "durations": [
+        45,
+      ],
+      "id": "5e000000-0000-4000-8000-000000000003",
+      "name": "Hair Spa",
+      "price": 1800,
+    },
+    {
+      "category": "Facial",
+      "description": "",
+      "durations": [
+        60,
+      ],
+      "id": "5e000000-0000-4000-8000-000000000004",
+      "name": "Annex-only Facial",
+      "price": 2200,
+    },
+    {
+      "category": "Other",
+      "description": "",
+      "durations": [
+        15,
+      ],
+      "id": "5e000000-0000-4000-8000-000000000006",
+      "name": "Consult",
+      "price": 0,
+    },
+  ],
+}
+`;
+
+exports[`fetchLiveServices output is unchanged by ZMKT-41 > scope on: no links at all 1`] = `
+{
+  "branchHours": [
+    {
+      "branch": "Annex",
+      "hours": [
+        {
+          "day": "Every day",
+          "open": "10:00 am – 6:00 pm",
+        },
+      ],
+    },
+    {
+      "branch": "Main",
+      "hours": [
+        {
+          "day": "Mon",
+          "open": "9:00 am – 8:00 pm",
+        },
+        {
+          "day": "Tue",
+          "open": "9:00 am – 8:00 pm",
+        },
+        {
+          "day": "Wed",
+          "open": "9:00 am – 8:00 pm",
+        },
+        {
+          "day": "Thu",
+          "open": "9:00 am – 8:00 pm",
+        },
+        {
+          "day": "Fri",
+          "open": "9:00 am – 8:00 pm",
+        },
+        {
+          "day": "Sat",
+          "open": "9:00 am – 8:00 pm",
+        },
+        {
+          "day": "Sun",
+          "open": "Closed",
+        },
+      ],
+    },
+  ],
+  "fromPrice": 2200,
+  "serviceCategories": [
+    "Massage",
+    "Facial",
+    "Body",
+    "Other",
+  ],
+  "services": [
+    {
+      "category": "Massage",
+      "description": "Classic",
+      "durations": [
+        60,
+      ],
+      "id": "5e000000-0000-4000-8000-000000000001",
+      "name": "Thai Massage - 60min",
+      "price": 2500,
+    },
+    {
+      "category": "Massage",
+      "description": "",
+      "durations": [
+        90,
+      ],
+      "id": "5e000000-0000-4000-8000-000000000002",
+      "name": "Deep Tissue - 90min",
+      "price": 3600,
+    },
+    {
+      "category": "Facial",
+      "description": "",
+      "durations": [
+        60,
+      ],
+      "id": "5e000000-0000-4000-8000-000000000004",
+      "name": "Annex-only Facial",
+      "price": 2200,
+    },
+    {
+      "category": "Body",
+      "description": "",
+      "durations": [
+        60,
+      ],
+      "id": "5e000000-0000-4000-8000-000000000005",
+      "name": "Old Branch Wrap",
+      "price": 4000,
+    },
+    {
+      "category": "Other",
+      "description": "",
+      "durations": [
+        15,
+      ],
+      "id": "5e000000-0000-4000-8000-000000000006",
+      "name": "Consult",
+      "price": 0,
+    },
+  ],
+}
+`;
+
+exports[`fetchLiveServices output is unchanged by ZMKT-41 > scope on: org not found 1`] = `
+{
+  "branchHours": null,
+  "fromPrice": 1800,
+  "serviceCategories": [
+    "Massage",
+    "Hair",
+    "Facial",
+    "Body",
+    "Other",
+  ],
+  "services": [
+    {
+      "category": "Massage",
+      "description": "Classic",
+      "durations": [
+        60,
+      ],
+      "id": "5e000000-0000-4000-8000-000000000001",
+      "name": "Thai Massage - 60min",
+      "price": 2500,
+    },
+    {
+      "category": "Massage",
+      "description": "",
+      "durations": [
+        90,
+      ],
+      "id": "5e000000-0000-4000-8000-000000000002",
+      "name": "Deep Tissue - 90min",
+      "price": 3600,
+    },
+    {
+      "category": "Hair",
+      "description": "",
+      "durations": [
+        45,
+      ],
+      "id": "5e000000-0000-4000-8000-000000000003",
+      "name": "Hair Spa",
+      "price": 1800,
+    },
+    {
+      "category": "Facial",
+      "description": "",
+      "durations": [
+        60,
+      ],
+      "id": "5e000000-0000-4000-8000-000000000004",
+      "name": "Annex-only Facial",
+      "price": 2200,
+    },
+    {
+      "category": "Body",
+      "description": "",
+      "durations": [
+        60,
+      ],
+      "id": "5e000000-0000-4000-8000-000000000005",
+      "name": "Old Branch Wrap",
+      "price": 4000,
+    },
+    {
+      "category": "Other",
+      "description": "",
+      "durations": [
+        15,
+      ],
+      "id": "5e000000-0000-4000-8000-000000000006",
+      "name": "Consult",
+      "price": 0,
+    },
+  ],
+}
+`;
+
+exports[`fetchLiveServices output is unchanged by ZMKT-41 > scope on: org read fails 1`] = `
+{
+  "branchHours": null,
+  "fromPrice": 1800,
+  "serviceCategories": [
+    "Massage",
+    "Hair",
+    "Facial",
+    "Body",
+    "Other",
+  ],
+  "services": [
+    {
+      "category": "Massage",
+      "description": "Classic",
+      "durations": [
+        60,
+      ],
+      "id": "5e000000-0000-4000-8000-000000000001",
+      "name": "Thai Massage - 60min",
+      "price": 2500,
+    },
+    {
+      "category": "Massage",
+      "description": "",
+      "durations": [
+        90,
+      ],
+      "id": "5e000000-0000-4000-8000-000000000002",
+      "name": "Deep Tissue - 90min",
+      "price": 3600,
+    },
+    {
+      "category": "Hair",
+      "description": "",
+      "durations": [
+        45,
+      ],
+      "id": "5e000000-0000-4000-8000-000000000003",
+      "name": "Hair Spa",
+      "price": 1800,
+    },
+    {
+      "category": "Facial",
+      "description": "",
+      "durations": [
+        60,
+      ],
+      "id": "5e000000-0000-4000-8000-000000000004",
+      "name": "Annex-only Facial",
+      "price": 2200,
+    },
+    {
+      "category": "Body",
+      "description": "",
+      "durations": [
+        60,
+      ],
+      "id": "5e000000-0000-4000-8000-000000000005",
+      "name": "Old Branch Wrap",
+      "price": 4000,
+    },
+    {
+      "category": "Other",
+      "description": "",
+      "durations": [
+        15,
+      ],
+      "id": "5e000000-0000-4000-8000-000000000006",
+      "name": "Consult",
+      "price": 0,
+    },
+  ],
+}
+`;
+
+exports[`fetchLiveServices output is unchanged by ZMKT-41 > scope on: rooms off for the industry 1`] = `
+{
+  "branchHours": [
+    {
+      "branch": "Annex",
+      "hours": [
+        {
+          "day": "Every day",
+          "open": "10:00 am – 6:00 pm",
+        },
+      ],
+    },
+    {
+      "branch": "Main",
+      "hours": [
+        {
+          "day": "Mon",
+          "open": "9:00 am – 8:00 pm",
+        },
+        {
+          "day": "Tue",
+          "open": "9:00 am – 8:00 pm",
+        },
+        {
+          "day": "Wed",
+          "open": "9:00 am – 8:00 pm",
+        },
+        {
+          "day": "Thu",
+          "open": "9:00 am – 8:00 pm",
+        },
+        {
+          "day": "Fri",
+          "open": "9:00 am – 8:00 pm",
+        },
+        {
+          "day": "Sat",
+          "open": "9:00 am – 8:00 pm",
+        },
+        {
+          "day": "Sun",
+          "open": "Closed",
+        },
+      ],
+    },
+  ],
+  "fromPrice": 1800,
+  "serviceCategories": [
+    "Massage",
+    "Hair",
+    "Facial",
+    "Other",
+  ],
+  "services": [
+    {
+      "category": "Massage",
+      "description": "Classic",
+      "durations": [
+        60,
+      ],
+      "id": "5e000000-0000-4000-8000-000000000001",
+      "name": "Thai Massage - 60min",
+      "price": 2500,
+    },
+    {
+      "category": "Massage",
+      "description": "",
+      "durations": [
+        90,
+      ],
+      "id": "5e000000-0000-4000-8000-000000000002",
+      "name": "Deep Tissue - 90min",
+      "price": 3600,
+    },
+    {
+      "category": "Hair",
+      "description": "",
+      "durations": [
+        45,
+      ],
+      "id": "5e000000-0000-4000-8000-000000000003",
+      "name": "Hair Spa",
+      "price": 1800,
+    },
+    {
+      "category": "Facial",
+      "description": "",
+      "durations": [
+        60,
+      ],
+      "id": "5e000000-0000-4000-8000-000000000004",
+      "name": "Annex-only Facial",
+      "price": 2200,
+    },
+    {
+      "category": "Other",
+      "description": "",
+      "durations": [
+        15,
+      ],
+      "id": "5e000000-0000-4000-8000-000000000006",
+      "name": "Consult",
+      "price": 0,
+    },
+  ],
+}
+`;
+
+exports[`fetchLiveServices output is unchanged by ZMKT-41 > scope on: rooms read fails 1`] = `
+{
+  "branchHours": [
+    {
+      "branch": "Annex",
+      "hours": [
+        {
+          "day": "Every day",
+          "open": "10:00 am – 6:00 pm",
+        },
+      ],
+    },
+    {
+      "branch": "Main",
+      "hours": [
+        {
+          "day": "Mon",
+          "open": "9:00 am – 8:00 pm",
+        },
+        {
+          "day": "Tue",
+          "open": "9:00 am – 8:00 pm",
+        },
+        {
+          "day": "Wed",
+          "open": "9:00 am – 8:00 pm",
+        },
+        {
+          "day": "Thu",
+          "open": "9:00 am – 8:00 pm",
+        },
+        {
+          "day": "Fri",
+          "open": "9:00 am – 8:00 pm",
+        },
+        {
+          "day": "Sat",
+          "open": "9:00 am – 8:00 pm",
+        },
+        {
+          "day": "Sun",
+          "open": "Closed",
+        },
+      ],
+    },
+  ],
+  "fromPrice": 1800,
+  "serviceCategories": [
+    "Massage",
+    "Hair",
+    "Facial",
+    "Other",
+  ],
+  "services": [
+    {
+      "category": "Massage",
+      "description": "Classic",
+      "durations": [
+        60,
+      ],
+      "id": "5e000000-0000-4000-8000-000000000001",
+      "name": "Thai Massage - 60min",
+      "price": 2500,
+    },
+    {
+      "category": "Massage",
+      "description": "",
+      "durations": [
+        90,
+      ],
+      "id": "5e000000-0000-4000-8000-000000000002",
+      "name": "Deep Tissue - 90min",
+      "price": 3600,
+    },
+    {
+      "category": "Hair",
+      "description": "",
+      "durations": [
+        45,
+      ],
+      "id": "5e000000-0000-4000-8000-000000000003",
+      "name": "Hair Spa",
+      "price": 1800,
+    },
+    {
+      "category": "Facial",
+      "description": "",
+      "durations": [
+        60,
+      ],
+      "id": "5e000000-0000-4000-8000-000000000004",
+      "name": "Annex-only Facial",
+      "price": 2200,
+    },
+    {
+      "category": "Other",
+      "description": "",
+      "durations": [
+        15,
+      ],
+      "id": "5e000000-0000-4000-8000-000000000006",
+      "name": "Consult",
+      "price": 0,
+    },
+  ],
+}
+`;

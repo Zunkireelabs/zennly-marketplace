@@ -5,11 +5,9 @@ import { cheapestPrice, readBookableService } from "./engine-price";
 import { servicesOfferedAtAnyBranch, type ServiceLink } from "./engine-service-scope";
 
 /**
- * Live services + prices for an engine-connected provider, fetched server-side at request time
- * (never cached) so a price change in book-spa shows up on refresh despite the provider page's
- * own `revalidate = 300` ISR. `cache: "no-store"` on this one fetch makes Next render this
- * specific page dynamically per-request — other (unconnected) provider pages never execute this
- * code path, so they keep their normal ISR behavior untouched.
+ * Live services + prices for an engine-connected provider, fetched server-side (`cache: "no-store"`
+ * on every bookX read) and kept in memory for 60s per studio (ZMKT-41, see fetchLiveServices), so
+ * a price change in book-spa shows up within a minute.
  *
  * Fails soft, always: short timeout + try/catch + defensive shape-checking. Returns null on any
  * failure, which the caller treats as "keep the seeded services" — a demo page must never error
@@ -90,19 +88,17 @@ async function fetchBranchScope(base: string, key: string, orgSlug: string) {
   return perBranch;
 }
 
-export async function fetchLiveServices(
-  orgSlug: string,
-  options: { scopeToBranches?: boolean } = {}
-): Promise<{
+export type LiveServices = {
   services: Service[];
   serviceCategories: string[];
   fromPrice: number;
   branchHours: NonNullable<Provider["branchHours"]> | null;
-} | null> {
-  const base = process.env.NEXT_PUBLIC_BOOK_SPA_ENGINE_URL;
-  const key = process.env.NEXT_PUBLIC_BOOK_SPA_ENGINE_ANON_KEY;
-  if (!base || !key) return null;
+};
 
+type BranchScope = NonNullable<Awaited<ReturnType<typeof fetchBranchScope>>>;
+
+/** The org-wide bookable list (rpc public_get_bookable_services), or null on any failure. */
+async function fetchBookableServices(base: string, key: string, orgSlug: string): Promise<Service[] | null> {
   try {
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), TIMEOUT_MS);
@@ -118,7 +114,7 @@ export async function fetchLiveServices(
     const data: unknown = await res.json();
     if (!Array.isArray(data) || data.length === 0) return null;
 
-    const allServices: Service[] = data.map((row) => {
+    return data.map((row) => {
       const r = readBookableService(row as Record<string, unknown>);
       return {
         id: r.id,
@@ -129,37 +125,127 @@ export async function fetchLiveServices(
         description: r.description ?? "",
       };
     });
-
-    // Narrow to what the drawer would actually offer: services bookable at AT LEAST ONE branch
-    // that can take online bookings (same narrowing rule as the drawer, shared module). The page
-    // has no chosen branch, so it shows the union; the drawer narrows further once one is picked.
-    // If anything about branches can't be read, keep the org-wide list (never a blank page) and
-    // hide the hours block instead of guessing.
-    // Only when the real-booking drawer is on; with the flag off the page behaves as it always did.
-    const scope = options.scopeToBranches ? await fetchBranchScope(base, key, orgSlug) : null;
-    let services = allServices;
-    let branchHours: NonNullable<Provider["branchHours"]> | null = null;
-    if (scope) {
-      const pool = scope.some((b) => b.bookable) ? scope.filter((b) => b.bookable) : scope;
-      const ids = allServices.map((s) => s.id).join(",");
-      const links = await restGet<ServiceLink[]>(base, key, `branch_service_links?service_id=in.(${ids})&select=service_id,branch_id`);
-      const narrowed = servicesOfferedAtAnyBranch(
-        allServices,
-        pool.map((b) => ({ id: b.branch.id, excludedCategories: b.branch.excluded_service_categories ?? [] })),
-        links
-      );
-      if (narrowed.length > 0) services = narrowed;
-      if (scope.every((b) => b.hours)) {
-        branchHours = scope.map((b) => ({ branch: b.branch.name, hours: weeklyHoursRows(b.hours as BranchHours) }));
-      }
-    }
-
-    const serviceCategories = Array.from(new Set(services.map((s) => s.category)));
-    // The same single charged price the drawer shows (engine-price.ts), never a tier range.
-    const fromPrice = cheapestPrice(services.map((s) => s.price));
-
-    return { services, serviceCategories, fromPrice, branchHours };
   } catch {
     return null;
   }
+}
+
+/**
+ * Every bookX read the page needs, as raw inputs to buildLiveServices. ZMKT-41: the reads run as two
+ * chains side by side instead of one after another:
+ *
+ *   rpc public_get_bookable_services → branch_service_links (by service id, needs the rpc's ids)
+ *   organizations → branches → branch_working_hours ∥ rooms
+ *
+ * so the wait is the longer chain, not the sum. The links stay keyed by service_id, exactly as
+ * before: reading them by branch_id would drop links to inactive branches and wrongly treat those
+ * services as unrestricted.
+ *
+ * This is the one place that talks to bookX. When public_get_marketplace_studio (one call, bookX
+ * migration 475) is live, try it here first and fall back to these reads.
+ */
+async function readLiveServicesInputs(base: string, key: string, orgSlug: string, scopeToBranches: boolean) {
+  const servicesP = fetchBookableServices(base, key, orgSlug);
+  const scopeP = scopeToBranches ? fetchBranchScope(base, key, orgSlug) : Promise.resolve(null);
+  // We may return before awaiting it (rpc failed); a later throw must not go unhandled.
+  scopeP.catch(() => {});
+  const linksP = scopeToBranches
+    ? servicesP.then((all) =>
+        all
+          ? restGet<ServiceLink[]>(
+              base,
+              key,
+              `branch_service_links?service_id=in.(${all.map((s) => s.id).join(",")})&select=service_id,branch_id`
+            )
+          : null
+      )
+    : Promise.resolve(null);
+
+  const allServices = await servicesP;
+  if (!allServices) return null;
+  const [scope, links] = await Promise.all([scopeP, linksP]);
+  return { allServices, scope, links };
+}
+
+/** Pure: what the page shows, from the raw reads. */
+function buildLiveServices(allServices: Service[], scope: BranchScope | null, links: ServiceLink[] | null): LiveServices {
+  // Narrow to what the drawer would actually offer: services bookable at AT LEAST ONE branch
+  // that can take online bookings (same narrowing rule as the drawer, shared module). The page
+  // has no chosen branch, so it shows the union; the drawer narrows further once one is picked.
+  // If anything about branches can't be read, keep the org-wide list (never a blank page) and
+  // hide the hours block instead of guessing.
+  // Only when the real-booking drawer is on; with the flag off the page behaves as it always did.
+  let services = allServices;
+  let branchHours: NonNullable<Provider["branchHours"]> | null = null;
+  if (scope) {
+    const pool = scope.some((b) => b.bookable) ? scope.filter((b) => b.bookable) : scope;
+    const narrowed = servicesOfferedAtAnyBranch(
+      allServices,
+      pool.map((b) => ({ id: b.branch.id, excludedCategories: b.branch.excluded_service_categories ?? [] })),
+      links
+    );
+    if (narrowed.length > 0) services = narrowed;
+    if (scope.every((b) => b.hours)) {
+      branchHours = scope.map((b) => ({ branch: b.branch.name, hours: weeklyHoursRows(b.hours as BranchHours) }));
+    }
+  }
+
+  const serviceCategories = Array.from(new Set(services.map((s) => s.category)));
+  // The same single charged price the drawer shows (engine-price.ts), never a tier range.
+  const fromPrice = cheapestPrice(services.map((s) => s.price));
+
+  return { services, serviceCategories, fromPrice, branchHours };
+}
+
+async function readLiveServices(orgSlug: string, scopeToBranches: boolean): Promise<LiveServices | null> {
+  const base = process.env.NEXT_PUBLIC_BOOK_SPA_ENGINE_URL;
+  const key = process.env.NEXT_PUBLIC_BOOK_SPA_ENGINE_ANON_KEY;
+  if (!base || !key) return null;
+  try {
+    const inputs = await readLiveServicesInputs(base, key, orgSlug, scopeToBranches);
+    if (!inputs) return null;
+    return buildLiveServices(inputs.allServices, inputs.scope, inputs.links);
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * ZMKT-41: a successful read is kept for 60s per studio (and per scope flag), the same pattern as
+ * studio-status.ts, so a busy studio page doesn't wait on bookX every view. A price change in
+ * bookX shows within a minute. Only successes are kept: a failed read (null) is asked again next
+ * time. Availability and slots are never cached here (engine-availability / engine-data).
+ * Callers get their own copy, so writing it onto a provider can't change what's cached.
+ */
+const OK_TTL_MS = 60_000;
+const MAX_CACHED = 200;
+const cache = new Map<string, { at: number; value: LiveServices }>();
+
+const cacheKey = (orgSlug: string, scopeToBranches: boolean) => `${orgSlug}|${scopeToBranches ? "scoped" : "all"}`;
+
+/** For tests only. */
+export function resetLiveServicesCache() {
+  cache.clear();
+}
+
+/** Would fetchLiveServices answer from its cache right now? Read-only; only used by the ZMKT-41 timing log. */
+export function isLiveServicesCached(orgSlug: string | null | undefined, options: { scopeToBranches?: boolean } = {}): boolean {
+  if (!orgSlug) return false;
+  const hit = cache.get(cacheKey(orgSlug, !!options.scopeToBranches));
+  return !!hit && Date.now() - hit.at < OK_TTL_MS;
+}
+
+export async function fetchLiveServices(
+  orgSlug: string,
+  options: { scopeToBranches?: boolean } = {}
+): Promise<LiveServices | null> {
+  const scopeToBranches = !!options.scopeToBranches;
+  const k = cacheKey(orgSlug, scopeToBranches);
+  const hit = cache.get(k);
+  if (hit && Date.now() - hit.at < OK_TTL_MS) return structuredClone(hit.value);
+  const value = await readLiveServices(orgSlug, scopeToBranches);
+  if (!value) return null;
+  if (cache.size >= MAX_CACHED) cache.clear();
+  cache.set(k, { at: Date.now(), value });
+  return structuredClone(value);
 }

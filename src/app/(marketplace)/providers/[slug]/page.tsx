@@ -5,7 +5,7 @@ import { Footer } from "@/components/layout/footer";
 import { studioSummary } from "@/lib/seo/studio-summary";
 import { studioTitle } from "@/lib/seo/studio-title";
 import { getProvider, getRelatedProviders } from "@/lib/providers-data";
-import { applyLiveServices } from "@/lib/booking/load-provider";
+import { applyLive, liveServicesCacheNote, loadLiveServices } from "@/lib/booking/load-provider";
 import { getProviderBookingStatus, isStudioStatusCached } from "@/lib/booking/studio-status";
 import { startTiming } from "@/lib/timing";
 import { availabilityFor } from "@/lib/booking/availability";
@@ -67,13 +67,17 @@ async function renderProviderPage(slug: string, timing: ReturnType<typeof startT
 
   // Checked on every request (60s cache inside), never frozen into a cached page: whether a studio
   // takes online bookings changes the moment bookX switches it. Only a live studio's services are
-  // read from the booking engine.
+  // shown from the booking engine. ZMKT-41: the services read starts alongside the status check
+  // (both have a 60s cache), and is waited for and used only when the studio is live.
   const statusNote = isStudioStatusCached(provider.engineProviderId) ? "hit" : "miss";
+  const live = timing
+    .time("liveServices", () => loadLiveServices(provider), liveServicesCacheNote(provider))
+    .catch(() => null);
   const availability = availabilityFor(
     provider.engineProviderId,
     await timing.time("status", () => getProviderBookingStatus(provider.engineProviderId), statusNote),
   );
-  if (availability.state === "live") await timing.time("liveServices", () => applyLiveServices(provider));
+  if (availability.state === "live") applyLive(provider, await live);
 
   const related = await timing.time("related", () => getRelatedProviders(provider));
 
