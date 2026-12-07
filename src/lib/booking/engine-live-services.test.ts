@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
 
-import { fetchLiveServices, liveServicesCacheState, resetLiveServicesCache } from "./engine-live-services";
+import { fetchLiveServices, liveServicesCacheState, refreshLiveServices, resetLiveServicesCache } from "./engine-live-services";
 import { RPC_ROWS, SCENARIOS, restPath, scenarioFetch } from "./engine-live-services.fixtures";
 
 const FULL = SCENARIOS["scope on: full studio"].replies;
@@ -276,5 +276,18 @@ describe("stale-while-revalidate (ZMKT-53)", () => {
     const b = (await fetchLiveServices("spa"))!;
     expect(b.services).toHaveLength(6);
     expect(b.services[0]!.price).not.toBe(1);
+  });
+
+  it("the warm-up's refreshLiveServices shares an in-flight read and never drops a good copy", async () => {
+    const old = await primeWith(OLD);
+    const h = heldFetch();
+    vi.stubGlobal("fetch", h.fn);
+    vi.advanceTimersByTime(61_000);
+    await fetchLiveServices("spa"); // starts the background refresh
+    const warm = refreshLiveServices("spa"); // joins it
+    expect(h.fn).toHaveBeenCalledTimes(1);
+    h.answer(null); // bookX fails
+    expect(await warm).toBeNull();
+    expect(await fetchLiveServices("spa")).toEqual(old);
   });
 });

@@ -223,8 +223,13 @@ async function readLiveServices(orgSlug: string, scopeToBranches: boolean): Prom
  * share one bookX call. A price change in bookX shows on the next view after the refresh lands.
  */
 const MAX_CACHED = 200;
-const cache = new Map<string, { at: number; value: LiveServices }>();
-const inFlight = new Map<string, Promise<LiveServices | null>>();
+// On globalThis, not module scope: the warm-up (instrumentation.ts) is bundled apart from the
+// pages, and both must read and fill the same cache.
+const store = ((globalThis as { __zmktLiveServices?: unknown }).__zmktLiveServices ??= {
+  cache: new Map(),
+  inFlight: new Map(),
+}) as { cache: Map<string, { at: number; value: LiveServices }>; inFlight: Map<string, Promise<LiveServices | null>> };
+const { cache, inFlight } = store;
 
 const cacheKey = (orgSlug: string, scopeToBranches: boolean) => `${orgSlug}|${scopeToBranches ? "scoped" : "all"}`;
 
@@ -254,6 +259,15 @@ function refresh(k: string, orgSlug: string, scopeToBranches: boolean): Promise<
   })();
   inFlight.set(k, p);
   return p;
+}
+
+/**
+ * Read bookX now for this studio and refresh the cache (the warm-up, ZMKT-53). Same read and same
+ * in-flight dedupe as a page; a failed read keeps the good copy. Never rejects.
+ */
+export function refreshLiveServices(orgSlug: string, options: { scopeToBranches?: boolean } = {}): Promise<LiveServices | null> {
+  const scopeToBranches = !!options.scopeToBranches;
+  return refresh(cacheKey(orgSlug, scopeToBranches), orgSlug, scopeToBranches);
 }
 
 /** "hit" | "stale" | "miss": how fetchLiveServices would answer right now. Read-only; for the [timing] log. */

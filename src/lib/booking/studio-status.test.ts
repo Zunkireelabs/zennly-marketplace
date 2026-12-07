@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
 
-import { getProviderBookingStatus, getStudioStatus, isBookable, resetStudioStatusCache, studioStatusCacheState } from "./studio-status";
+import { getProviderBookingStatus, getStudioStatus, isBookable, refreshStudioStatus, resetStudioStatusCache, studioStatusCacheState } from "./studio-status";
 
 const fetchMock = vi.fn();
 const reply = (status: number, body: unknown) => new Response(JSON.stringify(body), { status });
@@ -226,5 +226,16 @@ describe("stale-while-revalidate for pages (ZMKT-53)", () => {
     const a = await getStudioStatus("nuad", STALE);
     a.status = "error";
     expect((await getStudioStatus("nuad", STALE)).status).toBe("live");
+  });
+
+  it("the warm-up's refreshStudioStatus: an error keeps the good answer, a real answer replaces it", async () => {
+    await primeLive();
+    fetchMock.mockResolvedValueOnce(reply(500, {}));
+    expect((await refreshStudioStatus("nuad")).status).toBe("error");
+    expect((await getStudioStatus("nuad", STALE)).status).toBe("live");
+    fetchMock.mockResolvedValueOnce(reply(200, { status: "not_found", phone: null }));
+    await refreshStudioStatus("nuad");
+    expect((await getStudioStatus("nuad")).status).toBe("not_found");
+    expect(studioStatusCacheState("nuad")).toBe("hit");
   });
 });

@@ -30,8 +30,13 @@ const TIMEOUT_MS = 4_000;
 const MAX_CACHED = 200;
 
 type Entry = { at: number; ttl: number; value: StudioStatus };
-const cache = new Map<string, Entry>();
-const inFlight = new Map<string, Promise<StudioStatus>>();
+// On globalThis, not module scope: the warm-up (instrumentation.ts) is bundled apart from the
+// pages, and both must read and fill the same cache.
+const store = ((globalThis as { __zmktStudioStatus?: unknown }).__zmktStudioStatus ??= {
+  cache: new Map(),
+  inFlight: new Map(),
+}) as { cache: Map<string, Entry>; inFlight: Map<string, Promise<StudioStatus>> };
+const { cache, inFlight } = store;
 
 /** For tests only. */
 export function resetStudioStatusCache() {
@@ -104,6 +109,14 @@ function refresh(orgSlug: string, background: boolean): Promise<StudioStatus> {
   })();
   inFlight.set(orgSlug, p);
   return p;
+}
+
+/**
+ * Ask bookX now and refresh the cache (the warm-up, ZMKT-53). Background rules: an "error" never
+ * replaces a real answer. Same in-flight dedupe as the pages. Never rejects.
+ */
+export function refreshStudioStatus(orgSlug: string): Promise<StudioStatus> {
+  return refresh(orgSlug, true).then((s) => ({ ...s }));
 }
 
 export async function getStudioStatus(orgSlug: string, options: { allowStale?: boolean } = {}): Promise<StudioStatus> {
