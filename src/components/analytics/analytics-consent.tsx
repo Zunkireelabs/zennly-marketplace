@@ -62,6 +62,7 @@ gtag('config', '${GA_ID}');`}
         <div
           role="region"
           aria-label="Cookies"
+          data-consent-banner
           className="fixed inset-x-4 bottom-4 z-50 mx-auto flex max-w-xl flex-col gap-3 rounded-[var(--radius-lg)] border border-border bg-card p-4 text-sm shadow-[var(--shadow-modal)] sm:flex-row sm:items-center"
         >
           <p className="text-muted-foreground">

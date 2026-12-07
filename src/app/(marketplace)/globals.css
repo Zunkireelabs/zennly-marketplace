@@ -40,6 +40,11 @@
   --duration-normal: 250ms;
   --duration-slow: 350ms;
   --easing-standard: cubic-bezier(0.16, 1, 0.3, 1);
+
+  /* The phone's sticky bottom bar (data-bottom-bar): 1px border + pt-3 + the 48px button +
+     the bottom padding with the safe area. The bars use it as their min-height and the cookie
+     banner uses it to sit above them, so the two cannot drift apart. */
+  --bottom-bar-h: calc(1px + 0.75rem + 3rem + max(0.75rem, env(safe-area-inset-bottom)));
 }
 
 @theme inline {
@@ -107,4 +112,13 @@ body {
 }
 .pill-caret {
   animation: pill-caret-blink 1s step-end infinite;
+}
+
+/* ZMKT-60: on a phone the cookie banner sat over the sticky bottom bar and swallowed taps on
+   Continue / Book now. When a bar is on the page, lift the banner 8px above it. Below lg only,
+   where the bars show (they are lg:hidden). Unlayered, so it beats the banner's bottom-4 utility. */
+@media (width < 64rem) {
+  body:has([data-bottom-bar]) [data-consent-banner] {
+    bottom: calc(var(--bottom-bar-h) + 0.5rem);
+  }
 }
