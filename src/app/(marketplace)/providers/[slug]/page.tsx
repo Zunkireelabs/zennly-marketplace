@@ -101,14 +101,21 @@ async function renderProviderPage(slug: string, timing: ReturnType<typeof startT
     <ProviderShell provider={provider} availability={availability}>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
       <div className="relative flex min-h-full flex-col bg-background">
-        <SiteNav variant="overlay" />
+        <SiteNav variant="studio" />
         <main className="flex-1 pb-28 lg:pb-16">
+          {/* Desktop: the breadcrumb sits between the nav and the photo grid. */}
+          <div className="mx-auto hidden max-w-7xl px-6 pb-4 lg:block">
+            <Breadcrumb provider={provider} />
+          </div>
           <ProviderHero provider={provider} />
 
-          <div className="mx-auto max-w-7xl px-6">
+          <div className="mx-auto max-w-7xl px-6 lg:pt-4">
             <div className="grid gap-12 lg:grid-cols-[minmax(0,1fr)_380px]">
               <div className="min-w-0">
-                <Breadcrumb provider={provider} />
+                {/* Phone and tablet: the breadcrumb stays below the swipe strip. */}
+                <div className="lg:hidden">
+                  <Breadcrumb provider={provider} />
+                </div>
                 <TabBar />
                 <Overview provider={provider} />
                 <StudioHistory provider={provider} />
@@ -120,9 +127,10 @@ async function renderProviderPage(slug: string, timing: ReturnType<typeof startT
                 <Policies provider={provider} />
               </div>
 
-              {/* The card is pulled up over the hero's lower edge; sticky keeps it in view. */}
+              {/* The card starts below the photos, its top level with the tab bar (which has mt-2);
+                  sticky keeps it in view. */}
               <aside className="relative z-10 hidden lg:block" aria-label="Book this studio">
-                <div className="sticky top-6 -mt-[300px]">
+                <div className="sticky top-6 mt-2">
                   <BookingCard />
                 </div>
               </aside>

@@ -30,23 +30,57 @@ const MENU_LINKS = [
 const MENU_ITEM =
   "flex min-h-11 items-center rounded-[var(--radius-sm)] px-3 text-sm text-foreground transition-colors duration-150 ease-[cubic-bezier(0.16,1,0.3,1)] hover:bg-muted sm:min-h-9";
 
+export type NavVariant = "overlay" | "solid" | "studio";
+
+// Classes per variant. `studio` is the studio page: below lg it floats over the swipeable photo
+// strip like `overlay`; from lg the hero is a photo grid inside the page width with nothing under
+// the nav, so it is `solid` there. Every studio entry is the overlay value plus its lg: solid twin.
+const TONE = {
+  overlay: {
+    header: "absolute inset-x-0 top-0 z-30 bg-transparent",
+    ink: "text-white",
+    edge: "border-white/40 hover:border-white",
+    bar: "bg-white",
+    // On the dark hero the green logo disappears — flatten it to white.
+    logo: "brightness-0 invert",
+    avatar: "bg-white text-foreground hover:bg-white/85",
+  },
+  solid: {
+    header: "relative z-30 border-b border-border bg-background",
+    ink: "text-foreground",
+    edge: "border-foreground/25 hover:border-foreground",
+    bar: "bg-foreground",
+    logo: "",
+    avatar: "bg-primary text-primary-foreground hover:bg-primary-hover",
+  },
+  studio: {
+    header:
+      "absolute inset-x-0 top-0 z-30 bg-transparent lg:relative lg:border-b lg:border-border lg:bg-background",
+    ink: "text-white lg:text-foreground",
+    edge: "border-white/40 hover:border-white lg:border-foreground/25 lg:hover:border-foreground",
+    bar: "bg-white lg:bg-foreground",
+    logo: "brightness-0 invert lg:brightness-100 lg:invert-0",
+    avatar:
+      "bg-white text-foreground hover:bg-white/85 lg:bg-primary lg:text-primary-foreground lg:hover:bg-primary-hover",
+  },
+} as const;
+
 /**
  * `overlay` floats transparent with white text over the homepage hero. `solid` sits in normal
- * flow with dark text, for pages that start on the light page background.
+ * flow with dark text, for pages that start on the light page background. `studio` is overlay on
+ * phone and tablet, solid from lg (see TONE).
  */
 export function Nav({
   variant = "overlay",
   search,
 }: {
-  variant?: "overlay" | "solid";
+  variant?: NavVariant;
   /** Shows the shared search bar inside the nav row — inner pages only. Needs the search data. */
   search?: { destinations: Destination[]; searchIndex: SearchIndex };
 }) {
-  const solid = variant === "solid";
+  const tone = TONE[variant];
   const providersHref = MARKETING_SITE_HOME;
-  const ink = solid ? "text-foreground" : "text-white";
-  const edge = solid ? "border-foreground/25 hover:border-foreground" : "border-white/40 hover:border-white";
-  const bar = solid ? "bg-foreground" : "bg-white";
+  const { ink, edge, bar } = tone;
   const [menuOpen, setMenuOpen] = useState(false);
   const { user, ready, openLogin, signOut } = useAuth();
   const reduceMotion = useReducedMotion();
@@ -56,30 +90,30 @@ export function Nav({
     // document flow, so the footage shows through behind it. Text/borders are light (white)
     // for legibility against the photo; the hero's own top scrim (see hero.tsx) exists
     // specifically to keep this readable.
-    <header
-      className={
-        solid
-          ? "relative z-30 border-b border-border bg-background"
-          : "absolute inset-x-0 top-0 z-30 bg-transparent"
-      }
-    >
-      <div className="relative mx-auto flex h-16 max-w-7xl items-center justify-between px-6">
-        <Link href="/" onClick={() => setMenuOpen(false)}>
+    <header className={tone.header}>
+      {/* With the search box showing (md and up) the row is 88px around a 56px box: 16px above and
+          below it. Before, a 61px box sat in a 64px row and looked glued to the top edge. Without
+          search (homepage, and below md where the box is hidden) the row stays 64px. */}
+      <div
+        className={`relative mx-auto flex h-16 max-w-7xl items-center justify-between whitespace-nowrap px-6 ${
+          search ? "md:h-[88px]" : ""
+        }`}
+      >
+        <Link href="/" onClick={() => setMenuOpen(false)} className="shrink-0">
           <Image
             src="/images/brand/zennly-logo.png"
             alt="Zennly"
             width={467}
             height={157}
             priority
-            // Overlay sits on the dark hero, where the green logo disappears — flatten it to white.
-            className={`h-7 w-auto ${solid ? "" : "brightness-0 invert"}`}
+            className={`h-7 w-auto ${tone.logo}`}
           />
         </Link>
 
         {search && <SearchBar variant="nav" destinations={search.destinations} searchIndex={search.searchIndex} />}
 
-        <div className="flex items-center gap-3">
-          <AccountControl ink={ink} solid={solid} />
+        <div className="flex shrink-0 items-center gap-3">
+          <AccountControl ink={ink} avatar={tone.avatar} />
           <Link
             href={providersHref}
             className={`hidden rounded-[var(--radius-full)] border px-4 py-2 font-mono text-sm font-medium transition-colors duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] sm:inline-block ${ink} ${edge}`}
@@ -213,7 +247,7 @@ function accountLabel(user: NavUser): string {
 }
 
 /** "Log in" when signed out; an account menu when signed in. Desktop only (mobile uses the Menu). */
-function AccountControl({ ink, solid }: { ink: string; solid: boolean }) {
+function AccountControl({ ink, avatar }: { ink: string; avatar: string }) {
   const { user, ready, openLogin, signOut } = useAuth();
   const [open, setOpen] = useState(false);
   const wrapRef = useRef<HTMLDivElement>(null);
@@ -259,9 +293,7 @@ function AccountControl({ ink, solid }: { ink: string; solid: boolean }) {
         aria-expanded={open}
         aria-label="Account menu"
         onClick={() => setOpen((o) => !o)}
-        className={`relative flex size-9 items-center justify-center overflow-hidden rounded-[var(--radius-full)] text-sm font-semibold transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 ${
-          solid ? "bg-primary text-primary-foreground hover:bg-primary-hover" : "bg-white text-foreground hover:bg-white/85"
-        }`}
+        className={`relative flex size-9 items-center justify-center overflow-hidden rounded-[var(--radius-full)] text-sm font-semibold transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 ${avatar}`}
       >
         {user.avatar ? <Image src={user.avatar} alt="" fill sizes="36px" className="object-cover" /> : initial}
       </button>

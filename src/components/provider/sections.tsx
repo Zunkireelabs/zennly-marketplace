@@ -3,6 +3,7 @@ import { studioSummary } from "@/lib/seo/studio-summary";
 import Link from "next/link";
 import type { Provider } from "@/lib/providers";
 import { isEngineActive } from "@/lib/booking/engine-flag";
+import { directionsUrl } from "@/lib/directions";
 import { ChevronIcon, ClockIcon, PinIcon, StarIcon } from "./icons";
 import { SaveShare } from "./hero-actions";
 import { AmenityIcon } from "./amenity-icons";
@@ -142,9 +143,7 @@ export function Amenities({ provider }: { provider: Provider }) {
 }
 
 export function Location({ provider }: { provider: Provider }) {
-  const directions = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
-    `${provider.name} ${provider.address}`
-  )}`;
+  const directions = directionsUrl(provider);
 
   return (
     <section id="location" className="scroll-mt-20 pt-12">
