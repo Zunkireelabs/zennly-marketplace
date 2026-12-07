@@ -104,3 +104,12 @@ describe("an out-of-date seed is not used (ZMKT-55 review)", () => {
     expect(html).toContain("Loading services");
   });
 });
+
+describe("a one-branch Book link after the studio adds a second location (ZMKT-58)", () => {
+  it("the link's branch is still active: its Services, with 'Change location' to the location step", () => {
+    const html = render(<ServicesStep />, live.seed, `branch=${MAIN}`);
+    expect(html).not.toContain("Loading services");
+    expect(html).toContain("Change location");
+    expect(html).toContain('href="/providers/fixture-studio/book"');
+  });
+});

@@ -98,6 +98,21 @@ describe("startBooking with the flag off keeps today's handoff behaviour", () =>
     expect(open).not.toHaveBeenCalled();
   });
 
+  it("flag ON + a one-branch studio (ZMKT-58) → straight to Services with its branch, service kept", async () => {
+    vi.stubEnv("NEXT_PUBLIC_ENGINE_BOOKING", "on");
+    vi.stubGlobal("window", { open: vi.fn(), location: { assign: vi.fn() } });
+    const { startBooking } = await import("./start-booking");
+    const one = provider({ bookBranchId: "br-1" });
+    expect(startBooking({ provider: one, selection: { serviceIds: [] } })).toMatchObject({
+      kind: "page",
+      url: "/providers/nuad/book/services?branch=br-1",
+    });
+    expect(startBooking({ provider: one, selection: { serviceIds: ["svc-1"] } })).toMatchObject({
+      kind: "page",
+      url: "/providers/nuad/book/services?branch=br-1&service=svc-1",
+    });
+  });
+
   it("flag ON + UNCONNECTED → the demo drawer, unchanged", async () => {
     vi.stubEnv("NEXT_PUBLIC_ENGINE_BOOKING", "on");
     const { startBooking } = await import("./start-booking");

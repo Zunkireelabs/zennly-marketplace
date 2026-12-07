@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { initialBranch, needsLocationStep } from "./engine-branches";
+import { branchMissing, initialBranch, needsLocationStep } from "./engine-branches";
 
 describe("single-branch vs multi-branch org", () => {
   const a = { id: "a" };
@@ -23,5 +23,21 @@ describe("single-branch vs multi-branch org", () => {
     expect(initialBranch([])).toBeNull();
     expect(needsLocationStep(true, 0, false)).toBe(false);
     expect(needsLocationStep(false, 3, false)).toBe(false);
+  });
+});
+
+describe("branchMissing: when Services sends the customer back to Location (ZMKT-58)", () => {
+  it("waits until the branches are known", () => {
+    expect(branchMissing(false, [], "b1")).toBe(false);
+    expect(branchMissing(false, ["b1"], undefined)).toBe(false);
+  });
+  it("no branch in the URL → Location", () => {
+    expect(branchMissing(true, ["b1", "b2"], undefined)).toBe(true);
+  });
+  it("a stale Book link to a branch the studio no longer has → Location, not a broken page", () => {
+    expect(branchMissing(true, ["b2", "b3"], "b1")).toBe(true);
+  });
+  it("the link's branch is still there (a second one was added) → stays on Services", () => {
+    expect(branchMissing(true, ["b1", "b2"], "b1")).toBe(false);
   });
 });
