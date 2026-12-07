@@ -12,6 +12,8 @@ export const SECTION_TABS = [
   { id: "policies", label: "Policies" },
 ] as const;
 
+const INTERRUPTS = ["wheel", "touchstart", "keydown"] as const;
+
 /**
  * Sticky anchor tabs with scroll-spy (pattern from stayvista.com's villa page). The active tab
  * is the last section (in page order) inside the upper-third band of the viewport, i.e. the one
@@ -22,6 +24,11 @@ export function TabBar() {
   const [active, setActive] = useState<string>(SECTION_TABS[0].id);
   const nav = useRef<HTMLElement>(null);
   const row = useRef<HTMLUListElement>(null);
+  // Set while a tapped jump is scrolling: scroll-spy keeps tracking the band but leaves the tapped
+  // tab lit (a short section like Amenities would otherwise hand the underline to the next one).
+  // Same idea as category-tabs' `lock`. Holds the function that releases it.
+  const lock = useRef<(() => void) | null>(null);
+  const spy = useRef<() => void>(() => {});
 
   // Publish our height so the Services category row can stick directly below us.
   useEffect(() => {
@@ -43,20 +50,63 @@ export function TabBar() {
       (n): n is HTMLElement => Boolean(n)
     );
     const inBand = new Set<string>();
+    const compute = () => {
+      const current = SECTION_TABS.map((t) => t.id).filter((id) => inBand.has(id)).pop();
+      if (current) setActive(current);
+    };
+    spy.current = compute;
     const observer = new IntersectionObserver(
       (entries) => {
         for (const e of entries) {
           if (e.isIntersecting) inBand.add(e.target.id);
           else inBand.delete(e.target.id);
         }
-        const current = SECTION_TABS.map((t) => t.id).filter((id) => inBand.has(id)).pop();
-        if (current) setActive(current);
+        if (lock.current) return;
+        compute();
       },
       { rootMargin: "-20% 0px -65% 0px", threshold: 0 }
     );
     nodes.forEach((n) => observer.observe(n));
-    return () => observer.disconnect();
+    return () => {
+      observer.disconnect();
+      spy.current = () => {};
+    };
   }, []);
+
+  useEffect(() => () => lock.current?.(), []);
+
+  // Hold the tapped tab until the jump's scroll settles: scrollend where the browser has it, else
+  // 150ms without a scroll event. Any wheel, touch or key from the user releases it at once and
+  // hands the underline back to scroll-spy, so scrolling mid-jump is never stuck.
+  const holdUntilSettled = () => {
+    lock.current?.();
+    const QUIET = 150;
+    const hasScrollEnd = "onscrollend" in window;
+    let timer = 0;
+    const release = (resync: boolean) => {
+      if (lock.current !== done) return;
+      lock.current = null;
+      window.clearTimeout(timer);
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("scrollend", onSettle);
+      for (const type of INTERRUPTS) window.removeEventListener(type, onUser);
+      if (resync) spy.current();
+    };
+    const done = () => release(false);
+    const onSettle = () => release(false);
+    const onUser = () => release(true);
+    // With scrollend, the timer only covers a jump that never moves (already in place). Without it,
+    // every scroll event restarts the quiet period.
+    const onScroll = () => {
+      window.clearTimeout(timer);
+      if (!hasScrollEnd) timer = window.setTimeout(onSettle, QUIET);
+    };
+    lock.current = done;
+    timer = window.setTimeout(onSettle, QUIET);
+    window.addEventListener("scroll", onScroll, { passive: true });
+    if (hasScrollEnd) window.addEventListener("scrollend", onSettle);
+    for (const type of INTERRUPTS) window.addEventListener(type, onUser, { passive: true });
+  };
 
   // On a phone the row scrolls sideways: when scroll-spy moves the active tab off the visible part
   // of the row, slide the row (and only the row) to show it. Not scrollIntoView: that may also
@@ -81,6 +131,8 @@ export function TabBar() {
     event.preventDefault();
     const node = document.getElementById(id);
     if (!node) return;
+    setActive(id);
+    holdUntilSettled();
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     // Lands the section where its scroll-margin says (under the tab bar). On a phone an upward jump
     // brings the studio header back, so leave room for it as well.
