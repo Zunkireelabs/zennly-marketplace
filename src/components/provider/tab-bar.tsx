@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { pillClass } from "@/components/ui/pill";
+import { headerOffsetAfterJump } from "./studio-header-offset";
 
 export const SECTION_TABS = [
   { id: "overview", label: "Overview" },
@@ -62,7 +63,11 @@ export function TabBar() {
     const node = document.getElementById(id);
     if (!node) return;
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    node.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+    // Lands the section where its scroll-margin says (under the tab bar). On a phone an upward jump
+    // brings the studio header back, so leave room for it as well.
+    const margin = parseFloat(getComputedStyle(node).scrollMarginTop) || 0;
+    const raw = node.getBoundingClientRect().top - margin;
+    window.scrollBy({ top: raw - headerOffsetAfterJump(raw), behavior: reduce ? "auto" : "smooth" });
     history.replaceState(null, "", `#${id}`);
   };
 
@@ -70,7 +75,7 @@ export function TabBar() {
     <nav
       ref={nav}
       aria-label="Page sections"
-      className="sticky top-0 z-20 mt-2 border-b border-border bg-background/95 backdrop-blur"
+      className="sticky top-[var(--studio-header-offset,60px)] z-20 mt-2 border-b transition-[top] duration-[250ms] ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none lg:top-0 lg:transition-none border-border bg-background/95 backdrop-blur"
     >
       <ul className="flex gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {SECTION_TABS.map((tab) => {

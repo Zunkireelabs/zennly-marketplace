@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { headerOffsetAfterJump } from "./studio-header-offset";
 
 /** The first tab: the start of the list. */
 export const ALL_SERVICES = "All services";
@@ -23,7 +24,11 @@ function pinnedBottom(bar: HTMLElement) {
  */
 export function scrollBelowBars(el: HTMLElement, gap = 0) {
   const bar = document.querySelector<HTMLElement>("[data-category-bar]");
-  const delta = el.getBoundingClientRect().top - (bar ? pinnedBottom(bar) : 0) - gap;
+  // The bar's resting place: under the TabBar, plus the studio phone header when the jump brings it
+  // back (any scroll up does). Its live `top` can be mid-transition, so it is not read here.
+  const resting = bar ? parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--tabbar-h")) || 0 : 0;
+  const raw = el.getBoundingClientRect().top - resting - (bar?.offsetHeight ?? 0) - gap;
+  const delta = raw - headerOffsetAfterJump(raw);
   if (Math.abs(delta) < 1) return 0;
   window.scrollBy({ top: delta, behavior: reducedMotion() ? "auto" : "smooth" });
   return delta;
@@ -32,7 +37,8 @@ export function scrollBelowBars(el: HTMLElement, gap = 0) {
 /**
  * The pill row for the Services list, shared by the studio page and the booking Services step. The list
  * always shows every service, grouped under category headings; this row only jumps and highlights:
- *  - it sticks under the studio TabBar (--tabbar-h; 0 on the booking page) while its section is on screen;
+ *  - it sticks under the studio TabBar (--tabbar-h; 0 on the booking page) while its section is on screen,
+ *    and under the studio phone header too while that shows (--studio-header-offset);
  *  - the lit pill is the last group whose heading has passed the row's bottom edge ("All services" before
  *    the first), updated from a rAF-throttled scroll handler that only runs while the list is on screen;
  *  - tapping a pill scrolls that heading to just under the row, and holds the highlight on it until the
@@ -154,7 +160,7 @@ export function CategoryTabs({ categories }: { categories: string[] }) {
   };
 
   return (
-    <div ref={wrap} data-category-bar className="sticky top-[var(--tabbar-h,0px)] z-10 mt-3 bg-background py-0.5">
+    <div ref={wrap} data-category-bar className="sticky top-[calc(var(--studio-header-offset,0px)+var(--tabbar-h,0px))] z-10 transition-[top] duration-[250ms] ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none mt-3 bg-background py-0.5">
       <div
         ref={rowRef}
         role="tablist"

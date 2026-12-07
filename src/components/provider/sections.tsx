@@ -5,7 +5,6 @@ import type { Provider } from "@/lib/providers";
 import { isEngineActive } from "@/lib/booking/engine-flag";
 import { directionsUrl } from "@/lib/directions";
 import { ChevronIcon, ClockIcon, PinIcon, StarIcon } from "./icons";
-import { SaveShare } from "./hero-actions";
 import { AmenityIcon } from "./amenity-icons";
 import { hasRating } from "@/lib/rating";
 
@@ -76,7 +75,6 @@ export function Overview({ provider }: { provider: Provider }) {
             </span>
           </p>
         </div>
-        <SaveShare slug={provider.slug} name={provider.name} />
       </div>
 
       <p className="mt-4 max-w-2xl text-[15px] leading-relaxed text-foreground/80">{studioSummary(provider)}</p>

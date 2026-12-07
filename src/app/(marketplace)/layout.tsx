@@ -6,6 +6,7 @@ import { Toaster } from "sonner";
 import { AuthProvider } from "@/lib/auth/auth-provider";
 import { ReferralCapture } from "@/components/referral/referral-capture";
 import { LoginResultToast } from "@/components/auth/login-result-toast";
+import { RouteHistory } from "@/components/layout/route-history";
 
 const outfit = Outfit({
   variable: "--font-outfit",
@@ -72,6 +73,7 @@ export default function RootLayout({
         <AnalyticsConsent />
         <AuthProvider>
           <ReferralCapture />
+          <RouteHistory />
           {children}
         </AuthProvider>
         <LoginResultToast />

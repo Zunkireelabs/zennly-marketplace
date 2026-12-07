@@ -30,7 +30,7 @@ export function Footer() {
   return (
     // Scoped tint (not bg-muted directly) so lightening the footer doesn't also lighten
     // the toggle pill/chip borders/card backgrounds that share the --muted token elsewhere.
-    <footer className="border-t border-border bg-[#f5f1e9]">
+    <footer className="relative z-10 border-t border-border bg-[#f5f1e9]">
       <div className="mx-auto max-w-7xl px-6 py-14">
         <div className="grid grid-cols-2 gap-10 sm:grid-cols-4">
           <div className="col-span-2 sm:col-span-2">

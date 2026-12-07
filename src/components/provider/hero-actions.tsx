@@ -2,7 +2,6 @@
 
 import Image from "next/image";
 import { toast } from "sonner";
-import { pillClass } from "@/components/ui/pill";
 import { useSaved } from "@/lib/saved/use-saved";
 import { CubeIcon, HeartIcon, ImagesIcon, ShareIcon } from "./icons";
 import { useProviderUi } from "./provider-shell";
@@ -66,9 +65,15 @@ export function HeroPhotoButton() {
   );
 }
 
-/** Save and share, next to the page title. Signed in, saves sync to the account; signed out, they
- * stay on the device until the visitor logs in (saved-sync.tsx merges them in at that point). */
-export function SaveShare({ slug, name }: { slug: string; name: string }) {
+const ROUND_BTN =
+  "group flex size-11 items-center justify-center rounded-[var(--radius-full)] focus-visible:outline-none";
+const ROUND_FACE =
+  "flex size-10 items-center justify-center rounded-[var(--radius-full)] bg-foreground/55 text-white backdrop-blur-md transition-colors duration-150 group-hover:bg-foreground/75 group-focus-visible:ring-2 group-focus-visible:ring-white";
+
+/** Share and Save as round dark-glass buttons on the photo (top-right): 40px to the eye, 44px to the
+ * thumb. Signed in, saves sync to the account; signed out, they stay on the device until the
+ * visitor logs in (saved-sync.tsx merges them in at that point). */
+export function RoundShareSave({ slug, name }: { slug: string; name: string }) {
   const { saved, toggle } = useSaved(slug, name);
 
   const share = async () => {
@@ -82,23 +87,16 @@ export function SaveShare({ slug, name }: { slug: string; name: string }) {
   };
 
   return (
-    <div className="flex items-center gap-2">
-      <button
-        type="button"
-        aria-pressed={saved}
-        onClick={toggle}
-        className={pillClass()}
-      >
-        <HeartIcon width={18} height={18} className={saved ? "fill-error text-error" : ""} />
-        {saved ? "Saved" : "Save"}
+    <div className="flex items-center gap-1">
+      <button type="button" onClick={share} aria-label="Share" className={ROUND_BTN}>
+        <span className={ROUND_FACE}>
+          <ShareIcon width={18} height={18} />
+        </span>
       </button>
-      <button
-        type="button"
-        onClick={share}
-        className={pillClass()}
-      >
-        <ShareIcon width={18} height={18} />
-        Share
+      <button type="button" aria-pressed={saved} aria-label="Save" onClick={toggle} className={ROUND_BTN}>
+        <span className={ROUND_FACE}>
+          <HeartIcon width={18} height={18} className={saved ? "fill-error text-error" : ""} />
+        </span>
       </button>
     </div>
   );
