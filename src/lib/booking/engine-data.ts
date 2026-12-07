@@ -2,8 +2,18 @@
 
 import type { BranchHours, WeeklyHoursRow } from "./engine-availability";
 import { getEngineClient } from "./engine-client";
-import { readBookableService } from "./engine-price";
 import { narrowServicesToBranch, type ServiceLink } from "./engine-service-scope";
+import {
+  BRANCH_SELECT,
+  ORG_SELECT,
+  branchServices,
+  toEngineBranch,
+  toEngineOrg,
+  toEngineService,
+  type EngineBranch,
+  type EngineOrg,
+  type EngineService,
+} from "./engine-shapes";
 
 /**
  * Read-only fetchers against book-spa's project, mirroring its own src/services/api.js
@@ -14,43 +24,7 @@ import { narrowServicesToBranch, type ServiceLink } from "./engine-service-scope
  * already depends on — these aren't new grants, just the same reads from a second client.
  */
 
-export type EngineOrg = {
-  id: string;
-  name: string;
-  currency: string;
-  settings: Record<string, unknown> | null;
-  enableRooms: boolean;
-  enableStaffGender: boolean;
-  showStaffSelection: boolean;
-  /** Show a professional's rating only when the studio has turned this on (the RPC returns it either way). */
-  enableStaffRatings: boolean;
-  staffLabel: string;
-};
-
-export type EngineBranch = {
-  id: string;
-  name: string;
-  address: string | null;
-  phone: string | null;
-  /** The branch's photo in book-spa (branches.photo_url), or null. */
-  photoUrl: string | null;
-  isActive: boolean;
-  openTime: string | null;
-  closeTime: string | null;
-  onlineBookingCapacity: number | null;
-  advanceBookingDays: number | null;
-};
-
-export type EngineService = {
-  id: string;
-  name: string;
-  durationMinutes: number;
-  /** What book-spa charges with no staff chosen (effective_price_npr). See engine-price.ts. */
-  priceNpr: number;
-  description: string | null;
-  category: string;
-  isCombo: boolean;
-};
+export type { EngineOrg, EngineBranch, EngineService } from "./engine-shapes";
 
 export type EngineTherapist = {
   id: string;
@@ -88,68 +62,20 @@ export type ClosedRange = { startDate: string; endDate: string };
 export async function fetchEngineOrg(orgSlug: string): Promise<EngineOrg | null> {
   const client = getEngineClient();
   if (!client) return null;
-  const { data, error } = await client
-    .from("organizations")
-    .select(
-      "id, name, currency, settings, industries ( enable_rooms, enable_staff_gender, staff_label )"
-    )
-    .eq("slug", orgSlug)
-    .eq("is_active", true)
-    .single();
+  const { data, error } = await client.from("organizations").select(ORG_SELECT).eq("slug", orgSlug).eq("is_active", true).single();
   if (error || !data) return null;
-  const industry = Array.isArray(data.industries) ? data.industries[0] : data.industries;
-  const settings = (data.settings ?? null) as Record<string, unknown> | null;
-  return {
-    id: data.id,
-    name: data.name,
-    currency: data.currency,
-    settings,
-    enableRooms: industry?.enable_rooms !== false,
-    enableStaffGender: industry?.enable_staff_gender !== false,
-    showStaffSelection: settings?.show_staff_selection === true,
-    enableStaffRatings: settings?.enable_staff_ratings === true,
-    staffLabel: industry?.staff_label || "Therapist",
-  };
+  return toEngineOrg(data as Record<string, unknown>);
 }
 
 export async function fetchEngineBranches(orgId: string): Promise<EngineBranch[]> {
   const client = getEngineClient();
   if (!client) return [];
-  const { data, error } = await client
-    .from("branches")
-    .select(
-      "id, name, address, phone, photo_url, is_active, open_time, close_time, online_booking_capacity, advance_booking_days"
-    )
-    .eq("org_id", orgId)
-    .eq("is_active", true)
-    .order("name");
+  const { data, error } = await client.from("branches").select(BRANCH_SELECT).eq("org_id", orgId).eq("is_active", true).order("name");
   if (error || !data) return [];
-  return data.map((b) => ({
-    id: b.id,
-    name: b.name,
-    address: b.address,
-    phone: b.phone,
-    photoUrl: typeof b.photo_url === "string" && b.photo_url ? b.photo_url : null,
-    isActive: b.is_active,
-    openTime: b.open_time,
-    closeTime: b.close_time,
-    onlineBookingCapacity: b.online_booking_capacity,
-    advanceBookingDays: b.advance_booking_days,
-  }));
+  return (data as Record<string, unknown>[]).map(toEngineBranch);
 }
 
-export function toEngineService(row: Record<string, unknown>): EngineService {
-  const r = readBookableService(row);
-  return {
-    id: r.id,
-    name: String(row.name),
-    durationMinutes: r.durationMinutes,
-    priceNpr: r.price,
-    description: r.description,
-    category: r.category,
-    isCombo: r.isCombo,
-  };
-}
+export { toEngineService };
 
 export async function fetchEngineServices(orgSlug: string): Promise<EngineService[]> {
   const client = getEngineClient();
@@ -188,8 +114,8 @@ export async function fetchEngineBranchServices(orgSlug: string, branchId: strin
       "service_id",
       afterCategories.map((s) => s.id)
     );
-  if (error || !links || links.length === 0) return afterCategories;
-  return narrowServicesToBranch(afterCategories, [], links as ServiceLink[], branchId);
+  // Same narrowing as the server seed (engine-shapes.ts branchServices): categories are already applied.
+  return branchServices(afterCategories, [], error ? null : ((links ?? null) as ServiceLink[] | null), branchId);
 }
 
 export async function fetchEngineTherapists(
@@ -218,7 +144,8 @@ export async function fetchEngineTherapists(
   }));
 }
 
-export async function fetchEngineRooms(branchId: string): Promise<EngineRoom[]> {
+/** null = couldn't be read. */
+export async function fetchEngineRooms(branchId: string): Promise<EngineRoom[] | null> {
   const client = getEngineClient();
   if (!client) return [];
   const { data, error } = await client
@@ -226,7 +153,7 @@ export async function fetchEngineRooms(branchId: string): Promise<EngineRoom[]> 
     .select("id, capacity")
     .eq("branch_id", branchId)
     .eq("is_active", true);
-  if (error || !data) return [];
+  if (error || !data) return null;
   return data.map((r) => ({ id: r.id, capacity: r.capacity ?? 1 }));
 }
 
@@ -306,9 +233,9 @@ export async function fetchEngineAvailabilityWindow(
   branchId: string,
   startDate: string,
   endDate: string
-): Promise<{ rooms: EngineRoom[]; bookings: EngineBooking[] }> {
+): Promise<{ rooms: EngineRoom[]; bookings: EngineBooking[] } | null> {
   const client = getEngineClient();
-  if (!client) return { rooms: [], bookings: [] };
+  if (!client) return null;
   const [rooms, bookingsRes] = await Promise.all([
     fetchEngineRooms(branchId),
     client.rpc("public_check_branch_bookings_range", {
@@ -317,7 +244,10 @@ export async function fetchEngineAvailabilityWindow(
       p_end_date: endDate,
     }),
   ]);
-  return { rooms, bookings: (bookingsRes.data as EngineBooking[] | null) || [] };
+  // null = couldn't be read (ZMKT-55): a failed bookings read must never look like "no bookings",
+  // which would offer times that are already taken.
+  if (rooms === null || bookingsRes.error || !bookingsRes.data) return null;
+  return { rooms, bookings: bookingsRes.data as EngineBooking[] };
 }
 
 export async function fetchEngineTherapistWindow(

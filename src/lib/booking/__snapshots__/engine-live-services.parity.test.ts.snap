@@ -1088,3 +1088,847 @@ exports[`fetchLiveServices output is unchanged by ZMKT-41 > scope on: rooms read
   ],
 }
 `;
+
+exports[`the booking pages' seed, from the same reads (ZMKT-55) > rpc fails 1`] = `null`;
+
+exports[`the booking pages' seed, from the same reads (ZMKT-55) > rpc returns garbage 1`] = `null`;
+
+exports[`the booking pages' seed, from the same reads (ZMKT-55) > rpc returns no services 1`] = `null`;
+
+exports[`the booking pages' seed, from the same reads (ZMKT-55) > scope off: org-wide list only 1`] = `null`;
+
+exports[`the booking pages' seed, from the same reads (ZMKT-55) > scope on: full studio 1`] = `
+{
+  "branches": [
+    {
+      "address": null,
+      "advanceBookingDays": null,
+      "closeTime": "18:00",
+      "id": "b0000000-0000-4000-8000-00000000000b",
+      "isActive": undefined,
+      "name": "Annex",
+      "onlineBookingCapacity": null,
+      "openTime": "10:00",
+      "phone": null,
+      "photoUrl": null,
+    },
+    {
+      "address": null,
+      "advanceBookingDays": null,
+      "closeTime": "20:00",
+      "id": "b0000000-0000-4000-8000-00000000000a",
+      "isActive": undefined,
+      "name": "Main",
+      "onlineBookingCapacity": null,
+      "openTime": "09:00",
+      "phone": null,
+      "photoUrl": null,
+    },
+  ],
+  "excludedByBranch": {
+    "b0000000-0000-4000-8000-00000000000a": [
+      "Hair",
+    ],
+    "b0000000-0000-4000-8000-00000000000b": [],
+  },
+  "links": [
+    {
+      "branch_id": "b0000000-0000-4000-8000-00000000000a",
+      "service_id": "5e000000-0000-4000-8000-000000000001",
+    },
+    {
+      "branch_id": "b0000000-0000-4000-8000-00000000000b",
+      "service_id": "5e000000-0000-4000-8000-000000000001",
+    },
+    {
+      "branch_id": "b0000000-0000-4000-8000-00000000000b",
+      "service_id": "5e000000-0000-4000-8000-000000000004",
+    },
+    {
+      "branch_id": "b0000000-0000-4000-8000-0000000000c0",
+      "service_id": "5e000000-0000-4000-8000-000000000005",
+    },
+  ],
+  "org": {
+    "currency": undefined,
+    "enableRooms": true,
+    "enableStaffGender": true,
+    "enableStaffRatings": false,
+    "id": "0rg00000-0000-4000-8000-000000000001",
+    "name": undefined,
+    "settings": null,
+    "showStaffSelection": false,
+    "staffLabel": "Therapist",
+  },
+  "services": [
+    {
+      "category": "Massage",
+      "description": "Classic",
+      "durationMinutes": 60,
+      "id": "5e000000-0000-4000-8000-000000000001",
+      "isCombo": false,
+      "name": "Thai Massage - 60min",
+      "priceNpr": 2500,
+    },
+    {
+      "category": "Massage",
+      "description": null,
+      "durationMinutes": 90,
+      "id": "5e000000-0000-4000-8000-000000000002",
+      "isCombo": false,
+      "name": "Deep Tissue - 90min",
+      "priceNpr": 3600,
+    },
+    {
+      "category": "Hair",
+      "description": null,
+      "durationMinutes": 45,
+      "id": "5e000000-0000-4000-8000-000000000003",
+      "isCombo": false,
+      "name": "Hair Spa",
+      "priceNpr": 1800,
+    },
+    {
+      "category": "Facial",
+      "description": null,
+      "durationMinutes": 60,
+      "id": "5e000000-0000-4000-8000-000000000004",
+      "isCombo": false,
+      "name": "Annex-only Facial",
+      "priceNpr": 2200,
+    },
+    {
+      "category": "Body",
+      "description": null,
+      "durationMinutes": 60,
+      "id": "5e000000-0000-4000-8000-000000000005",
+      "isCombo": false,
+      "name": "Old Branch Wrap",
+      "priceNpr": 4000,
+    },
+    {
+      "category": "Other",
+      "description": null,
+      "durationMinutes": 15,
+      "id": "5e000000-0000-4000-8000-000000000006",
+      "isCombo": false,
+      "name": "Consult",
+      "priceNpr": 0,
+    },
+  ],
+}
+`;
+
+exports[`the booking pages' seed, from the same reads (ZMKT-55) > scope on: hours read fails 1`] = `
+{
+  "branches": [
+    {
+      "address": null,
+      "advanceBookingDays": null,
+      "closeTime": "18:00",
+      "id": "b0000000-0000-4000-8000-00000000000b",
+      "isActive": undefined,
+      "name": "Annex",
+      "onlineBookingCapacity": null,
+      "openTime": "10:00",
+      "phone": null,
+      "photoUrl": null,
+    },
+    {
+      "address": null,
+      "advanceBookingDays": null,
+      "closeTime": "20:00",
+      "id": "b0000000-0000-4000-8000-00000000000a",
+      "isActive": undefined,
+      "name": "Main",
+      "onlineBookingCapacity": null,
+      "openTime": "09:00",
+      "phone": null,
+      "photoUrl": null,
+    },
+  ],
+  "excludedByBranch": {
+    "b0000000-0000-4000-8000-00000000000a": [
+      "Hair",
+    ],
+    "b0000000-0000-4000-8000-00000000000b": [],
+  },
+  "links": [
+    {
+      "branch_id": "b0000000-0000-4000-8000-00000000000a",
+      "service_id": "5e000000-0000-4000-8000-000000000001",
+    },
+    {
+      "branch_id": "b0000000-0000-4000-8000-00000000000b",
+      "service_id": "5e000000-0000-4000-8000-000000000001",
+    },
+    {
+      "branch_id": "b0000000-0000-4000-8000-00000000000b",
+      "service_id": "5e000000-0000-4000-8000-000000000004",
+    },
+    {
+      "branch_id": "b0000000-0000-4000-8000-0000000000c0",
+      "service_id": "5e000000-0000-4000-8000-000000000005",
+    },
+  ],
+  "org": {
+    "currency": undefined,
+    "enableRooms": true,
+    "enableStaffGender": true,
+    "enableStaffRatings": false,
+    "id": "0rg00000-0000-4000-8000-000000000001",
+    "name": undefined,
+    "settings": null,
+    "showStaffSelection": false,
+    "staffLabel": "Therapist",
+  },
+  "services": [
+    {
+      "category": "Massage",
+      "description": "Classic",
+      "durationMinutes": 60,
+      "id": "5e000000-0000-4000-8000-000000000001",
+      "isCombo": false,
+      "name": "Thai Massage - 60min",
+      "priceNpr": 2500,
+    },
+    {
+      "category": "Massage",
+      "description": null,
+      "durationMinutes": 90,
+      "id": "5e000000-0000-4000-8000-000000000002",
+      "isCombo": false,
+      "name": "Deep Tissue - 90min",
+      "priceNpr": 3600,
+    },
+    {
+      "category": "Hair",
+      "description": null,
+      "durationMinutes": 45,
+      "id": "5e000000-0000-4000-8000-000000000003",
+      "isCombo": false,
+      "name": "Hair Spa",
+      "priceNpr": 1800,
+    },
+    {
+      "category": "Facial",
+      "description": null,
+      "durationMinutes": 60,
+      "id": "5e000000-0000-4000-8000-000000000004",
+      "isCombo": false,
+      "name": "Annex-only Facial",
+      "priceNpr": 2200,
+    },
+    {
+      "category": "Body",
+      "description": null,
+      "durationMinutes": 60,
+      "id": "5e000000-0000-4000-8000-000000000005",
+      "isCombo": false,
+      "name": "Old Branch Wrap",
+      "priceNpr": 4000,
+    },
+    {
+      "category": "Other",
+      "description": null,
+      "durationMinutes": 15,
+      "id": "5e000000-0000-4000-8000-000000000006",
+      "isCombo": false,
+      "name": "Consult",
+      "priceNpr": 0,
+    },
+  ],
+}
+`;
+
+exports[`the booking pages' seed, from the same reads (ZMKT-55) > scope on: links read fails 1`] = `null`;
+
+exports[`the booking pages' seed, from the same reads (ZMKT-55) > scope on: narrowing empties the list (kept org-wide) 1`] = `
+{
+  "branches": [
+    {
+      "address": null,
+      "advanceBookingDays": null,
+      "closeTime": "20:00",
+      "id": "b0000000-0000-4000-8000-00000000000a",
+      "isActive": undefined,
+      "name": "Main",
+      "onlineBookingCapacity": null,
+      "openTime": "09:00",
+      "phone": null,
+      "photoUrl": null,
+    },
+  ],
+  "excludedByBranch": {
+    "b0000000-0000-4000-8000-00000000000a": [
+      "Massage",
+      "Hair",
+      "Facial",
+      "Body",
+      "Other",
+    ],
+  },
+  "links": [
+    {
+      "branch_id": "b0000000-0000-4000-8000-00000000000a",
+      "service_id": "5e000000-0000-4000-8000-000000000001",
+    },
+    {
+      "branch_id": "b0000000-0000-4000-8000-00000000000b",
+      "service_id": "5e000000-0000-4000-8000-000000000001",
+    },
+    {
+      "branch_id": "b0000000-0000-4000-8000-00000000000b",
+      "service_id": "5e000000-0000-4000-8000-000000000004",
+    },
+    {
+      "branch_id": "b0000000-0000-4000-8000-0000000000c0",
+      "service_id": "5e000000-0000-4000-8000-000000000005",
+    },
+  ],
+  "org": {
+    "currency": undefined,
+    "enableRooms": true,
+    "enableStaffGender": true,
+    "enableStaffRatings": false,
+    "id": "0rg00000-0000-4000-8000-000000000001",
+    "name": undefined,
+    "settings": null,
+    "showStaffSelection": false,
+    "staffLabel": "Therapist",
+  },
+  "services": [
+    {
+      "category": "Massage",
+      "description": "Classic",
+      "durationMinutes": 60,
+      "id": "5e000000-0000-4000-8000-000000000001",
+      "isCombo": false,
+      "name": "Thai Massage - 60min",
+      "priceNpr": 2500,
+    },
+    {
+      "category": "Massage",
+      "description": null,
+      "durationMinutes": 90,
+      "id": "5e000000-0000-4000-8000-000000000002",
+      "isCombo": false,
+      "name": "Deep Tissue - 90min",
+      "priceNpr": 3600,
+    },
+    {
+      "category": "Hair",
+      "description": null,
+      "durationMinutes": 45,
+      "id": "5e000000-0000-4000-8000-000000000003",
+      "isCombo": false,
+      "name": "Hair Spa",
+      "priceNpr": 1800,
+    },
+    {
+      "category": "Facial",
+      "description": null,
+      "durationMinutes": 60,
+      "id": "5e000000-0000-4000-8000-000000000004",
+      "isCombo": false,
+      "name": "Annex-only Facial",
+      "priceNpr": 2200,
+    },
+    {
+      "category": "Body",
+      "description": null,
+      "durationMinutes": 60,
+      "id": "5e000000-0000-4000-8000-000000000005",
+      "isCombo": false,
+      "name": "Old Branch Wrap",
+      "priceNpr": 4000,
+    },
+    {
+      "category": "Other",
+      "description": null,
+      "durationMinutes": 15,
+      "id": "5e000000-0000-4000-8000-000000000006",
+      "isCombo": false,
+      "name": "Consult",
+      "priceNpr": 0,
+    },
+  ],
+}
+`;
+
+exports[`the booking pages' seed, from the same reads (ZMKT-55) > scope on: no active branches 1`] = `null`;
+
+exports[`the booking pages' seed, from the same reads (ZMKT-55) > scope on: no branch bookable (pool falls back to all) 1`] = `
+{
+  "branches": [
+    {
+      "address": null,
+      "advanceBookingDays": null,
+      "closeTime": "18:00",
+      "id": "b0000000-0000-4000-8000-00000000000b",
+      "isActive": undefined,
+      "name": "Annex",
+      "onlineBookingCapacity": null,
+      "openTime": "10:00",
+      "phone": null,
+      "photoUrl": null,
+    },
+    {
+      "address": null,
+      "advanceBookingDays": null,
+      "closeTime": "20:00",
+      "id": "b0000000-0000-4000-8000-00000000000a",
+      "isActive": undefined,
+      "name": "Main",
+      "onlineBookingCapacity": null,
+      "openTime": "09:00",
+      "phone": null,
+      "photoUrl": null,
+    },
+  ],
+  "excludedByBranch": {
+    "b0000000-0000-4000-8000-00000000000a": [
+      "Hair",
+    ],
+    "b0000000-0000-4000-8000-00000000000b": [],
+  },
+  "links": [
+    {
+      "branch_id": "b0000000-0000-4000-8000-00000000000a",
+      "service_id": "5e000000-0000-4000-8000-000000000001",
+    },
+    {
+      "branch_id": "b0000000-0000-4000-8000-00000000000b",
+      "service_id": "5e000000-0000-4000-8000-000000000001",
+    },
+    {
+      "branch_id": "b0000000-0000-4000-8000-00000000000b",
+      "service_id": "5e000000-0000-4000-8000-000000000004",
+    },
+    {
+      "branch_id": "b0000000-0000-4000-8000-0000000000c0",
+      "service_id": "5e000000-0000-4000-8000-000000000005",
+    },
+  ],
+  "org": {
+    "currency": undefined,
+    "enableRooms": true,
+    "enableStaffGender": true,
+    "enableStaffRatings": false,
+    "id": "0rg00000-0000-4000-8000-000000000001",
+    "name": undefined,
+    "settings": null,
+    "showStaffSelection": false,
+    "staffLabel": "Therapist",
+  },
+  "services": [
+    {
+      "category": "Massage",
+      "description": "Classic",
+      "durationMinutes": 60,
+      "id": "5e000000-0000-4000-8000-000000000001",
+      "isCombo": false,
+      "name": "Thai Massage - 60min",
+      "priceNpr": 2500,
+    },
+    {
+      "category": "Massage",
+      "description": null,
+      "durationMinutes": 90,
+      "id": "5e000000-0000-4000-8000-000000000002",
+      "isCombo": false,
+      "name": "Deep Tissue - 90min",
+      "priceNpr": 3600,
+    },
+    {
+      "category": "Hair",
+      "description": null,
+      "durationMinutes": 45,
+      "id": "5e000000-0000-4000-8000-000000000003",
+      "isCombo": false,
+      "name": "Hair Spa",
+      "priceNpr": 1800,
+    },
+    {
+      "category": "Facial",
+      "description": null,
+      "durationMinutes": 60,
+      "id": "5e000000-0000-4000-8000-000000000004",
+      "isCombo": false,
+      "name": "Annex-only Facial",
+      "priceNpr": 2200,
+    },
+    {
+      "category": "Body",
+      "description": null,
+      "durationMinutes": 60,
+      "id": "5e000000-0000-4000-8000-000000000005",
+      "isCombo": false,
+      "name": "Old Branch Wrap",
+      "priceNpr": 4000,
+    },
+    {
+      "category": "Other",
+      "description": null,
+      "durationMinutes": 15,
+      "id": "5e000000-0000-4000-8000-000000000006",
+      "isCombo": false,
+      "name": "Consult",
+      "priceNpr": 0,
+    },
+  ],
+}
+`;
+
+exports[`the booking pages' seed, from the same reads (ZMKT-55) > scope on: no links at all 1`] = `
+{
+  "branches": [
+    {
+      "address": null,
+      "advanceBookingDays": null,
+      "closeTime": "18:00",
+      "id": "b0000000-0000-4000-8000-00000000000b",
+      "isActive": undefined,
+      "name": "Annex",
+      "onlineBookingCapacity": null,
+      "openTime": "10:00",
+      "phone": null,
+      "photoUrl": null,
+    },
+    {
+      "address": null,
+      "advanceBookingDays": null,
+      "closeTime": "20:00",
+      "id": "b0000000-0000-4000-8000-00000000000a",
+      "isActive": undefined,
+      "name": "Main",
+      "onlineBookingCapacity": null,
+      "openTime": "09:00",
+      "phone": null,
+      "photoUrl": null,
+    },
+  ],
+  "excludedByBranch": {
+    "b0000000-0000-4000-8000-00000000000a": [
+      "Hair",
+    ],
+    "b0000000-0000-4000-8000-00000000000b": [],
+  },
+  "links": [],
+  "org": {
+    "currency": undefined,
+    "enableRooms": true,
+    "enableStaffGender": true,
+    "enableStaffRatings": false,
+    "id": "0rg00000-0000-4000-8000-000000000001",
+    "name": undefined,
+    "settings": null,
+    "showStaffSelection": false,
+    "staffLabel": "Therapist",
+  },
+  "services": [
+    {
+      "category": "Massage",
+      "description": "Classic",
+      "durationMinutes": 60,
+      "id": "5e000000-0000-4000-8000-000000000001",
+      "isCombo": false,
+      "name": "Thai Massage - 60min",
+      "priceNpr": 2500,
+    },
+    {
+      "category": "Massage",
+      "description": null,
+      "durationMinutes": 90,
+      "id": "5e000000-0000-4000-8000-000000000002",
+      "isCombo": false,
+      "name": "Deep Tissue - 90min",
+      "priceNpr": 3600,
+    },
+    {
+      "category": "Hair",
+      "description": null,
+      "durationMinutes": 45,
+      "id": "5e000000-0000-4000-8000-000000000003",
+      "isCombo": false,
+      "name": "Hair Spa",
+      "priceNpr": 1800,
+    },
+    {
+      "category": "Facial",
+      "description": null,
+      "durationMinutes": 60,
+      "id": "5e000000-0000-4000-8000-000000000004",
+      "isCombo": false,
+      "name": "Annex-only Facial",
+      "priceNpr": 2200,
+    },
+    {
+      "category": "Body",
+      "description": null,
+      "durationMinutes": 60,
+      "id": "5e000000-0000-4000-8000-000000000005",
+      "isCombo": false,
+      "name": "Old Branch Wrap",
+      "priceNpr": 4000,
+    },
+    {
+      "category": "Other",
+      "description": null,
+      "durationMinutes": 15,
+      "id": "5e000000-0000-4000-8000-000000000006",
+      "isCombo": false,
+      "name": "Consult",
+      "priceNpr": 0,
+    },
+  ],
+}
+`;
+
+exports[`the booking pages' seed, from the same reads (ZMKT-55) > scope on: org not found 1`] = `null`;
+
+exports[`the booking pages' seed, from the same reads (ZMKT-55) > scope on: org read fails 1`] = `null`;
+
+exports[`the booking pages' seed, from the same reads (ZMKT-55) > scope on: rooms off for the industry 1`] = `
+{
+  "branches": [
+    {
+      "address": null,
+      "advanceBookingDays": null,
+      "closeTime": "18:00",
+      "id": "b0000000-0000-4000-8000-00000000000b",
+      "isActive": undefined,
+      "name": "Annex",
+      "onlineBookingCapacity": null,
+      "openTime": "10:00",
+      "phone": null,
+      "photoUrl": null,
+    },
+    {
+      "address": null,
+      "advanceBookingDays": null,
+      "closeTime": "20:00",
+      "id": "b0000000-0000-4000-8000-00000000000a",
+      "isActive": undefined,
+      "name": "Main",
+      "onlineBookingCapacity": null,
+      "openTime": "09:00",
+      "phone": null,
+      "photoUrl": null,
+    },
+  ],
+  "excludedByBranch": {
+    "b0000000-0000-4000-8000-00000000000a": [
+      "Hair",
+    ],
+    "b0000000-0000-4000-8000-00000000000b": [],
+  },
+  "links": [
+    {
+      "branch_id": "b0000000-0000-4000-8000-00000000000a",
+      "service_id": "5e000000-0000-4000-8000-000000000001",
+    },
+    {
+      "branch_id": "b0000000-0000-4000-8000-00000000000b",
+      "service_id": "5e000000-0000-4000-8000-000000000001",
+    },
+    {
+      "branch_id": "b0000000-0000-4000-8000-00000000000b",
+      "service_id": "5e000000-0000-4000-8000-000000000004",
+    },
+    {
+      "branch_id": "b0000000-0000-4000-8000-0000000000c0",
+      "service_id": "5e000000-0000-4000-8000-000000000005",
+    },
+  ],
+  "org": {
+    "currency": undefined,
+    "enableRooms": false,
+    "enableStaffGender": true,
+    "enableStaffRatings": false,
+    "id": "0rg00000-0000-4000-8000-000000000001",
+    "name": undefined,
+    "settings": null,
+    "showStaffSelection": false,
+    "staffLabel": "Therapist",
+  },
+  "services": [
+    {
+      "category": "Massage",
+      "description": "Classic",
+      "durationMinutes": 60,
+      "id": "5e000000-0000-4000-8000-000000000001",
+      "isCombo": false,
+      "name": "Thai Massage - 60min",
+      "priceNpr": 2500,
+    },
+    {
+      "category": "Massage",
+      "description": null,
+      "durationMinutes": 90,
+      "id": "5e000000-0000-4000-8000-000000000002",
+      "isCombo": false,
+      "name": "Deep Tissue - 90min",
+      "priceNpr": 3600,
+    },
+    {
+      "category": "Hair",
+      "description": null,
+      "durationMinutes": 45,
+      "id": "5e000000-0000-4000-8000-000000000003",
+      "isCombo": false,
+      "name": "Hair Spa",
+      "priceNpr": 1800,
+    },
+    {
+      "category": "Facial",
+      "description": null,
+      "durationMinutes": 60,
+      "id": "5e000000-0000-4000-8000-000000000004",
+      "isCombo": false,
+      "name": "Annex-only Facial",
+      "priceNpr": 2200,
+    },
+    {
+      "category": "Body",
+      "description": null,
+      "durationMinutes": 60,
+      "id": "5e000000-0000-4000-8000-000000000005",
+      "isCombo": false,
+      "name": "Old Branch Wrap",
+      "priceNpr": 4000,
+    },
+    {
+      "category": "Other",
+      "description": null,
+      "durationMinutes": 15,
+      "id": "5e000000-0000-4000-8000-000000000006",
+      "isCombo": false,
+      "name": "Consult",
+      "priceNpr": 0,
+    },
+  ],
+}
+`;
+
+exports[`the booking pages' seed, from the same reads (ZMKT-55) > scope on: rooms read fails 1`] = `
+{
+  "branches": [
+    {
+      "address": null,
+      "advanceBookingDays": null,
+      "closeTime": "18:00",
+      "id": "b0000000-0000-4000-8000-00000000000b",
+      "isActive": undefined,
+      "name": "Annex",
+      "onlineBookingCapacity": null,
+      "openTime": "10:00",
+      "phone": null,
+      "photoUrl": null,
+    },
+    {
+      "address": null,
+      "advanceBookingDays": null,
+      "closeTime": "20:00",
+      "id": "b0000000-0000-4000-8000-00000000000a",
+      "isActive": undefined,
+      "name": "Main",
+      "onlineBookingCapacity": null,
+      "openTime": "09:00",
+      "phone": null,
+      "photoUrl": null,
+    },
+  ],
+  "excludedByBranch": {
+    "b0000000-0000-4000-8000-00000000000a": [
+      "Hair",
+    ],
+    "b0000000-0000-4000-8000-00000000000b": [],
+  },
+  "links": [
+    {
+      "branch_id": "b0000000-0000-4000-8000-00000000000a",
+      "service_id": "5e000000-0000-4000-8000-000000000001",
+    },
+    {
+      "branch_id": "b0000000-0000-4000-8000-00000000000b",
+      "service_id": "5e000000-0000-4000-8000-000000000001",
+    },
+    {
+      "branch_id": "b0000000-0000-4000-8000-00000000000b",
+      "service_id": "5e000000-0000-4000-8000-000000000004",
+    },
+    {
+      "branch_id": "b0000000-0000-4000-8000-0000000000c0",
+      "service_id": "5e000000-0000-4000-8000-000000000005",
+    },
+  ],
+  "org": {
+    "currency": undefined,
+    "enableRooms": true,
+    "enableStaffGender": true,
+    "enableStaffRatings": false,
+    "id": "0rg00000-0000-4000-8000-000000000001",
+    "name": undefined,
+    "settings": null,
+    "showStaffSelection": false,
+    "staffLabel": "Therapist",
+  },
+  "services": [
+    {
+      "category": "Massage",
+      "description": "Classic",
+      "durationMinutes": 60,
+      "id": "5e000000-0000-4000-8000-000000000001",
+      "isCombo": false,
+      "name": "Thai Massage - 60min",
+      "priceNpr": 2500,
+    },
+    {
+      "category": "Massage",
+      "description": null,
+      "durationMinutes": 90,
+      "id": "5e000000-0000-4000-8000-000000000002",
+      "isCombo": false,
+      "name": "Deep Tissue - 90min",
+      "priceNpr": 3600,
+    },
+    {
+      "category": "Hair",
+      "description": null,
+      "durationMinutes": 45,
+      "id": "5e000000-0000-4000-8000-000000000003",
+      "isCombo": false,
+      "name": "Hair Spa",
+      "priceNpr": 1800,
+    },
+    {
+      "category": "Facial",
+      "description": null,
+      "durationMinutes": 60,
+      "id": "5e000000-0000-4000-8000-000000000004",
+      "isCombo": false,
+      "name": "Annex-only Facial",
+      "priceNpr": 2200,
+    },
+    {
+      "category": "Body",
+      "description": null,
+      "durationMinutes": 60,
+      "id": "5e000000-0000-4000-8000-000000000005",
+      "isCombo": false,
+      "name": "Old Branch Wrap",
+      "priceNpr": 4000,
+    },
+    {
+      "category": "Other",
+      "description": null,
+      "durationMinutes": 15,
+      "id": "5e000000-0000-4000-8000-000000000006",
+      "isCombo": false,
+      "name": "Consult",
+      "priceNpr": 0,
+    },
+  ],
+}
+`;

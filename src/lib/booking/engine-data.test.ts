@@ -7,7 +7,7 @@ const from = vi.fn();
 let client: { rpc: typeof rpc; from: typeof from } | null = null;
 vi.mock("./engine-client", () => ({ getEngineClient: () => client }));
 
-import { closedDatesToRanges, fetchEngineBranchHours, fetchEngineClosedRanges } from "./engine-data";
+import { closedDatesToRanges, fetchEngineAvailabilityWindow, fetchEngineBranchHours, fetchEngineClosedRanges } from "./engine-data";
 
 beforeEach(() => {
   rpc.mockReset();
@@ -118,5 +118,42 @@ describe("fetchEngineBranchHours", () => {
     expect(await fetchEngineBranchHours("b")).toBeNull();
     tables({ data: [], error: null }, { data: null, error: { message: "denied" } });
     expect(await fetchEngineBranchHours("b")).toBeNull();
+  });
+});
+
+describe("a failed availability read is never 'no bookings' (ZMKT-55)", () => {
+  /** from("rooms").select().eq().eq() resolving to `result`. */
+  const roomsAnswer = (result: { data: unknown; error: unknown }) => {
+    const q = { select: () => q, eq: () => q, then: (ok: (v: unknown) => unknown, bad?: (e: unknown) => unknown) => Promise.resolve(result).then(ok, bad) };
+    from.mockReturnValue(q);
+  };
+  const ROOMS = { data: [{ id: "r1", capacity: 2 }], error: null };
+  const window = () => fetchEngineAvailabilityWindow("b", "2026-12-07", "2027-01-06");
+
+  it("both reads ok: rooms and bookings", async () => {
+    roomsAnswer(ROOMS);
+    rpc.mockResolvedValue({ data: [{ id: "bk1" }], error: null });
+    expect(await window()).toEqual({ rooms: [{ id: "r1", capacity: 2 }], bookings: [{ id: "bk1" }] });
+  });
+
+  it("a successful empty bookings answer is a real 'no bookings'", async () => {
+    roomsAnswer(ROOMS);
+    rpc.mockResolvedValue({ data: [], error: null });
+    expect(await window()).toEqual({ rooms: [{ id: "r1", capacity: 2 }], bookings: [] });
+  });
+
+  it.each([
+    ["the bookings read errors (e.g. timed out)", () => rpc.mockResolvedValue({ data: null, error: { message: "fetch failed" } })],
+    ["the bookings read has no data", () => rpc.mockResolvedValue({ data: null, error: null })],
+  ])("%s → null", async (_n, arrange) => {
+    roomsAnswer(ROOMS);
+    arrange();
+    expect(await window()).toBeNull();
+  });
+
+  it("the rooms read errors → null", async () => {
+    roomsAnswer({ data: null, error: { message: "x" } });
+    rpc.mockResolvedValue({ data: [], error: null });
+    expect(await window()).toBeNull();
   });
 });

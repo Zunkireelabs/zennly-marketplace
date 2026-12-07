@@ -3,6 +3,7 @@ import type { Provider, Service } from "@/lib/providers";
 import { branchBookability, weeklyHoursRows, type BranchHours, type WeeklyHoursRow } from "./engine-availability";
 import { cheapestPrice, readBookableService } from "./engine-price";
 import { servicesOfferedAtAnyBranch, type ServiceLink } from "./engine-service-scope";
+import { BRANCH_SELECT, ORG_SELECT, toEngineBranch, toEngineOrg, toEngineService, type EngineSeed } from "./engine-shapes";
 import { fetchJsonWithin } from "./fetch-json";
 import { cacheNoteForAge, keepAlive, type CacheNote } from "./swr";
 
@@ -22,6 +23,7 @@ type BranchRow = {
   open_time: string | null;
   close_time: string | null;
   excluded_service_categories: string[] | null;
+  [column: string]: unknown;
 };
 
 /** One anon GET against PostgREST, failing soft to null. Same reads the drawer itself makes. */
@@ -44,10 +46,11 @@ async function restGet<T>(base: string, key: string, path: string): Promise<T | 
  * null for that part, and the caller then hides it rather than guess.
  */
 async function fetchBranchScope(base: string, key: string, orgSlug: string) {
-  const orgs = await restGet<{ id: string; industries: { enable_rooms: boolean | null } | { enable_rooms: boolean | null }[] | null }[]>(
+  // ZMKT-55: the same columns the browser reads (engine-shapes.ts), so the booking pages can start from them.
+  const orgs = await restGet<{ id: string; industries: { enable_rooms: boolean | null } | { enable_rooms: boolean | null }[] | null; [column: string]: unknown }[]>(
     base,
     key,
-    `organizations?slug=eq.${encodeURIComponent(orgSlug)}&is_active=eq.true&select=id,industries(enable_rooms)&limit=1`
+    `organizations?slug=eq.${encodeURIComponent(orgSlug)}&is_active=eq.true&select=${ORG_SELECT}&limit=1`
   );
   const org = orgs?.[0];
   if (!org) return null;
@@ -57,7 +60,7 @@ async function fetchBranchScope(base: string, key: string, orgSlug: string) {
   const branches = await restGet<BranchRow[]>(
     base,
     key,
-    `branches?org_id=eq.${org.id}&is_active=eq.true&select=id,name,open_time,close_time,excluded_service_categories&order=name`
+    `branches?org_id=eq.${org.id}&is_active=eq.true&select=${BRANCH_SELECT},excluded_service_categories&order=name`
   );
   if (!branches || branches.length === 0) return null;
 
@@ -82,7 +85,7 @@ async function fetchBranchScope(base: string, key: string, orgSlug: string) {
     const roomCount = roomRows ? roomRows.filter((r) => r.branch_id === b.id).length : null;
     return { branch: b, hours, bookable: branchBookability({ hours, roomCount, enableRooms }).bookable };
   });
-  return perBranch;
+  return { org: org as Record<string, unknown>, perBranch };
 }
 
 export type LiveServices = {
@@ -90,12 +93,18 @@ export type LiveServices = {
   serviceCategories: string[];
   fromPrice: number;
   branchHours: NonNullable<Provider["branchHours"]> | null;
+  /** ZMKT-55: org, branches, services and links for the booking pages to start from; null if any part couldn't be read. */
+  seed: EngineSeed | null;
 };
 
 type BranchScope = NonNullable<Awaited<ReturnType<typeof fetchBranchScope>>>;
 
 /** The org-wide bookable list (rpc public_get_bookable_services), or null on any failure. */
-async function fetchBookableServices(base: string, key: string, orgSlug: string): Promise<Service[] | null> {
+async function fetchBookableServices(
+  base: string,
+  key: string,
+  orgSlug: string
+): Promise<{ services: Service[]; rows: Record<string, unknown>[] } | null> {
   try {
     const data = await fetchJsonWithin(
       `${base}/rest/v1/rpc/public_get_bookable_services`,
@@ -109,8 +118,9 @@ async function fetchBookableServices(base: string, key: string, orgSlug: string)
     );
     if (!Array.isArray(data) || data.length === 0) return null;
 
-    return data.map((row) => {
-      const r = readBookableService(row as Record<string, unknown>);
+    const rows = data as Record<string, unknown>[];
+    const services = rows.map((row) => {
+      const r = readBookableService(row);
       return {
         id: r.id,
         name: r.name,
@@ -120,6 +130,7 @@ async function fetchBookableServices(base: string, key: string, orgSlug: string)
         description: r.description ?? "",
       };
     });
+    return { services, rows };
   } catch {
     return null;
   }
@@ -150,20 +161,26 @@ async function readLiveServicesInputs(base: string, key: string, orgSlug: string
           ? restGet<ServiceLink[]>(
               base,
               key,
-              `branch_service_links?service_id=in.(${all.map((s) => s.id).join(",")})&select=service_id,branch_id`
+              `branch_service_links?service_id=in.(${all.services.map((s) => s.id).join(",")})&select=service_id,branch_id`
             )
           : null
       )
     : Promise.resolve(null);
 
-  const allServices = await servicesP;
-  if (!allServices) return null;
+  const read = await servicesP;
+  if (!read) return null;
   const [scope, links] = await Promise.all([scopeP, linksP]);
-  return { allServices, scope, links };
+  return { allServices: read.services, rows: read.rows, scope, links };
 }
 
 /** Pure: what the page shows, from the raw reads. */
-function buildLiveServices(allServices: Service[], scope: BranchScope | null, links: ServiceLink[] | null): LiveServices {
+function buildLiveServices(
+  allServices: Service[],
+  rows: Record<string, unknown>[],
+  branchScope: BranchScope | null,
+  links: ServiceLink[] | null
+): LiveServices {
+  const scope = branchScope?.perBranch ?? null;
   // Narrow to what the drawer would actually offer: services bookable at AT LEAST ONE branch
   // that can take online bookings (same narrowing rule as the drawer, shared module). The page
   // has no chosen branch, so it shows the union; the drawer narrows further once one is picked.
@@ -189,7 +206,23 @@ function buildLiveServices(allServices: Service[], scope: BranchScope | null, li
   // The same single charged price the drawer shows (engine-price.ts), never a tier range.
   const fromPrice = cheapestPrice(services.map((s) => s.price));
 
-  return { services, serviceCategories, fromPrice, branchHours };
+  return { services, serviceCategories, fromPrice, branchHours, seed: buildSeed(rows, branchScope, links) };
+}
+
+/**
+ * ZMKT-55: the booking pages' starting data, from the same reads (no extra bookX call). Only when
+ * the branches AND the links were read: without the links a branch could be shown another branch's
+ * services, so the pages read from the browser instead. No links at all ([]) is a real answer.
+ */
+function buildSeed(rows: Record<string, unknown>[], scope: BranchScope | null, links: ServiceLink[] | null): EngineSeed | null {
+  if (!scope || links === null) return null;
+  return {
+    org: toEngineOrg(scope.org),
+    branches: scope.perBranch.map((b) => toEngineBranch(b.branch)),
+    excludedByBranch: Object.fromEntries(scope.perBranch.map((b) => [b.branch.id, b.branch.excluded_service_categories ?? []])),
+    services: rows.map(toEngineService),
+    links,
+  };
 }
 
 async function readLiveServices(orgSlug: string, scopeToBranches: boolean): Promise<LiveServices | null> {
@@ -199,7 +232,7 @@ async function readLiveServices(orgSlug: string, scopeToBranches: boolean): Prom
   try {
     const inputs = await readLiveServicesInputs(base, key, orgSlug, scopeToBranches);
     if (!inputs) return null;
-    return buildLiveServices(inputs.allServices, inputs.scope, inputs.links);
+    return buildLiveServices(inputs.allServices, inputs.rows, inputs.scope, inputs.links);
   } catch {
     return null;
   }

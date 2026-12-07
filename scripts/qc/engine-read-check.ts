@@ -100,6 +100,10 @@ async function checkStudio(slug: string, minutes: number, now: Date) {
     }
 
     const window = await fetchEngineAvailabilityWindow(branch.id, today, addDays(today, (branch.advanceBookingDays ?? 30)));
+    if (!window) {
+      console.log("    ! rooms or bookings could not be read: the drawer would offer NO times");
+      continue;
+    }
     const counts = service ? await fetchEngineGenderHeadcount(slug, branch.id, service.id) : { male: 0, female: 0 };
     console.log(
       `    capacity inputs: ${window.rooms.length} active room(s), ${window.bookings.length} booking row(s) in window, ` +

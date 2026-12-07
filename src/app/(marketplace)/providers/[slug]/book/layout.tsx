@@ -39,7 +39,8 @@ export default async function BookLayout({ children, params }: LayoutProps<"/pro
     const status = await timing.time("status", () => getProviderBookingStatus(provider.engineProviderId, { allowStale: true }), statusNote);
     if (!isBookable(status)) redirect(`/providers/${slug}`);
 
-    applyLive(provider, await live);
+    const liveServices = await live;
+    applyLive(provider, liveServices);
 
     return (
       <div className="relative flex min-h-full flex-col bg-background">
@@ -47,7 +48,10 @@ export default async function BookLayout({ children, params }: LayoutProps<"/pro
         <main className="flex-1">
           <BookHero provider={provider} />
           <div className="mx-auto max-w-5xl px-6 py-8">
-            <BookFlow provider={provider}>{children}</BookFlow>
+            {/* ZMKT-55: only reached for a live studio, so the seed is only ever handed to a live one. */}
+            <BookFlow provider={provider} seed={liveServices?.seed ?? null}>
+              {children}
+            </BookFlow>
           </div>
         </main>
         <Footer />

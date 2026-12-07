@@ -25,6 +25,7 @@ import {
   type EngineRoom,
   type ClosedRange,
 } from "./engine-data";
+import { servicesForBranch, type EngineSeed } from "./engine-shapes";
 
 /**
  * All the engine state a connected provider's drawer needs: branch resolution (book-spa's own
@@ -41,22 +42,45 @@ import {
  * branch B's fetch is in flight) is a brief, harmless staleness during a within-drawer branch
  * change, not a correctness issue.
  */
-export function useEngineBooking(provider: Provider, open: boolean, withStaff = false) {
+export function useEngineBooking(
+  provider: Provider,
+  open: boolean,
+  withStaff = false,
+  /**
+   * ZMKT-55: org, branches, services and links the server already read (booking pages only). With
+   * it, those start loaded and are never fetched from the browser; without it (the drawer, or the
+   * server read failed) everything is fetched as before. Availability is always fetched live.
+   */
+  seedIn: EngineSeed | null = null,
+  /** The branch in the URL, so a seeded page has its branch (and services) from the first render. */
+  initialBranchId: string | null = null
+) {
   const active = isEngineActive(provider.engineProviderId);
   const orgSlug = provider.engineProviderId;
+  const seed = active ? seedIn : null;
 
-  const [enableRooms, setEnableRooms] = useState(true);
+  const [enableRooms, setEnableRooms] = useState(() => seed?.org.enableRooms ?? true);
   // The studio's own staff settings (bookX settings), read with the org. Only the booking pages ask for staff.
-  const [orgLoaded, setOrgLoaded] = useState(false);
-  const [showStaffSelection, setShowStaffSelection] = useState(false);
-  const [enableStaffRatings, setEnableStaffRatings] = useState(false);
-  const [staffLabel, setStaffLabel] = useState("Professional");
-  const [branches, setBranches] = useState<EngineBranch[]>([]);
-  const [branchesLoaded, setBranchesLoaded] = useState(false);
-  const [selectedBranch, setSelectedBranch] = useState<EngineBranch | null>(null);
+  const [orgLoaded, setOrgLoaded] = useState(seed !== null);
+  const [showStaffSelection, setShowStaffSelection] = useState(() => seed?.org.showStaffSelection ?? false);
+  const [enableStaffRatings, setEnableStaffRatings] = useState(() => seed?.org.enableStaffRatings ?? false);
+  // (The studio's word for staff is kept but not used in headings, as with a fetched org.)
+  const [staffLabel, setStaffLabel] = useState(() => seed?.org.staffLabel ?? "Professional");
+  const [branches, setBranches] = useState<EngineBranch[]>(() => seed?.branches ?? []);
+  const [branchesLoaded, setBranchesLoaded] = useState(seed !== null);
+  const [selectedBranch, setSelectedBranch] = useState<EngineBranch | null>(() =>
+    seed ? (seed.branches.find((b) => b.id === initialBranchId) ?? initialBranch(seed.branches)) : null
+  );
 
-  const [services, setServices] = useState<EngineService[]>([]);
-  const [servicesLoaded, setServicesLoaded] = useState(false);
+  const [fetchedServices, setServices] = useState<EngineService[]>([]);
+  const [fetchedServicesLoaded, setServicesLoaded] = useState(false);
+  // Seeded: the branch's services come from the seed, through the same narrowing as the browser read.
+  const seededServices = useMemo(
+    () => (seed && selectedBranch ? servicesForBranch(seed, selectedBranch.id) : null),
+    [seed, selectedBranch]
+  );
+  const services = seededServices ?? fetchedServices;
+  const servicesLoaded = seededServices !== null || fetchedServicesLoaded;
 
   const [rooms, setRooms] = useState<EngineRoom[]>([]);
   const [bookings, setBookings] = useState<EngineBooking[]>([]);
@@ -64,6 +88,8 @@ export function useEngineBooking(provider: Provider, open: boolean, withStaff = 
   const [closedRanges, setClosedRanges] = useState<ClosedRange[] | null>(null);
   const [hours, setHours] = useState<BranchHours | null>(null);
   const [availabilityLoaded, setAvailabilityLoaded] = useState(false);
+  // A read of bookings, rooms, closed days or hours failed: no times are offered, the page says so (ZMKT-55).
+  const [availabilityFailed, setAvailabilityFailed] = useState(false);
 
   // Who can do the chosen service here, and when each is busy. null window = couldn't be read.
   const [therapists, setTherapists] = useState<EngineTherapist[]>([]);
@@ -87,7 +113,7 @@ export function useEngineBooking(provider: Provider, open: boolean, withStaff = 
 
   // Org settings (enableRooms) and branches, once per provider while the drawer is open.
   useEffect(() => {
-    if (!active || !open || !orgSlug) return;
+    if (!active || !open || !orgSlug || seed) return;
     let cancelled = false;
     // Branches are looked up by org_id, which this also resolves from the slug.
     fetchEngineOrg(orgSlug).then((org) => {
@@ -116,7 +142,7 @@ export function useEngineBooking(provider: Provider, open: boolean, withStaff = 
     return () => {
       cancelled = true;
     };
-  }, [active, open, orgSlug]);
+  }, [active, open, orgSlug, seed]);
 
   useEffect(() => {
     if (!active || !open || branches.length < 2) return;
@@ -136,7 +162,7 @@ export function useEngineBooking(provider: Provider, open: boolean, withStaff = 
 
   // Branch-scoped services, whenever the branch changes.
   useEffect(() => {
-    if (!active || !orgSlug || !selectedBranch) return;
+    if (!active || !orgSlug || !selectedBranch || seed) return;
     let cancelled = false;
     fetchEngineBranchServices(orgSlug, selectedBranch.id).then((rows) => {
       if (cancelled) return;
@@ -146,7 +172,7 @@ export function useEngineBooking(provider: Provider, open: boolean, withStaff = 
     return () => {
       cancelled = true;
     };
-  }, [active, orgSlug, selectedBranch]);
+  }, [active, orgSlug, selectedBranch, seed]);
 
   // Rooms + bookings + closed ranges for the branch's effective advance-booking window — fetched
   // once per branch, not per date click, mirroring book-spa's own DateTimeSelection.jsx.
@@ -167,6 +193,12 @@ export function useEngineBooking(provider: Provider, open: boolean, withStaff = 
       staffOn && orgSlug ? fetchEngineTherapistWindow(orgSlug, selectedBranch.id, start, end) : Promise.resolve(null),
     ]).then(([window, ranges, branchHours, busy]) => {
       if (cancelled) return;
+      if (!window || !ranges || !branchHours) {
+        setAvailabilityLoaded(false);
+        setAvailabilityFailed(true);
+        return;
+      }
+      setAvailabilityFailed(false);
       setRooms(window.rooms);
       setBookings(window.bookings);
       setClosedRanges(ranges);
@@ -181,7 +213,10 @@ export function useEngineBooking(provider: Provider, open: boolean, withStaff = 
     // refreshTick: asked to load again (a booking was refused, so the times shown may be stale).
   }, [active, selectedBranch, advanceBookingDays, staffOn, orgSlug, refreshTick]);
 
-  const refreshAvailability = useCallback(() => setRefreshTick((t) => t + 1), []);
+  const refreshAvailability = useCallback(() => {
+    setAvailabilityFailed(false);
+    setRefreshTick((t) => t + 1);
+  }, []);
 
   /** Who can do this service at the selected branch, in the studio's own order. Loaded early (while still on Services). */
   const therapistRequests = useRef(createLatestRequest());
@@ -259,6 +294,7 @@ export function useEngineBooking(provider: Provider, open: boolean, withStaff = 
       closedRanges,
       hours,
       availabilityLoaded,
+      availabilityFailed,
       advanceBookingDays,
       genderCounts,
       genderCountsKey,
@@ -291,6 +327,7 @@ export function useEngineBooking(provider: Provider, open: boolean, withStaff = 
       closedRanges,
       hours,
       availabilityLoaded,
+      availabilityFailed,
       advanceBookingDays,
       genderCounts,
       genderCountsKey,

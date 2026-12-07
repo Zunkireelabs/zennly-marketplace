@@ -729,7 +729,14 @@ export function BookingDrawer() {
                         {resumeNotice}
                       </p>
                     )}
-                    {engine.active && !engine.availabilityLoaded ? (
+                    {engine.active && engine.availabilityFailed ? (
+                      <div role="alert" className="mt-3 rounded-[var(--radius-md)] border border-error px-4 py-3 text-sm">
+                        We couldn&apos;t load available times.{" "}
+                        <button type="button" onClick={engine.refreshAvailability} className="font-semibold underline underline-offset-2">
+                          Try again
+                        </button>
+                      </div>
+                    ) : engine.active && !engine.availabilityLoaded ? (
                       <p className="mt-3 rounded-[var(--radius-md)] bg-muted px-4 py-3 text-sm text-muted-foreground">
                         Loading times…
                       </p>
