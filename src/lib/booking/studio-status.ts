@@ -1,4 +1,6 @@
 import "server-only";
+import { fetchJsonWithin } from "./fetch-json";
+import { FRESH_MS, MAX_STALE_MS, keepAlive, type CacheNote } from "./swr";
 
 /**
  * Is this studio live for online booking? bookX is the only one who knows (a studio goes live
@@ -12,21 +14,35 @@ import "server-only";
  * Server-only: the shared secret never reaches a browser. Answers are kept for a short time so a
  * busy studio page doesn't hit bookX on every view; a failed check is kept even shorter so the
  * page recovers quickly once bookX is back.
+ *
+ * ZMKT-53: pages may opt in to stale-while-revalidate ({ allowStale: true }): a real answer (live /
+ * not_live / not_found) between 60s and 5 minutes old is served at once while ONE background ask
+ * refreshes it. A refresh that comes back "error" never replaces a real answer; not_live and
+ * not_found are real answers and do. "error" itself is never served stale. The booking create API
+ * stays strict (the default): nothing older than 60s, and it is handed an "error" when bookX fails.
  */
 
 export type StudioStatusKind = "live" | "not_live" | "not_found" | "error";
 export type StudioStatus = { status: StudioStatusKind; phone: string | null };
 
-const OK_TTL_MS = 60_000;
+const OK_TTL_MS = FRESH_MS;
 const ERROR_TTL_MS = 10_000;
 const TIMEOUT_MS = 4_000;
 const MAX_CACHED = 200;
 
-const cache = new Map<string, { at: number; ttl: number; value: StudioStatus }>();
+type Entry = { at: number; ttl: number; value: StudioStatus };
+// On globalThis, not module scope: the warm-up (instrumentation.ts) is bundled apart from the
+// pages, and both must read and fill the same cache.
+const store = ((globalThis as { __zmktStudioStatus?: unknown }).__zmktStudioStatus ??= {
+  cache: new Map(),
+  inFlight: new Map(),
+}) as { cache: Map<string, Entry>; inFlight: Map<string, Promise<StudioStatus>> };
+const { cache, inFlight } = store;
 
 /** For tests only. */
 export function resetStudioStatusCache() {
   cache.clear();
+  inFlight.clear();
 }
 
 const FAILED: StudioStatus = { status: "error", phone: null };
@@ -36,17 +52,16 @@ async function ask(orgSlug: string): Promise<StudioStatus> {
   const secret = process.env.BOOK_SPA_MARKETPLACE_SECRET;
   if (!functionsUrl || !secret) return FAILED;
   try {
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), TIMEOUT_MS);
-    const res = await fetch(`${functionsUrl}/marketplace-customer-lookup`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: `Bearer ${secret}` },
-      body: JSON.stringify({ action: "status", org_slug: orgSlug }),
-      cache: "no-store",
-      signal: controller.signal,
-    }).finally(() => clearTimeout(timeout));
-    if (!res.ok) return FAILED;
-    const json: unknown = await res.json().catch(() => null);
+    const json = await fetchJsonWithin(
+      `${functionsUrl}/marketplace-customer-lookup`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${secret}` },
+        body: JSON.stringify({ action: "status", org_slug: orgSlug }),
+        cache: "no-store",
+      },
+      TIMEOUT_MS
+    );
     if (!json || typeof json !== "object") return FAILED;
     const { status, phone } = json as { status?: unknown; phone?: unknown };
     if (status !== "live" && status !== "not_live" && status !== "not_found") return FAILED;
@@ -56,26 +71,73 @@ async function ask(orgSlug: string): Promise<StudioStatus> {
   }
 }
 
-/** Would getStudioStatus answer from its cache right now? Read-only; only used by the ZMKT-41 timing log. */
-export function isStudioStatusCached(orgSlug: string | null | undefined): boolean {
-  if (!orgSlug) return false;
+const isFresh = (e: Entry) => Date.now() - e.at < e.ttl;
+const canServeStale = (e: Entry) => e.value.status !== "error" && Date.now() - e.at < MAX_STALE_MS;
+
+/** "hit" | "stale" | "miss": how getStudioStatus(…, { allowStale: true }) would answer right now. Read-only; for the [timing] log. */
+export function studioStatusCacheState(orgSlug: string | null | undefined): CacheNote {
+  if (!orgSlug) return "miss";
   const hit = cache.get(orgSlug);
-  return !!hit && Date.now() - hit.at < hit.ttl;
+  if (!hit) return "miss";
+  if (isFresh(hit)) return "hit";
+  return canServeStale(hit) ? "stale" : "miss";
 }
 
-export async function getStudioStatus(orgSlug: string): Promise<StudioStatus> {
+/**
+ * One ask to bookX for this studio, shared by everyone who asks while it runs. Never rejects.
+ * The caller always gets what bookX said, "error" included (the create API must refuse). The cache
+ * keeps a real answer under 5 minutes old rather than an "error", whoever started the ask; with no
+ * such answer the error is kept for 10s as before (ZMKT-53 review).
+ */
+function refresh(orgSlug: string): Promise<StudioStatus> {
+  const running = inFlight.get(orgSlug);
+  if (running) return running;
+  const p = (async () => {
+    try {
+      const value = await ask(orgSlug);
+      const prev = cache.get(orgSlug);
+      const keepPrev =
+        value.status === "error" && !!prev && prev.value.status !== "error" && Date.now() - prev.at < MAX_STALE_MS;
+      if (!keepPrev) {
+        if (cache.size >= MAX_CACHED) cache.clear();
+        cache.set(orgSlug, { at: Date.now(), ttl: value.status === "error" ? ERROR_TTL_MS : OK_TTL_MS, value });
+      }
+      return value;
+    } catch {
+      return FAILED;
+    } finally {
+      inFlight.delete(orgSlug);
+    }
+  })();
+  inFlight.set(orgSlug, p);
+  return p;
+}
+
+/**
+ * Ask bookX now and refresh the cache (the warm-up, ZMKT-53). Same rules and in-flight dedupe as
+ * the pages: an "error" never replaces a real answer under 5 minutes old. Never rejects.
+ */
+export function refreshStudioStatus(orgSlug: string): Promise<StudioStatus> {
+  return refresh(orgSlug).then((s) => ({ ...s }));
+}
+
+export async function getStudioStatus(orgSlug: string, options: { allowStale?: boolean } = {}): Promise<StudioStatus> {
   const hit = cache.get(orgSlug);
-  if (hit && Date.now() - hit.at < hit.ttl) return hit.value;
-  const value = await ask(orgSlug);
-  if (cache.size >= MAX_CACHED) cache.clear();
-  cache.set(orgSlug, { at: Date.now(), ttl: value.status === "error" ? ERROR_TTL_MS : OK_TTL_MS, value });
-  return value;
+  if (hit && isFresh(hit)) return { ...hit.value };
+  if (hit && options.allowStale && canServeStale(hit)) {
+    keepAlive(refresh(orgSlug));
+    return { ...hit.value };
+  }
+  return { ...(await refresh(orgSlug)) };
 }
 
 /** A studio with no bookX link has nothing to ask: it is a demo. */
-export async function getProviderBookingStatus(engineProviderId: string | null | undefined): Promise<StudioStatus> {
+export async function getProviderBookingStatus(
+  engineProviderId: string | null | undefined,
+  options: { allowStale?: boolean } = {}
+): Promise<StudioStatus> {
   if (!engineProviderId) return { status: "not_found", phone: null };
-  return getStudioStatus(engineProviderId);
+  return getStudioStatus(engineProviderId, options);
 }
 
 /** Booking pages and the create API work only for a live studio. */

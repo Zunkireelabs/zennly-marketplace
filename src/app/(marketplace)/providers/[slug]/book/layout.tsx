@@ -8,7 +8,7 @@ import { isEngineActive } from "@/lib/booking/engine-flag";
 import { applyLive, liveServicesCacheNote, loadLiveServices } from "@/lib/booking/load-provider";
 import { startTiming } from "@/lib/timing";
 import { getProvider } from "@/lib/providers-data";
-import { getProviderBookingStatus, isBookable, isStudioStatusCached } from "@/lib/booking/studio-status";
+import { getProviderBookingStatus, isBookable, studioStatusCacheState } from "@/lib/booking/studio-status";
 
 export async function generateMetadata({ params }: LayoutProps<"/providers/[slug]/book">): Promise<Metadata> {
   const { slug } = await params;
@@ -32,11 +32,11 @@ export default async function BookLayout({ children, params }: LayoutProps<"/pro
     // go back to the studio page, which says why (ZNLY-346).
     // ZMKT-41: the services read starts alongside the status check, and is waited for only once
     // the studio is known to be live (a redirect doesn't wait for it).
-    const statusNote = isStudioStatusCached(provider.engineProviderId) ? "hit" : "miss";
+    const statusNote = studioStatusCacheState(provider.engineProviderId);
     const live = timing
       .time("liveServices", () => loadLiveServices(provider), liveServicesCacheNote(provider))
       .catch(() => null);
-    const status = await timing.time("status", () => getProviderBookingStatus(provider.engineProviderId), statusNote);
+    const status = await timing.time("status", () => getProviderBookingStatus(provider.engineProviderId, { allowStale: true }), statusNote);
     if (!isBookable(status)) redirect(`/providers/${slug}`);
 
     applyLive(provider, await live);

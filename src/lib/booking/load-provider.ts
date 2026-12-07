@@ -1,7 +1,8 @@
 import "server-only";
 import type { Provider } from "@/lib/providers";
 import { engineBookingEnabled } from "./engine-flag";
-import { fetchLiveServices, isLiveServicesCached, type LiveServices } from "./engine-live-services";
+import { fetchLiveServices, liveServicesCacheState, type LiveServices } from "./engine-live-services";
+import type { CacheNote } from "./swr";
 
 /**
  * Live services/prices for connected providers only. Shared by the studio page and the booking
@@ -26,7 +27,7 @@ export function applyLive(provider: Provider, live: LiveServices | null): void {
   }
 }
 
-/** "hit" or "miss" for the [timing] line: would loadLiveServices answer from its 60s cache now? */
-export function liveServicesCacheNote(provider: Provider): "hit" | "miss" {
-  return isLiveServicesCached(provider.engineProviderId, { scopeToBranches: engineBookingEnabled() }) ? "hit" : "miss";
+/** "hit" | "stale" | "miss" for the [timing] line: how loadLiveServices would answer from its cache now. */
+export function liveServicesCacheNote(provider: Provider): CacheNote {
+  return liveServicesCacheState(provider.engineProviderId, { scopeToBranches: engineBookingEnabled() });
 }
