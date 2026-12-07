@@ -150,11 +150,12 @@ export function Location({ provider }: { provider: Provider }) {
       <h2 className="text-2xl font-semibold">Location</h2>
 
       <div className="mt-5 grid gap-6 sm:grid-cols-[1.2fr_1fr]">
-        {/* Placeholder map tile: a static block in the provider's own tone instead of an embedded
-            map, since the showcase has no map provider wired up yet. */}
+        {/* Placeholder map tile: a static neutral-grey block instead of an embedded map, since the
+            showcase has no map provider wired up yet. Not the studio's tone: those still carry the
+            old warm colours in the database. */}
         <div
           className="relative flex min-h-[220px] items-center justify-center overflow-hidden rounded-[var(--radius-lg)]"
-          style={{ background: provider.tone }}
+          style={{ background: "linear-gradient(160deg, #efefef, #dedede)" }}
         >
           <span
             aria-hidden
