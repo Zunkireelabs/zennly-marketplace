@@ -140,9 +140,9 @@
       <span class="src">zennly-marketplace: .github/workflows/deploy.yml, docker-compose.yml, Dockerfile</span>
     </div>
     <div class="box unverified">
-      <strong>Unverified: which server</strong>
-      <p>Contabo VPS: a separate server ("Kangchenjunga") per infra's records, but DNS currently points zennly.io to the bookX server ("Sagarmatha"). Being confirmed. Region: not yet known.</p>
-      <span class="src">infra, 8 Dec</span>
+      <strong>Server: Sagarmatha, shared with bookX</strong>
+      <p>Runs on Sagarmatha with bookX (PE + DNS, 8 Dec). Infra's records say Kangchenjunga; those records are out of date, and infra is to confirm. Data centre region not yet known.</p>
+      <span class="src">PE check + public DNS, 8 Dec; infra records</span>
     </div>
     <div class="box db">
       <strong>🗄️ Marketplace database</strong>
@@ -174,7 +174,7 @@
     <div class="box db">
       <strong>🗄️ bookX database</strong>
       <p>Studios and branches, services and prices, staff and shifts, <strong>every booking</strong>, payments and bills, the studio's own client list, memberships, notifications.</p>
-      <span class="tech">Separate Supabase project · prod pmbvogiphelmpjdalmtv until 15 Dec 2026, then ampkexqlefnjujvczldb (Mumbai, ap-south-1) · staging snzcckzfmpboeqkktmwy · edge functions + cron jobs</span>
+      <span class="tech">Separate Supabase project · prod pmbvogiphelmpjdalmtv ("bookspa-nuad-thai", ap-northeast-2 Seoul) until 15 Dec 2026, then ampkexqlefnjujvczldb (Mumbai, ap-south-1) · staging snzcckzfmpboeqkktmwy · edge functions + cron jobs</span>
       <span class="src">bookX: CLAUDE.md (Supabase projects table), supabase/schema.sql, supabase/migration-*.sql</span>
     </div>
   </div>
@@ -291,8 +291,7 @@
   <div class="box unverified">
     <h3>Unverified on the bookX side</h3>
     <ul>
-      <li>Whether zennly.io shares the bookX server (see unverified #2).</li>
-      <li>The data centre region of the bookX server.</li>
+      <li>The data centre region of the Sagarmatha server.</li>
       <li>bookX's current Supabase region.</li>
     </ul>
   </div>
@@ -305,7 +304,7 @@
   <div class="call"><div class="num">1</div><div>
     <span class="route">Customer's phone → bookX public reads</span> <span class="tag t-browser">BROWSER</span>
     <p>While booking: who can do this service, closed days, branch hours, and which times are already taken. These calls go straight from the phone to bookX, not through our server.</p>
-    <span class="tech">supabase-js · key NEXT_PUBLIC_BOOK_SPA_ENGINE_ANON_KEY · tables organizations, branches, rooms, branch_working_hours, branch_service_links · RPCs public_get_bookable_services, public_get_bookable_therapists, public_get_closed_dates, public_check_branch_bookings_range, public_check_therapist_bookings_range, public_get_service_eligible_gender_headcount · 7 s timeout, 1 retry</span>
+    <span class="tech">supabase-js · key NEXT_PUBLIC_BOOK_SPA_ENGINE_ANON_KEY · tables organizations, branches, rooms, branch_working_hours, branch_service_links · RPCs public_get_bookable_services, public_get_bookable_therapists, public_get_closed_dates, public_check_branch_bookings_range, public_check_therapist_bookings_range, public_get_service_eligible_gender_headcount (bookable_therapists, the two range checks and gender_headcount are thin wrappers over _&lt;name&gt;_impl, bookX migration-385) · 7 s timeout, 1 retry</span>
     <span class="src">src/lib/booking/engine-client.ts, src/lib/booking/engine-data.ts, src/lib/booking/use-engine-booking.ts</span>
   </div></div>
   <div class="call"><div class="num">2</div><div>
@@ -398,8 +397,8 @@
 <table class="stack">
   <thead><tr><th>What</th><th>Names / value</th><th>Source</th></tr></thead>
   <tbody>
-    <tr><td>bookX Supabase projects</td><td>prod <code>pmbvogiphelmpjdalmtv</code> until 15 Dec 2026, then <code>ampkexqlefnjujvczldb</code> (Mumbai, ap-south-1) · staging <code>snzcckzfmpboeqkktmwy</code></td><td><span class="src">bookX: CLAUDE.md (Supabase projects table); bookX lead, 8 Dec (new prod project)</span></td></tr>
-    <tr><td>Marketplace Supabase project</td><td><code>fninbtezzrzsmszorfgt</code> (DB pooler in <code>ap-south-1</code>, Mumbai). This is the project in the developer's <code>.env</code>; production's is a GitHub secret. See unverified #1.</td><td><span class="src">local .env (host part only)</span></td></tr>
+    <tr><td>bookX Supabase projects</td><td>prod <code>pmbvogiphelmpjdalmtv</code> ("bookspa-nuad-thai", ap-northeast-2, Seoul; PE via management API, 8 Dec) until 15 Dec 2026, then <code>ampkexqlefnjujvczldb</code> (Mumbai, ap-south-1) · staging <code>snzcckzfmpboeqkktmwy</code></td><td><span class="src">bookX: CLAUDE.md (Supabase projects table); bookX lead, 8 Dec (new prod project)</span></td></tr>
+    <tr><td>Marketplace Supabase project</td><td><code>fninbtezzrzsmszorfgt</code> (pooler <code>aws-0-ap-south-1</code>, Mumbai). It is not in the company Supabase org the PE can see (edgex-db, bookspa-nuad-thai, autonomous-seo, zennly-prod), so it lives in another org. See unverified #1.</td><td><span class="src">local .env (host part only)</span></td></tr>
     <tr><td>Studios linked to bookX</td><td><strong>2</strong> of 22 listings have <code>engine_provider_id</code> set. Their names were not read; counts only.</td><td><span class="src">read-only count, 2026-12-08</span></td></tr>
     <tr><td>Marketplace GitHub secrets for bookX</td><td><code>PROD_NEXT_PUBLIC_BOOK_SPA_ENGINE_URL</code>, <code>PROD_NEXT_PUBLIC_BOOK_SPA_ENGINE_ANON_KEY</code> (public reads, built into the page) · <code>PROD_BOOK_SPA_FUNCTIONS_URL</code>, <code>PROD_BOOK_SPA_MARKETPLACE_SECRET</code> (server → private doors). That is <strong>four</strong>, not three (confirmed by the bookX lead, 8 Dec).</td><td><span class="src">.github/workflows/deploy.yml</span></td></tr>
     <tr><td>Marketplace GitHub variables for bookX</td><td><code>PROD_NEXT_PUBLIC_ENGINE_BOOKING</code> (real booking on/off), <code>PROD_NEXT_PUBLIC_BOOKING_ENGINE_ORIGIN</code> (bookX app address)</td><td><span class="src">.github/workflows/deploy.yml, src/lib/providers-data.ts</span></td></tr>
@@ -412,7 +411,7 @@
     <tr><td>Marketplace DB tables (rows)</td><td>providers 22 · collections 5 · collection_providers 35 · profiles 26 · profile_factors 4 · saved_studios 2 · referral_codes 0 · referrals 0 · consents 0 · events 0</td><td><span class="src">read-only catalog query, counts only, 2026-12-08</span></td></tr>
     <tr><td>Sign-in methods in use / storage</td><td>email, google · bucket <code>avatars</code> (public read)</td><td><span class="src">read-only catalog query, 2026-12-08</span></td></tr>
     <tr><td>Hosts</td><td>zennly.io (marketplace) · app.zennly.io and zenly.zunkireelabs.com (bookX prod) · dev-app.zennly.io and dev-zenly.zunkireelabs.com (bookX staging)</td><td><span class="src">docker-compose.yml (both repos), bookX docker-compose.dev.yml</span></td></tr>
-    <tr><td>Servers and network</td><td>bookX prod and staging: one Contabo Ubuntu VPS, "Sagarmatha". Traefik on each server (reverse proxy + Let's Encrypt). DNS at dns-parking.com (Cloudflare anycast, DNS only: plain A records, no proxy or CDN). No load balancer, no WAF. Marketplace server: see unverified #2.</td><td><span class="src">infra, 8 Dec; docker-compose.yml (Traefik labels, both repos)</span></td></tr>
+    <tr><td>Servers and network</td><td>bookX prod and staging: one Contabo Ubuntu VPS, "Sagarmatha". Traefik on each server (reverse proxy + Let's Encrypt). DNS at dns-parking.com (Cloudflare anycast, DNS only: plain A records, no proxy or CDN). No load balancer, no WAF. The marketplace container <code>zennly-marketplace-app-prod</code> runs on Sagarmatha too (PE + DNS, 8 Dec); infra's records saying Kangchenjunga are out of date.</td><td><span class="src">infra, 8 Dec; docker-compose.yml (Traefik labels, both repos)</span></td></tr>
   </tbody>
 </table>
 
@@ -420,9 +419,8 @@
 <h2>8. Not yet verified</h2>
 <div class="box unverified">
   <ol>
-    <li><strong>Which projects production uses.</strong> The developer's local <code>.env</code> points the marketplace at bookX <em>staging</em> (<code>snzcckzfmpboeqkktmwy</code>). Production's bookX URL is a GitHub secret we can't read back, and we expect it to be <code>pmbvogiphelmpjdalmtv</code> (until 15 Dec). The marketplace's own prod project is also only confirmed from the local <code>.env</code>.</li>
-    <li><strong>Where zennly.io runs.</strong> It is a Contabo VPS. Infra's records say it has its own server ("Kangchenjunga", since 5 Oct), but public DNS today points zennly.io at the bookX server ("Sagarmatha"). This is being confirmed. The data centre region of both servers is also unknown.</li>
-    <li><strong>bookX's current region</strong>, until the 15 Dec move to Mumbai (see below).</li>
+    <li><strong>Which Supabase account holds the marketplace project.</strong> <code>fninbtezzrzsmszorfgt</code> is in another Supabase org, not the company one. Owner to confirm. (Note: a developer's local <code>.env</code> points at bookX <em>staging</em>; production uses GitHub secrets.)</li>
+    <li><strong>Server records and region.</strong> zennly.io runs on Sagarmatha with bookX (PE + DNS, 8 Dec), but infra's records still say Kangchenjunga; infra is to confirm and fix the records. The data centre region of the servers is unknown.</li>
     <li><strong>Who sends the marketplace sign-in emails.</strong> A comment says Resend over SMTP, but that setting is in the Supabase dashboard, not in code.</li>
     <li><strong>Names of the 2 linked studios.</strong> Counts only, by the rules for this task.</li>
     <li><strong>Production switches.</strong> <code>NEXT_PUBLIC_ENGINE_BOOKING</code> and <code>NEXT_PUBLIC_TRACK_EVENTS</code> are GitHub variables. The empty <code>events</code> table suggests tracking is off.</li>
@@ -433,7 +431,7 @@
 <!-- ============================================================ 9. NEXT -->
 <h2>9. Coming next</h2>
 <div class="note">
-  <strong>v2: bookX moves to Mumbai on 15 December 2026.</strong> bookX prod is <code>pmbvogiphelmpjdalmtv</code> until 15 Dec 2026, then <code>ampkexqlefnjujvczldb</code> (Mumbai, ap-south-1). The four bookX GitHub secrets on the marketplace change with it, and this map becomes <code>zennly-architecture-v2.html</code> after the move. This file then stays as it is, with only its top label changed to "SUPERSEDED by v2".
+  <strong>v2: bookX moves to Mumbai on 15 December 2026.</strong> bookX prod is <code>pmbvogiphelmpjdalmtv</code> (Seoul, ap-northeast-2) until 15 Dec 2026, then <code>ampkexqlefnjujvczldb</code> (Mumbai, ap-south-1). The four bookX GitHub secrets on the marketplace change with it, and this map becomes <code>zennly-architecture-v2.html</code> after the move. This file then stays as it is, with only its top label changed to "SUPERSEDED by v2".
 </div>
 
 <footer>
