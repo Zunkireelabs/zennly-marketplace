@@ -48,8 +48,10 @@ export function ProfessionalStep() {
   // The studio doesn't offer a choice, or fewer than two people can do this service: nothing to choose.
   useEffect(() => {
     if (!branchReady || !staff.ready || !branch || !params.service) return;
-    if (staff.list.length < 2) go("time", { branch: branch.id, service: params.service, date: params.date }, "replace");
-  }, [branchReady, staff.ready, staff.list.length, branch, params.service, params.date, go]);
+    // After a staff refusal the list can shrink below two: keep the customer's notice on Time, or they'd lose why.
+    const notice = params.notice === "staff" ? "staff" : undefined;
+    if (staff.list.length < 2) go("time", { branch: branch.id, service: params.service, date: params.date, notice }, "replace");
+  }, [branchReady, staff.ready, staff.list.length, branch, params.service, params.date, params.notice, go]);
   useEffect(() => {
     if (branchesLoaded && branchReady && !staff.on && branch && params.service) {
       go("time", { branch: branch.id, service: params.service, date: params.date }, "replace");

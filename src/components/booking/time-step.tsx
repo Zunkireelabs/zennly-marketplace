@@ -24,6 +24,7 @@ const linkClass =
 export function TimeStep() {
   const { engine, params, branchReady, service, totalMinutes, days, minISO, studioPhone, staff, go } = useBookFlow();
   const gone = params.notice === "gone";
+  const staffRefused = params.notice === "staff";
   const { branchesLoaded } = engine;
 
   // Missing choices: send the customer to the first step that lacks one.
@@ -58,6 +59,10 @@ export function TimeStep() {
       <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_360px]">
         <div className="flex min-w-0 flex-col gap-8 pb-24 lg:pb-0">
           {gone && <Notice tone="error">That time is no longer available. Please pick another time.</Notice>}
+          {/* Picking a day or a time (choose) or going on (next) rebuilds the URL without notice, so it never follows the customer. */}
+          {staffRefused && (
+            <Notice tone="error">That professional can&apos;t take this booking. Please pick a time with any available professional.</Notice>
+          )}
           {staff.failed && (
             <div className="flex flex-col items-start gap-3">
               <Notice tone="error" role="alert">

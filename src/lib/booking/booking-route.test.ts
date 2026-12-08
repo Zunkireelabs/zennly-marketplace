@@ -41,6 +41,12 @@ describe("URLs carry the choices (refresh and Back are safe)", () => {
     expect(parseBookParams(sp(url.split("?")[1])).notice).toBe("gone");
   });
 
+  it("carries the staff-refusal notice to the time step when the professional step skips itself", () => {
+    const url = bookUrl("nuad", "time", { branch: "b1", service: "s1", notice: "staff" });
+    expect(url).toBe("/providers/nuad/book/time?branch=b1&service=s1&notice=staff");
+    expect(parseBookParams(sp(url.split("?")[1])).notice).toBe("staff");
+  });
+
   it("drops malformed date and time instead of trusting them", () => {
     const p = parseBookParams(sp("date=tomorrow&time=25:99&branch=b"));
     expect(p).toEqual({ branch: "b", service: undefined, date: undefined, time: undefined, notice: undefined });
