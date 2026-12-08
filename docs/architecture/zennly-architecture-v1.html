@@ -136,8 +136,13 @@
     <div class="box server">
       <strong>The marketplace app</strong>
       <p>Shows the studios, runs the booking steps and the customer's account.</p>
-      <span class="tech">Next.js 16 · Docker on our VPS behind Traefik · deployed by GitHub Actions on merge to main</span>
+      <span class="tech">Next.js 16 · Docker on a Contabo VPS behind Traefik · deployed by GitHub Actions on merge to main</span>
       <span class="src">zennly-marketplace: .github/workflows/deploy.yml, docker-compose.yml, Dockerfile</span>
+    </div>
+    <div class="box unverified">
+      <strong>Unverified: which server</strong>
+      <p>Contabo VPS: a separate server ("Kangchenjunga") per infra's records, but DNS currently points zennly.io to the bookX server ("Sagarmatha"). Being confirmed. Region: not yet known.</p>
+      <span class="src">infra, 8 Dec</span>
     </div>
     <div class="box db">
       <strong>🗄️ Marketplace database</strong>
@@ -163,13 +168,13 @@
     <div class="box edge">
       <strong>The bookX web app</strong>
       <p>Staff log in to manage bookings, calendar, staff, services, payments and reports. It also has its own public booking page per studio.</p>
-      <span class="tech">React + Vite SPA (book-spa) · nginx in Docker · app.zennly.io (prod), dev-app.zennly.io (staging)</span>
+      <span class="tech">React + Vite SPA (book-spa) · nginx in Docker · app.zennly.io and zenly.zunkireelabs.com (prod) · dev-app.zennly.io and dev-zenly.zunkireelabs.com (staging)</span>
       <span class="src">bookX: docker-compose.yml, docker-compose.dev.yml, src/Routes.jsx, CLAUDE.md</span>
     </div>
     <div class="box db">
       <strong>🗄️ bookX database</strong>
       <p>Studios and branches, services and prices, staff and shifts, <strong>every booking</strong>, payments and bills, the studio's own client list, memberships, notifications.</p>
-      <span class="tech">Separate Supabase project · prod pmbvogiphelmpjdalmtv · staging snzcckzfmpboeqkktmwy · edge functions + cron jobs</span>
+      <span class="tech">Separate Supabase project · prod pmbvogiphelmpjdalmtv until 15 Dec 2026, then ampkexqlefnjujvczldb (Mumbai, ap-south-1) · staging snzcckzfmpboeqkktmwy · edge functions + cron jobs</span>
       <span class="src">bookX: CLAUDE.md (Supabase projects table), supabase/schema.sql, supabase/migration-*.sql</span>
     </div>
   </div>
@@ -240,7 +245,7 @@
       <li><strong>Public bill link</strong>: <code>/:studio/bill/:token</code>.</li>
       <li><strong>Platform admin</strong> pages (Zunkiree's own view across studios).</li>
     </ul>
-    <span class="tech">Hosted: app.zennly.io (prod, image book-spa:prod) · dev-app.zennly.io (staging, from the stage branch) · Traefik</span>
+    <span class="tech">Hosted: app.zennly.io + zenly.zunkireelabs.com (prod, container nuad-thai-prod, image book-spa:prod) · dev-app.zennly.io + dev-zenly.zunkireelabs.com (staging, from the stage branch) · both on one Contabo Ubuntu VPS "Sagarmatha" (infra, 8 Dec) · Traefik</span>
     <span class="src">bookX: src/Routes.jsx, src/pages/*, docker-compose.yml, docker-compose.dev.yml, .github/workflows/deploy.yml, deploy-staging.yml</span>
   </div>
   <div class="box db">
@@ -262,10 +267,10 @@
       <li><strong>marketplace-create-booking</strong>: our server makes a booking. Secret: <code>MARKETPLACE_BOOKING_SECRET</code></li>
       <li><strong>marketplace-customer-lookup</strong>: "is this studio live?" and "this customer's visits and memberships". Secret: <code>MARKETPLACE_LOOKUP_SECRET</code></li>
       <li><strong>marketplace-update-customer-email</strong>: our server passes on an email change. Same lookup secret, plus a per-studio switch.</li>
-      <li><strong>send-message</strong>: sends outreach messages by email (Resend). SMS and WhatsApp exist as channel names only.</li>
-      <li><strong>pin-login</strong>: staff PIN login. It is not in the repo; it is managed in the Supabase dashboard.</li>
+      <li><strong>send-message</strong>: sends outreach emails through Resend. The rule types are win-back, review request, membership renewal reminder, birthday and rebooking. There is <strong>no booking confirmation</strong> message. SMS and WhatsApp exist as channel names only.</li>
+      <li><strong>pin-login</strong>: staff PIN login.</li>
     </ul>
-    <span class="src">bookX: supabase/functions/*/index.ts, supabase/functions/send-message/README.md, supabase/functions/_shared/channels.ts, CLAUDE.md (PIN Login Flow)</span>
+    <span class="src">bookX: supabase/functions/*/index.ts (incl. pin-login, commit a58e2537, ZNLY-219), supabase/functions/send-message/README.md, supabase/functions/_shared/channels.ts, supabase/migration-103-outreach-rules.sql · deployed prod versions match origin/main: PE check 8 Dec</span>
   </div>
   <div class="box edge">
     <h3>Scheduled jobs (cron)</h3>
@@ -280,15 +285,14 @@
   </div>
   <div class="box edge">
     <h3>How bookX is deployed</h3>
-    <p>The app follows the same pattern as the marketplace: GitHub Actions builds the image, then SSH to the server. Database changes are applied by CI after a reviewer approves ("production-db" environment). <strong>Edge functions are not deployed by CI</strong>; they are deployed by hand to each Supabase project.</p>
-    <span class="src">bookX: .github/workflows/deploy.yml (migrate job, environment production-db), supabase/functions/send-message/README.md ("not built by the main Vite CI/CD pipeline")</span>
+    <p>Same pattern as the marketplace. CI builds the image and pushes it to GitHub's registry (<code>book-spa:prod</code> / <code>:stage</code>, plus a fixed <code>-&lt;sha&gt;</code> tag for each commit). The server only pulls it and restarts (<code>docker compose pull</code> + <code>up -d</code>). Database changes are applied by CI after a reviewer approves ("production-db"). A rollback (<code>rollback.yml</code>) goes back to an older image by its sha tag. <strong>CI deploys only the app image and the database changes; edge functions are deployed by hand.</strong></p>
+    <span class="src">bookX: .github/workflows/deploy.yml (build-push, migrate with environment production-db, deploy), deploy-staging.yml, rollback.yml, supabase/functions/send-message/README.md; bookX lead 8 Dec</span>
   </div>
   <div class="box unverified">
     <h3>Unverified on the bookX side</h3>
     <ul>
-      <li>Whether app.zennly.io runs on the same VPS as zennly.io.</li>
-      <li>Which edge-function versions are actually deployed in prod. They are deployed by hand, so the repo may differ.</li>
-      <li>Whether a marketplace booking also sends the <em>customer</em> an email or SMS. Nothing in migration-409 does; outreach rules might.</li>
+      <li>Whether zennly.io shares the bookX server (see unverified #2).</li>
+      <li>The data centre region of the bookX server.</li>
       <li>bookX's current Supabase region.</li>
     </ul>
   </div>
@@ -313,7 +317,7 @@
   <div class="call"><div class="num">3</div><div>
     <span class="route">Our server → <code>marketplace-customer-lookup</code> (action "status")</span> <span class="tag t-server">OUR SERVER</span> → <span class="tag t-edge">EDGE</span>
     <p>"Is this studio switched on for online booking?" Asked for the studio page and again just before creating a booking.</p>
-    <span class="tech">Bearer BOOK_SPA_MARKETPLACE_SECRET (ours) → checked against MARKETPLACE_LOOKUP_SECRET (bookX) · RPC marketplace_status</span>
+    <span class="tech">Bearer BOOK_SPA_MARKETPLACE_SECRET (ours) → checked against MARKETPLACE_LOOKUP_SECRET (bookX; same value on prod, PE check 8 Dec) · RPC marketplace_status</span>
     <span class="src">src/lib/booking/studio-status.ts; bookX: supabase/functions/marketplace-customer-lookup/index.ts, migration-413-marketplace-status.sql</span>
   </div></div>
   <div class="call"><div class="num">4</div><div>
@@ -325,7 +329,7 @@
   <div class="call"><div class="num">5</div><div>
     <span class="route">Phone → our <code>/api/booking/create</code> → <code>marketplace-create-booking</code></span> <span class="tag t-browser">BROWSER</span> → <span class="tag t-server">OUR SERVER</span> → <span class="tag t-edge">EDGE</span>
     <p><strong>Makes the booking.</strong> Our server takes the email from the login (never from the phone), adds the secret, and calls bookX.</p>
-    <span class="tech">Bearer BOOK_SPA_MARKETPLACE_SECRET (ours) → MARKETPLACE_BOOKING_SECRET (bookX) · RPC public_create_booking · idempotency key · 10 s timeout</span>
+    <span class="tech">Bearer BOOK_SPA_MARKETPLACE_SECRET (ours) → MARKETPLACE_BOOKING_SECRET (bookX; same value on prod, PE check 8 Dec) · RPC public_create_booking · idempotency key · 10 s timeout</span>
     <span class="src">src/app/(marketplace)/api/booking/create/route.ts; bookX: supabase/functions/marketplace-create-booking/index.ts, migration-409-marketplace-create-booking.sql</span>
   </div></div>
   <div class="call"><div class="num">6</div><div>
@@ -382,6 +386,7 @@
       <li>The customer is linked to the studio's client list by email. A new client record is made if needed, and an existing one is never overwritten.<span class="src">bookX: migration-409 (create_customer_for_booking), migration-402</span></li>
       <li>The booking is saved as an <strong>online</strong> booking tagged <code>booking_source = 'marketplace'</code>.<span class="src">bookX: migration-409, migration-412-booking-source.sql</span></li>
       <li>A database trigger creates a <strong>"New online booking"</strong> notification for the studio's admins and that branch's managers and staff. It appears in their bell and Booking Inbox, and on the calendar. <strong>Staff see it in their app.</strong> When the first staff member opens it, it is marked "seen" for the whole team.<span class="src">bookX: migration-335-booking-inbox.sql (notify_new_online_booking, acknowledge_booking)</span></li>
+      <li><strong>The customer gets no message from bookX.</strong> No email, no SMS, no confirmation: bookX's outreach emails cover only win-back, review request, renewal reminder, birthday and rebooking. The only confirmation the customer sees is the marketplace's "done" page.<span class="src">bookX: supabase/migration-103-outreach-rules.sql, supabase/functions/send-message/; bookX lead 8 Dec</span></li>
       <li>The answer goes back to our server, then to the phone, and the "done" page shows.</li>
     </ol>
   </div>
@@ -393,18 +398,21 @@
 <table class="stack">
   <thead><tr><th>What</th><th>Names / value</th><th>Source</th></tr></thead>
   <tbody>
-    <tr><td>bookX Supabase projects</td><td>prod <code>pmbvogiphelmpjdalmtv</code> · staging <code>snzcckzfmpboeqkktmwy</code></td><td><span class="src">bookX: CLAUDE.md (Supabase projects table)</span></td></tr>
+    <tr><td>bookX Supabase projects</td><td>prod <code>pmbvogiphelmpjdalmtv</code> until 15 Dec 2026, then <code>ampkexqlefnjujvczldb</code> (Mumbai, ap-south-1) · staging <code>snzcckzfmpboeqkktmwy</code></td><td><span class="src">bookX: CLAUDE.md (Supabase projects table); bookX lead, 8 Dec (new prod project)</span></td></tr>
     <tr><td>Marketplace Supabase project</td><td><code>fninbtezzrzsmszorfgt</code> (DB pooler in <code>ap-south-1</code>, Mumbai). This is the project in the developer's <code>.env</code>; production's is a GitHub secret. See unverified #1.</td><td><span class="src">local .env (host part only)</span></td></tr>
     <tr><td>Studios linked to bookX</td><td><strong>2</strong> of 22 listings have <code>engine_provider_id</code> set. Their names were not read; counts only.</td><td><span class="src">read-only count, 2026-12-08</span></td></tr>
-    <tr><td>Marketplace GitHub secrets for bookX</td><td><code>PROD_NEXT_PUBLIC_BOOK_SPA_ENGINE_URL</code>, <code>PROD_NEXT_PUBLIC_BOOK_SPA_ENGINE_ANON_KEY</code> (public reads, built into the page) · <code>PROD_BOOK_SPA_FUNCTIONS_URL</code>, <code>PROD_BOOK_SPA_MARKETPLACE_SECRET</code> (server → private doors). That is <strong>four</strong>; see unverified #5.</td><td><span class="src">.github/workflows/deploy.yml</span></td></tr>
+    <tr><td>Marketplace GitHub secrets for bookX</td><td><code>PROD_NEXT_PUBLIC_BOOK_SPA_ENGINE_URL</code>, <code>PROD_NEXT_PUBLIC_BOOK_SPA_ENGINE_ANON_KEY</code> (public reads, built into the page) · <code>PROD_BOOK_SPA_FUNCTIONS_URL</code>, <code>PROD_BOOK_SPA_MARKETPLACE_SECRET</code> (server → private doors). That is <strong>four</strong>, not three (confirmed by the bookX lead, 8 Dec).</td><td><span class="src">.github/workflows/deploy.yml</span></td></tr>
     <tr><td>Marketplace GitHub variables for bookX</td><td><code>PROD_NEXT_PUBLIC_ENGINE_BOOKING</code> (real booking on/off), <code>PROD_NEXT_PUBLIC_BOOKING_ENGINE_ORIGIN</code> (bookX app address)</td><td><span class="src">.github/workflows/deploy.yml, src/lib/providers-data.ts</span></td></tr>
     <tr><td>bookX secret names (edge functions)</td><td><code>MARKETPLACE_BOOKING_SECRET</code>, <code>MARKETPLACE_LOOKUP_SECRET</code>, <code>CRON_BEARER_TOKEN</code>, <code>RESEND_API_KEY</code>, <code>RESEND_FROM_ADDRESS</code>, <code>SUPABASE_SERVICE_ROLE_KEY</code></td><td><span class="src">bookX: supabase/functions/*/index.ts, send-message/README.md</span></td></tr>
+    <tr><td>Shared secret check</td><td>Our one <code>BOOK_SPA_MARKETPLACE_SECRET</code> matches both <code>MARKETPLACE_BOOKING_SECRET</code> and <code>MARKETPLACE_LOOKUP_SECRET</code> on bookX prod.</td><td><span class="src">PE check 8 Dec</span></td></tr>
+    <tr><td>bookX edge functions deployed on prod</td><td>Match origin/main: pin-login (v16), send-message, marketplace-create-booking, marketplace-customer-lookup, marketplace-update-customer-email, _shared/*. Deployed by hand, not by CI.</td><td><span class="src">PE check 8 Dec</span></td></tr>
     <tr><td>Marketplace env: browser-visible</td><td><code>NEXT_PUBLIC_SUPABASE_URL</code>, <code>NEXT_PUBLIC_SUPABASE_ANON_KEY</code>, <code>NEXT_PUBLIC_SITE_URL</code>, <code>NEXT_PUBLIC_TRACK_EVENTS</code>, <code>NEXT_PUBLIC_BOOK_SPA_ENGINE_URL</code>, <code>NEXT_PUBLIC_BOOK_SPA_ENGINE_ANON_KEY</code>, <code>NEXT_PUBLIC_ENGINE_BOOKING</code>, <code>NEXT_PUBLIC_BOOKING_ENGINE_ORIGIN</code>, <code>NEXT_PUBLIC_SHOW_DEMO_STUDIOS</code></td><td><span class="src">Dockerfile (ARG), .env.example, src/</span></td></tr>
     <tr><td>Marketplace env: server-only</td><td><code>DATABASE_URL</code>, <code>DIRECT_URL</code>, <code>SUPABASE_SERVICE_ROLE_KEY</code>, <code>BOOK_SPA_FUNCTIONS_URL</code>, <code>BOOK_SPA_MARKETPLACE_SECRET</code>, <code>RESEND_API_KEY</code>, <code>OTP_SECRET</code>, <code>WARM_LIVE_CACHE</code></td><td><span class="src">.github/workflows/deploy.yml (runtime .env block)</span></td></tr>
     <tr><td>Other marketplace GitHub secrets</td><td><code>PROD_NEXT_PUBLIC_SUPABASE_URL</code>, <code>PROD_NEXT_PUBLIC_SUPABASE_ANON_KEY</code>, <code>PROD_DATABASE_URL</code>, <code>PROD_DIRECT_URL</code>, <code>PROD_SUPABASE_SERVICE_ROLE_KEY</code>, <code>PROD_RESEND_API_KEY</code>, <code>PROD_OTP_SECRET</code>, <code>VPS_HOST</code>, <code>VPS_USER</code>, <code>VPS_SSH_KEY</code></td><td><span class="src">.github/workflows/deploy.yml</span></td></tr>
     <tr><td>Marketplace DB tables (rows)</td><td>providers 22 · collections 5 · collection_providers 35 · profiles 26 · profile_factors 4 · saved_studios 2 · referral_codes 0 · referrals 0 · consents 0 · events 0</td><td><span class="src">read-only catalog query, counts only, 2026-12-08</span></td></tr>
     <tr><td>Sign-in methods in use / storage</td><td>email, google · bucket <code>avatars</code> (public read)</td><td><span class="src">read-only catalog query, 2026-12-08</span></td></tr>
-    <tr><td>Hosts</td><td>zennly.io (marketplace) · app.zennly.io (bookX prod) · dev-app.zennly.io (bookX staging)</td><td><span class="src">docker-compose.yml (both repos), bookX docker-compose.dev.yml</span></td></tr>
+    <tr><td>Hosts</td><td>zennly.io (marketplace) · app.zennly.io and zenly.zunkireelabs.com (bookX prod) · dev-app.zennly.io and dev-zenly.zunkireelabs.com (bookX staging)</td><td><span class="src">docker-compose.yml (both repos), bookX docker-compose.dev.yml</span></td></tr>
+    <tr><td>Servers and network</td><td>bookX prod and staging: one Contabo Ubuntu VPS, "Sagarmatha". Traefik on each server (reverse proxy + Let's Encrypt). DNS at dns-parking.com (Cloudflare anycast, DNS only: plain A records, no proxy or CDN). No load balancer, no WAF. Marketplace server: see unverified #2.</td><td><span class="src">infra, 8 Dec; docker-compose.yml (Traefik labels, both repos)</span></td></tr>
   </tbody>
 </table>
 
@@ -412,15 +420,12 @@
 <h2>8. Not yet verified</h2>
 <div class="box unverified">
   <ol>
-    <li><strong>Which projects production uses.</strong> The developer's local <code>.env</code> points the marketplace at bookX <em>staging</em> (<code>snzcckzfmpboeqkktmwy</code>). Production's bookX URL is a GitHub secret we can't read back, and we expect it to be <code>pmbvogiphelmpjdalmtv</code>. The marketplace's own prod project is also only confirmed from the local <code>.env</code>.</li>
-    <li><strong>Server hosting.</strong> We don't know which company or region hosts the VPS(es), or whether zennly.io and app.zennly.io share one server.</li>
-    <li><strong>bookX's region today</strong> (it is moving to Mumbai; see below).</li>
+    <li><strong>Which projects production uses.</strong> The developer's local <code>.env</code> points the marketplace at bookX <em>staging</em> (<code>snzcckzfmpboeqkktmwy</code>). Production's bookX URL is a GitHub secret we can't read back, and we expect it to be <code>pmbvogiphelmpjdalmtv</code> (until 15 Dec). The marketplace's own prod project is also only confirmed from the local <code>.env</code>.</li>
+    <li><strong>Where zennly.io runs.</strong> It is a Contabo VPS. Infra's records say it has its own server ("Kangchenjunga", since 5 Oct), but public DNS today points zennly.io at the bookX server ("Sagarmatha"). This is being confirmed. The data centre region of both servers is also unknown.</li>
+    <li><strong>bookX's current region</strong>, until the 15 Dec move to Mumbai (see below).</li>
     <li><strong>Who sends the marketplace sign-in emails.</strong> A comment says Resend over SMTP, but that setting is in the Supabase dashboard, not in code.</li>
-    <li><strong>"3 bookX secrets".</strong> The deploy file uses 4. We also haven't confirmed that our one <code>BOOK_SPA_MARKETPLACE_SECRET</code> equals both of bookX's <code>MARKETPLACE_BOOKING_SECRET</code> and <code>MARKETPLACE_LOOKUP_SECRET</code>, though the code requires it.</li>
     <li><strong>Names of the 2 linked studios.</strong> Counts only, by the rules for this task.</li>
     <li><strong>Production switches.</strong> <code>NEXT_PUBLIC_ENGINE_BOOKING</code> and <code>NEXT_PUBLIC_TRACK_EVENTS</code> are GitHub variables. The empty <code>events</code> table suggests tracking is off.</li>
-    <li><strong>Deployed bookX edge functions.</strong> They are deployed by hand, so prod may not match the repo; <code>pin-login</code> isn't in the repo at all.</li>
-    <li><strong>Customer messages from bookX.</strong> Does a marketplace booking also email or SMS the customer? Nothing in the create-booking path does; outreach rules might.</li>
     <li><strong>A stale code comment.</strong> A comment in <code>src/app/(marketplace)/api/auth/me/route.ts</code> says bookX's booking page reads it through a proxy. bookX origin/main has no such call, and production has no proxy, so we treat the link as one-way.</li>
   </ol>
 </div>
@@ -428,7 +433,7 @@
 <!-- ============================================================ 9. NEXT -->
 <h2>9. Coming next</h2>
 <div class="note">
-  <strong>v2: bookX moves to Mumbai on 15 December.</strong> If the bookX project's URL or ref changes, the four bookX GitHub secrets on the marketplace change with it, and this map becomes <code>zennly-architecture-v2.html</code>. This file then stays as it is, with only its top label changed to "SUPERSEDED by v2".
+  <strong>v2: bookX moves to Mumbai on 15 December 2026.</strong> bookX prod is <code>pmbvogiphelmpjdalmtv</code> until 15 Dec 2026, then <code>ampkexqlefnjujvczldb</code> (Mumbai, ap-south-1). The four bookX GitHub secrets on the marketplace change with it, and this map becomes <code>zennly-architecture-v2.html</code> after the move. This file then stays as it is, with only its top label changed to "SUPERSEDED by v2".
 </div>
 
 <footer>
