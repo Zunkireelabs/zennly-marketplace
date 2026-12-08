@@ -1,17 +1,19 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { fetchEngineBranchHours, fetchEngineClosedRanges, type EngineBranch } from "@/lib/booking/engine-data";
+import { fetchEngineClosedRanges, type ClosedRange, type EngineBranch } from "@/lib/booking/engine-data";
 import { getNepalToday } from "@/lib/booking/engine-availability";
-import { branchToday, type BranchToday } from "@/lib/booking/booking-route";
+import { branchToday } from "@/lib/booking/booking-route";
 import { Notice, StepHeader } from "./ui";
 import { useBookFlow } from "./flow";
 
 /** ① Choose a location. A one-branch studio never sees this: it moves straight on to Services. */
 export function LocationStep() {
   const { provider, engine, params, go } = useBookFlow();
-  const { branches, branchesLoaded, branchStatus } = engine;
-  const [today, setToday] = useState<Record<string, BranchToday>>({});
+  const { branches, branchesLoaded, branchStatus, branchHours } = engine;
+  // Today's closed days per branch (null = couldn't be read). Hours come from the engine hook
+  // (the server's read when seeded), so only this is read here, live (ZMKT-59).
+  const [closed, setClosed] = useState<Record<string, ClosedRange[] | null>>({});
 
   // One branch: nothing to choose. replace, so Back doesn't land here and bounce forward again.
   useEffect(() => {
@@ -23,13 +25,8 @@ export function LocationStep() {
     if (branches.length < 2) return;
     let cancelled = false;
     const date = getNepalToday();
-    Promise.all(
-      branches.map(async (b) => {
-        const [hours, closed] = await Promise.all([fetchEngineBranchHours(b.id), fetchEngineClosedRanges(b.id, date, date)]);
-        return [b.id, branchToday(hours, closed)] as const;
-      })
-    ).then((entries) => {
-      if (!cancelled) setToday(Object.fromEntries(entries));
+    Promise.all(branches.map(async (b) => [b.id, await fetchEngineClosedRanges(b.id, date, date)] as const)).then((entries) => {
+      if (!cancelled) setClosed(Object.fromEntries(entries));
     });
     return () => {
       cancelled = true;
@@ -53,7 +50,8 @@ export function LocationStep() {
           <ul className="mt-5 grid gap-4 sm:grid-cols-2">
             {branches.map((b) => {
               const disabled = branchStatus[b.id]?.bookable === false;
-              const t = today[b.id];
+              // Shown once both are in, as before: no "Open now" that flips to "Closed".
+              const t = b.id in closed && b.id in branchHours ? branchToday(branchHours[b.id], closed[b.id]) : undefined;
               return (
                 <li key={b.id}>
                   <button

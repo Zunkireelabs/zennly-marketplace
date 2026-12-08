@@ -83,7 +83,8 @@ async function fetchBranchScope(base: string, key: string, orgSlug: string) {
         }
       : null;
     const roomCount = roomRows ? roomRows.filter((r) => r.branch_id === b.id).length : null;
-    return { branch: b, hours, bookable: branchBookability({ hours, roomCount, enableRooms }).bookable };
+    const bookability = branchBookability({ hours, roomCount, enableRooms });
+    return { branch: b, hours, roomCount, bookability, bookable: bookability.bookable };
   });
   return { org: org as Record<string, unknown>, perBranch };
 }
@@ -222,7 +223,21 @@ function buildSeed(rows: Record<string, unknown>[], scope: BranchScope | null, l
     excludedByBranch: Object.fromEntries(scope.perBranch.map((b) => [b.branch.id, b.branch.excluded_service_categories ?? []])),
     services: rows.map(toEngineService),
     links,
+    branchInfo: branchInfoFor(scope.perBranch),
   };
+}
+
+/** ZMKT-59: only when every branch's hours AND rooms were read, so the browser never trusts a guess. */
+function branchInfoFor(perBranch: BranchScope["perBranch"]): EngineSeed["branchInfo"] {
+  if (!perBranch.every((b) => b.hours && b.roomCount !== null)) return null;
+  // The same shape the browser's fetchEngineBranchHours returns (its rows carry no branch_id).
+  return Object.fromEntries(
+    perBranch.map(({ branch, hours, bookability }) => {
+      const h = hours as BranchHours;
+      const weekly = h.weekly.map(({ day_of_week, start_time, end_time, is_day_off }) => ({ day_of_week, start_time, end_time, is_day_off }));
+      return [branch.id, { hours: { ...h, weekly }, bookability }];
+    })
+  );
 }
 
 async function readLiveServices(orgSlug: string, scopeToBranches: boolean): Promise<LiveServices | null> {

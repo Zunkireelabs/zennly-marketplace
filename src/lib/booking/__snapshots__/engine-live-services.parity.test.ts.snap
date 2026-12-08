@@ -1099,6 +1099,115 @@ exports[`the booking pages' seed, from the same reads (ZMKT-55) > scope off: org
 
 exports[`the booking pages' seed, from the same reads (ZMKT-55) > scope on: full studio 1`] = `
 {
+  "branchInfo": {
+    "b0000000-0000-4000-8000-00000000000a": {
+      "bookability": {
+        "bookable": true,
+      },
+      "hours": {
+        "closeTime": "20:00",
+        "openTime": "09:00",
+        "weekly": [
+          {
+            "day_of_week": 0,
+            "end_time": "20:00",
+            "is_day_off": false,
+            "start_time": "09:00",
+          },
+          {
+            "day_of_week": 1,
+            "end_time": "20:00",
+            "is_day_off": false,
+            "start_time": "09:00",
+          },
+          {
+            "day_of_week": 2,
+            "end_time": "20:00",
+            "is_day_off": false,
+            "start_time": "09:00",
+          },
+          {
+            "day_of_week": 3,
+            "end_time": "20:00",
+            "is_day_off": false,
+            "start_time": "09:00",
+          },
+          {
+            "day_of_week": 4,
+            "end_time": "20:00",
+            "is_day_off": false,
+            "start_time": "09:00",
+          },
+          {
+            "day_of_week": 5,
+            "end_time": "20:00",
+            "is_day_off": false,
+            "start_time": "09:00",
+          },
+          {
+            "day_of_week": 6,
+            "end_time": "20:00",
+            "is_day_off": true,
+            "start_time": "09:00",
+          },
+        ],
+      },
+    },
+    "b0000000-0000-4000-8000-00000000000b": {
+      "bookability": {
+        "bookable": false,
+        "reason": "no-rooms",
+      },
+      "hours": {
+        "closeTime": "18:00",
+        "openTime": "10:00",
+        "weekly": [
+          {
+            "day_of_week": 0,
+            "end_time": "18:00",
+            "is_day_off": false,
+            "start_time": "10:00",
+          },
+          {
+            "day_of_week": 1,
+            "end_time": "18:00",
+            "is_day_off": false,
+            "start_time": "10:00",
+          },
+          {
+            "day_of_week": 2,
+            "end_time": "18:00",
+            "is_day_off": false,
+            "start_time": "10:00",
+          },
+          {
+            "day_of_week": 3,
+            "end_time": "18:00",
+            "is_day_off": false,
+            "start_time": "10:00",
+          },
+          {
+            "day_of_week": 4,
+            "end_time": "18:00",
+            "is_day_off": false,
+            "start_time": "10:00",
+          },
+          {
+            "day_of_week": 5,
+            "end_time": "18:00",
+            "is_day_off": false,
+            "start_time": "10:00",
+          },
+          {
+            "day_of_week": 6,
+            "end_time": "18:00",
+            "is_day_off": false,
+            "start_time": "10:00",
+          },
+        ],
+      },
+    },
+  },
   "branches": [
     {
       "address": null,
@@ -1221,6 +1330,7 @@ exports[`the booking pages' seed, from the same reads (ZMKT-55) > scope on: full
 
 exports[`the booking pages' seed, from the same reads (ZMKT-55) > scope on: hours read fails 1`] = `
 {
+  "branchInfo": null,
   "branches": [
     {
       "address": null,
@@ -1345,6 +1455,61 @@ exports[`the booking pages' seed, from the same reads (ZMKT-55) > scope on: link
 
 exports[`the booking pages' seed, from the same reads (ZMKT-55) > scope on: narrowing empties the list (kept org-wide) 1`] = `
 {
+  "branchInfo": {
+    "b0000000-0000-4000-8000-00000000000a": {
+      "bookability": {
+        "bookable": true,
+      },
+      "hours": {
+        "closeTime": "20:00",
+        "openTime": "09:00",
+        "weekly": [
+          {
+            "day_of_week": 0,
+            "end_time": "20:00",
+            "is_day_off": false,
+            "start_time": "09:00",
+          },
+          {
+            "day_of_week": 1,
+            "end_time": "20:00",
+            "is_day_off": false,
+            "start_time": "09:00",
+          },
+          {
+            "day_of_week": 2,
+            "end_time": "20:00",
+            "is_day_off": false,
+            "start_time": "09:00",
+          },
+          {
+            "day_of_week": 3,
+            "end_time": "20:00",
+            "is_day_off": false,
+            "start_time": "09:00",
+          },
+          {
+            "day_of_week": 4,
+            "end_time": "20:00",
+            "is_day_off": false,
+            "start_time": "09:00",
+          },
+          {
+            "day_of_week": 5,
+            "end_time": "20:00",
+            "is_day_off": false,
+            "start_time": "09:00",
+          },
+          {
+            "day_of_week": 6,
+            "end_time": "20:00",
+            "is_day_off": true,
+            "start_time": "09:00",
+          },
+        ],
+      },
+    },
+  },
   "branches": [
     {
       "address": null,
@@ -1460,6 +1625,116 @@ exports[`the booking pages' seed, from the same reads (ZMKT-55) > scope on: no a
 
 exports[`the booking pages' seed, from the same reads (ZMKT-55) > scope on: no branch bookable (pool falls back to all) 1`] = `
 {
+  "branchInfo": {
+    "b0000000-0000-4000-8000-00000000000a": {
+      "bookability": {
+        "bookable": false,
+        "reason": "no-rooms",
+      },
+      "hours": {
+        "closeTime": "20:00",
+        "openTime": "09:00",
+        "weekly": [
+          {
+            "day_of_week": 0,
+            "end_time": "20:00",
+            "is_day_off": false,
+            "start_time": "09:00",
+          },
+          {
+            "day_of_week": 1,
+            "end_time": "20:00",
+            "is_day_off": false,
+            "start_time": "09:00",
+          },
+          {
+            "day_of_week": 2,
+            "end_time": "20:00",
+            "is_day_off": false,
+            "start_time": "09:00",
+          },
+          {
+            "day_of_week": 3,
+            "end_time": "20:00",
+            "is_day_off": false,
+            "start_time": "09:00",
+          },
+          {
+            "day_of_week": 4,
+            "end_time": "20:00",
+            "is_day_off": false,
+            "start_time": "09:00",
+          },
+          {
+            "day_of_week": 5,
+            "end_time": "20:00",
+            "is_day_off": false,
+            "start_time": "09:00",
+          },
+          {
+            "day_of_week": 6,
+            "end_time": "20:00",
+            "is_day_off": true,
+            "start_time": "09:00",
+          },
+        ],
+      },
+    },
+    "b0000000-0000-4000-8000-00000000000b": {
+      "bookability": {
+        "bookable": false,
+        "reason": "no-rooms",
+      },
+      "hours": {
+        "closeTime": "18:00",
+        "openTime": "10:00",
+        "weekly": [
+          {
+            "day_of_week": 0,
+            "end_time": "18:00",
+            "is_day_off": false,
+            "start_time": "10:00",
+          },
+          {
+            "day_of_week": 1,
+            "end_time": "18:00",
+            "is_day_off": false,
+            "start_time": "10:00",
+          },
+          {
+            "day_of_week": 2,
+            "end_time": "18:00",
+            "is_day_off": false,
+            "start_time": "10:00",
+          },
+          {
+            "day_of_week": 3,
+            "end_time": "18:00",
+            "is_day_off": false,
+            "start_time": "10:00",
+          },
+          {
+            "day_of_week": 4,
+            "end_time": "18:00",
+            "is_day_off": false,
+            "start_time": "10:00",
+          },
+          {
+            "day_of_week": 5,
+            "end_time": "18:00",
+            "is_day_off": false,
+            "start_time": "10:00",
+          },
+          {
+            "day_of_week": 6,
+            "end_time": "18:00",
+            "is_day_off": false,
+            "start_time": "10:00",
+          },
+        ],
+      },
+    },
+  },
   "branches": [
     {
       "address": null,
@@ -1582,6 +1857,115 @@ exports[`the booking pages' seed, from the same reads (ZMKT-55) > scope on: no b
 
 exports[`the booking pages' seed, from the same reads (ZMKT-55) > scope on: no links at all 1`] = `
 {
+  "branchInfo": {
+    "b0000000-0000-4000-8000-00000000000a": {
+      "bookability": {
+        "bookable": true,
+      },
+      "hours": {
+        "closeTime": "20:00",
+        "openTime": "09:00",
+        "weekly": [
+          {
+            "day_of_week": 0,
+            "end_time": "20:00",
+            "is_day_off": false,
+            "start_time": "09:00",
+          },
+          {
+            "day_of_week": 1,
+            "end_time": "20:00",
+            "is_day_off": false,
+            "start_time": "09:00",
+          },
+          {
+            "day_of_week": 2,
+            "end_time": "20:00",
+            "is_day_off": false,
+            "start_time": "09:00",
+          },
+          {
+            "day_of_week": 3,
+            "end_time": "20:00",
+            "is_day_off": false,
+            "start_time": "09:00",
+          },
+          {
+            "day_of_week": 4,
+            "end_time": "20:00",
+            "is_day_off": false,
+            "start_time": "09:00",
+          },
+          {
+            "day_of_week": 5,
+            "end_time": "20:00",
+            "is_day_off": false,
+            "start_time": "09:00",
+          },
+          {
+            "day_of_week": 6,
+            "end_time": "20:00",
+            "is_day_off": true,
+            "start_time": "09:00",
+          },
+        ],
+      },
+    },
+    "b0000000-0000-4000-8000-00000000000b": {
+      "bookability": {
+        "bookable": false,
+        "reason": "no-rooms",
+      },
+      "hours": {
+        "closeTime": "18:00",
+        "openTime": "10:00",
+        "weekly": [
+          {
+            "day_of_week": 0,
+            "end_time": "18:00",
+            "is_day_off": false,
+            "start_time": "10:00",
+          },
+          {
+            "day_of_week": 1,
+            "end_time": "18:00",
+            "is_day_off": false,
+            "start_time": "10:00",
+          },
+          {
+            "day_of_week": 2,
+            "end_time": "18:00",
+            "is_day_off": false,
+            "start_time": "10:00",
+          },
+          {
+            "day_of_week": 3,
+            "end_time": "18:00",
+            "is_day_off": false,
+            "start_time": "10:00",
+          },
+          {
+            "day_of_week": 4,
+            "end_time": "18:00",
+            "is_day_off": false,
+            "start_time": "10:00",
+          },
+          {
+            "day_of_week": 5,
+            "end_time": "18:00",
+            "is_day_off": false,
+            "start_time": "10:00",
+          },
+          {
+            "day_of_week": 6,
+            "end_time": "18:00",
+            "is_day_off": false,
+            "start_time": "10:00",
+          },
+        ],
+      },
+    },
+  },
   "branches": [
     {
       "address": null,
@@ -1691,6 +2075,114 @@ exports[`the booking pages' seed, from the same reads (ZMKT-55) > scope on: org 
 
 exports[`the booking pages' seed, from the same reads (ZMKT-55) > scope on: rooms off for the industry 1`] = `
 {
+  "branchInfo": {
+    "b0000000-0000-4000-8000-00000000000a": {
+      "bookability": {
+        "bookable": true,
+      },
+      "hours": {
+        "closeTime": "20:00",
+        "openTime": "09:00",
+        "weekly": [
+          {
+            "day_of_week": 0,
+            "end_time": "20:00",
+            "is_day_off": false,
+            "start_time": "09:00",
+          },
+          {
+            "day_of_week": 1,
+            "end_time": "20:00",
+            "is_day_off": false,
+            "start_time": "09:00",
+          },
+          {
+            "day_of_week": 2,
+            "end_time": "20:00",
+            "is_day_off": false,
+            "start_time": "09:00",
+          },
+          {
+            "day_of_week": 3,
+            "end_time": "20:00",
+            "is_day_off": false,
+            "start_time": "09:00",
+          },
+          {
+            "day_of_week": 4,
+            "end_time": "20:00",
+            "is_day_off": false,
+            "start_time": "09:00",
+          },
+          {
+            "day_of_week": 5,
+            "end_time": "20:00",
+            "is_day_off": false,
+            "start_time": "09:00",
+          },
+          {
+            "day_of_week": 6,
+            "end_time": "20:00",
+            "is_day_off": true,
+            "start_time": "09:00",
+          },
+        ],
+      },
+    },
+    "b0000000-0000-4000-8000-00000000000b": {
+      "bookability": {
+        "bookable": true,
+      },
+      "hours": {
+        "closeTime": "18:00",
+        "openTime": "10:00",
+        "weekly": [
+          {
+            "day_of_week": 0,
+            "end_time": "18:00",
+            "is_day_off": false,
+            "start_time": "10:00",
+          },
+          {
+            "day_of_week": 1,
+            "end_time": "18:00",
+            "is_day_off": false,
+            "start_time": "10:00",
+          },
+          {
+            "day_of_week": 2,
+            "end_time": "18:00",
+            "is_day_off": false,
+            "start_time": "10:00",
+          },
+          {
+            "day_of_week": 3,
+            "end_time": "18:00",
+            "is_day_off": false,
+            "start_time": "10:00",
+          },
+          {
+            "day_of_week": 4,
+            "end_time": "18:00",
+            "is_day_off": false,
+            "start_time": "10:00",
+          },
+          {
+            "day_of_week": 5,
+            "end_time": "18:00",
+            "is_day_off": false,
+            "start_time": "10:00",
+          },
+          {
+            "day_of_week": 6,
+            "end_time": "18:00",
+            "is_day_off": false,
+            "start_time": "10:00",
+          },
+        ],
+      },
+    },
+  },
   "branches": [
     {
       "address": null,
@@ -1813,6 +2305,7 @@ exports[`the booking pages' seed, from the same reads (ZMKT-55) > scope on: room
 
 exports[`the booking pages' seed, from the same reads (ZMKT-55) > scope on: rooms read fails 1`] = `
 {
+  "branchInfo": null,
   "branches": [
     {
       "address": null,
