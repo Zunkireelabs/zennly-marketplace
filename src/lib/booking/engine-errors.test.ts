@@ -16,6 +16,7 @@ const BOOKX_CODES = [
   "ROOM_FULL", "ROOMS_FULL", "THERAPIST_CONFLICT", "BRANCH_ONLINE_CAPACITY", "INVALID_THERAPIST",
   "THERAPIST_INACTIVE", "THERAPIST_ABSENT", "THERAPIST_CHECKED_OUT", "THERAPIST_NOT_ELIGIBLE", "THERAPIST_NOT_ONLINE",
   "ON_LEAVE", "OVERLAP", "BLOCKED", "ON_BREAK", "INVALID_GENDER_PREFERENCE",
+  "OFF_SHIFT", "OTHER_BRANCH", "THERAPIST_NOT_FOUND", "OVERRIDE_NOT_ALLOWED",
   "IDEMPOTENCY_KEY_CONFLICT", "UNAUTHENTICATED", "UNAUTHORIZED", "INVALID_REQUEST", "INVALID_JSON",
   "MISSING_FIELD", "FORBIDDEN", "METHOD_NOT_ALLOWED", "SERVER_MISCONFIGURED",
 ];
@@ -34,6 +35,13 @@ describe("bookingErrorMessage", () => {
     expect(bookingErrorMessage("OUTSIDE_OPENING_HOURS")).toMatch(/opening hours/i);
     expect(bookingErrorMessage("CLOSED_DATE")).toMatch(/closed/i);
     expect(bookingErrorMessage("IN_THE_PAST")).toMatch(/passed/i);
+  });
+
+  it("ZMKT-61: the staff-guard codes say what happened", () => {
+    expect(bookingErrorMessage("OFF_SHIFT")).toBe("That staff member isn't working then. Please pick another time.");
+    expect(bookingErrorMessage("OTHER_BRANCH")).toBe("That staff member is at another location then. Please pick another time.");
+    expect(bookingErrorMessage("THERAPIST_NOT_FOUND")).toBe(bookingErrorMessage("INVALID_THERAPIST"));
+    expect(bookingErrorMessage("OVERRIDE_NOT_ALLOWED")).toBe("That time isn't available. Please pick another time.");
   });
 
   it("an unknown code gets the safe default", () => {

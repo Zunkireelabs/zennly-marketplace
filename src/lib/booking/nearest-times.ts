@@ -43,7 +43,7 @@ export function nextFreeDay(days: readonly SoloDay[], date: string): string | nu
 /** The failures where the same professional and service are fine but the time is gone: offer nearby times. */
 const TIME_GONE = new Set(["THERAPIST_CONFLICT", "ROOM_FULL", "ROOMS_FULL", "BRANCH_ONLINE_CAPACITY"]);
 /** The failures that are about the professional: send the customer back to choose again. */
-const STAFF_PROBLEM = new Set(["THERAPIST_NOT_ELIGIBLE", "THERAPIST_INACTIVE", "THERAPIST_ABSENT", "THERAPIST_CHECKED_OUT", "INVALID_THERAPIST", "THERAPIST_NOT_ONLINE"]);
+const STAFF_PROBLEM = new Set(["THERAPIST_NOT_ELIGIBLE", "THERAPIST_INACTIVE", "THERAPIST_ABSENT", "THERAPIST_CHECKED_OUT", "INVALID_THERAPIST", "THERAPIST_NOT_ONLINE", "THERAPIST_NOT_FOUND"]);
 
 export const isTimeGoneCode = (code: string | undefined | null): boolean => Boolean(code && TIME_GONE.has(code));
 export const isStaffProblemCode = (code: string | undefined | null): boolean => Boolean(code && STAFF_PROBLEM.has(code));
