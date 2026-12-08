@@ -41,6 +41,8 @@ const MESSAGES: Record<string, string> = {
   THERAPIST_CONFLICT: SLOT_TAKEN,
   BRANCH_ONLINE_CAPACITY: "This time is fully booked online. Please choose another time.",
   INVALID_THERAPIST: NO_STAFF,
+  // ZMKT-61: from check_therapist_booking_guards (bookX migration 433). Not found is a gone professional, like INVALID_THERAPIST.
+  THERAPIST_NOT_FOUND: NO_STAFF,
   THERAPIST_INACTIVE: NO_STAFF,
   THERAPIST_ABSENT: "That staff member isn't available on this date. Please pick another time.",
   THERAPIST_CHECKED_OUT: "That staff member has finished for the day. Please pick another time.",
@@ -51,6 +53,10 @@ const MESSAGES: Record<string, string> = {
   OVERLAP: SLOT_TAKEN,
   BLOCKED: "That time isn't available. Please pick another time.",
   ON_BREAK: "That staff member is on a break then. Please pick another time.",
+  OFF_SHIFT: "That staff member isn't working then. Please pick another time.",
+  OTHER_BRANCH: "That staff member is at another location then. Please pick another time.",
+  // An online customer never has a manager override, so this is just "that time can't be booked".
+  OVERRIDE_NOT_ALLOWED: "That time isn't available. Please pick another time.",
   INVALID_GENDER_PREFERENCE: "That staff preference isn't available. Please pick another option or time.",
 
   // Sign-in and request problems (nothing was booked).

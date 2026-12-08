@@ -37,6 +37,14 @@ describe("which refusals get which recovery", () => {
     for (const c of ["THERAPIST_CONFLICT", "ROOM_FULL", "ROOMS_FULL", "BRANCH_ONLINE_CAPACITY"]) expect(isTimeGoneCode(c)).toBe(true);
     for (const c of ["THERAPIST_NOT_ELIGIBLE", "THERAPIST_INACTIVE", "THERAPIST_ABSENT", "THERAPIST_CHECKED_OUT", "INVALID_THERAPIST", "THERAPIST_NOT_ONLINE"]) expect(isStaffProblemCode(c)).toBe(true);
     expect(isTimeGoneCode("CLOSED_DATE")).toBe(false);
+    // ZMKT-61: a professional bookX can't find goes back to the professional step, like INVALID_THERAPIST.
+    expect(isStaffProblemCode("THERAPIST_NOT_FOUND")).toBe(true);
+    expect(isTimeGoneCode("THERAPIST_NOT_FOUND")).toBe(false);
+    // The other new guard codes keep the plain message, no special recovery (TIME_GONE unchanged).
+    for (const c of ["OFF_SHIFT", "OTHER_BRANCH", "OVERRIDE_NOT_ALLOWED"]) {
+      expect(isTimeGoneCode(c)).toBe(false);
+      expect(isStaffProblemCode(c)).toBe(false);
+    }
     expect(isStaffProblemCode(undefined)).toBe(false);
   });
 });
