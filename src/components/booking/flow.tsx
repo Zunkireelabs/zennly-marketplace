@@ -361,7 +361,9 @@ function Inner({ provider, seed, children }: { provider: Provider; seed: EngineS
         storeBooked(provider.slug, summary);
         router.replace(bookUrl(provider.slug, "done", { branch: selectedBranch.id }));
       } else if (settled.kind === "refused" && isStaffProblemCode(settled.errorCode)) {
-        // The professional can't take it: back to choosing one, with a plain message there.
+        // The professional can't take it: back to choosing one, with a plain message there. Ask for the list
+        // again first, so someone just switched off (or no longer eligible) drops out of it.
+        loadTherapists(service.id);
         go("professional", { branch: selectedBranch.id, service: service.id, notice: "staff" }, "replace");
       } else if (settled.kind === "refused") {
         setConfirmError(bookingErrorMessage(settled.errorCode));
@@ -375,7 +377,7 @@ function Inner({ provider, seed, children }: { provider: Provider; seed: EngineS
         setOutcomeUnknown(true);
       }
     },
-    [user, rememberForLogin, openLogin, selectedBranch, service, params, provider.slug, router, studioPhone, staffMember, staff.withLabel, go, refreshAvailability, availabilityVersion]
+    [user, rememberForLogin, openLogin, selectedBranch, service, params, provider.slug, router, studioPhone, staffMember, staff.withLabel, go, refreshAvailability, availabilityVersion, loadTherapists]
   );
 
   const value: Flow = {
