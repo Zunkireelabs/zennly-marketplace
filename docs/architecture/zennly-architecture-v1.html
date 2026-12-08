@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Zennly: system architecture v1 (marketplace + bookX)</title>
+<style>
+  :root {
+    --ink: #1d2330; --muted: #5d6676; --line: #d9dee7; --bg: #f6f7f9; --card: #fff;
+    --browser: #2563eb; --browser-bg: #eaf1ff;
+    --server: #0f766e; --server-bg: #e6f6f4;
+    --edge: #b45309; --edge-bg: #fdf3e4;
+    --ext: #7c3aed; --ext-bg: #f3edff;
+    --grey: #6b7280; --grey-bg: #eef0f3;
+    --mkt: #0f766e; --bx: #b45309;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 16px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; color: var(--ink); background: var(--bg); }
+  main { max-width: 1240px; margin: 0 auto; padding: 16px; }
+  h1 { font-size: 1.6rem; margin: 12px 0 4px; }
+  h2 { font-size: 1.25rem; margin: 40px 0 6px; padding-top: 10px; border-top: 1px solid var(--line); }
+  h3 { font-size: 1rem; margin: 0 0 4px; }
+  p { margin: 6px 0; }
+  .lead { color: var(--muted); max-width: 75ch; }
+  .version { display: inline-block; background: #111827; color: #fff; font-weight: 700; font-size: 1.05rem; padding: 10px 16px; border-radius: 10px; }
+  .version b { color: #4ade80; }
+  .tech { display: block; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .76rem; color: var(--muted); word-break: break-word; margin-top: 2px; }
+  .src { display: block; margin-top: 6px; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .7rem; color: #8a93a3; word-break: break-all; }
+  .src::before { content: "source: "; font-weight: 600; }
+  code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .85em; background: var(--grey-bg); padding: 1px 4px; border-radius: 4px; word-break: break-word; }
+  .legend { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 12px 0; font-size: .85rem; color: var(--muted); }
+  .tag { display: inline-block; font-size: .7rem; font-weight: 700; padding: 2px 8px; border-radius: 999px; white-space: nowrap; vertical-align: middle; }
+  .t-browser { background: var(--browser-bg); color: var(--browser); }
+  .t-server { background: var(--server-bg); color: var(--server); }
+  .t-edge { background: var(--edge-bg); color: var(--edge); }
+  .t-ext { background: var(--ext-bg); color: var(--ext); }
+  .t-unv { background: var(--grey-bg); color: var(--grey); }
+
+  /* ---- Big picture: two systems side by side ---- */
+  .people { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 14px; }
+  .person { text-align: center; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 10px; }
+  .down { text-align: center; font-size: 1.4rem; line-height: 1; color: #111827; }
+  .systems { display: grid; grid-template-columns: 1fr 260px 1fr; gap: 0; align-items: stretch; }
+  .system { border-radius: 16px; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+  .system.mkt { background: #effaf8; border: 3px solid var(--mkt); }
+  .system.bx { background: #fef8ef; border: 3px solid var(--bx); }
+  .system > h3 { font-size: 1.15rem; }
+  .usedby { display: none; font-size: .85rem; color: var(--muted); margin-top: -6px; }
+  .bridge { display: flex; flex-direction: column; justify-content: center; gap: 8px; padding: 0 8px; }
+  .wire { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; font-size: .82rem; }
+  .wire .dir { font-weight: 700; font-size: .8rem; }
+  .oneway { text-align: center; font-weight: 700; font-size: .85rem; color: var(--muted); }
+  .box { background: var(--card); border: 2px solid var(--line); border-radius: 12px; padding: 12px; }
+  .box.server { border-color: var(--server); }
+  .box.edge { border-color: var(--edge); }
+  .box.ext { border-color: var(--ext); }
+  .box.db { border-color: #334155; }
+  .box.unverified { background: var(--grey-bg); border: 2px dashed #9ca3af; color: #4b5563; }
+  .box ul { margin: 6px 0 0; padding-left: 18px; }
+  .box li { margin: 2px 0; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 12px; }
+  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 12px; }
+
+  /* ---- Ownership ---- */
+  .own td:nth-child(2) { font-weight: 700; white-space: nowrap; }
+  .own .m { color: var(--mkt); } .own .b { color: var(--bx); }
+
+  /* ---- Calls ---- */
+  .calls { display: grid; gap: 10px; margin-top: 12px; }
+  .call { display: grid; grid-template-columns: 34px 1fr; gap: 10px; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
+  .num { width: 28px; height: 28px; border-radius: 50%; background: #111827; color: #fff; font-weight: 700; font-size: .85rem; display: flex; align-items: center; justify-content: center; }
+  .route { font-weight: 600; }
+
+  .flows { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 12px; }
+  .flow { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px; }
+  .flow ol { margin: 8px 0 0; padding-left: 20px; }
+  .flow li { margin: 0 0 10px; }
+  .flow.wide { grid-column: 1 / -1; }
+
+  table { width: 100%; border-collapse: collapse; background: var(--card); font-size: .88rem; margin-top: 10px; }
+  th, td { text-align: left; vertical-align: top; padding: 8px 10px; border-bottom: 1px solid var(--line); }
+  th { background: #eef1f5; font-size: .76rem; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+  .note { background: #fffbea; border: 1px solid #f5d77a; border-radius: 10px; padding: 12px 14px; margin-top: 12px; }
+  .warn { background: #fff1f0; border: 1px solid #f3b0a8; border-radius: 10px; padding: 12px 14px; margin-top: 12px; }
+  footer { color: var(--muted); font-size: .8rem; margin: 40px 0 20px; }
+
+  @media (max-width: 960px) {
+    .systems { grid-template-columns: 1fr; gap: 10px; }
+    .bridge { padding: 0; }
+    .people { display: none; }
+    .usedby { display: block; }
+    .flows, .grid2, .grid3 { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 600px) {
+    main { padding: 12px; }
+    h1 { font-size: 1.3rem; }
+    .version { font-size: .88rem; padding: 8px 12px; }
+    table.stack thead { display: none; }
+    table.stack tr { display: block; border-bottom: 2px solid var(--line); padding: 6px 0; }
+    table.stack td { display: block; border: 0; padding: 3px 10px; }
+    table.stack td:first-child { font-weight: 700; }
+  }
+</style>
+</head>
+<body>
+<main>
+
+<!-- When this version is superseded, change ONLY the next line, to: SUPERSEDED by vN -->
+<div class="version" id="version-label">v1 · <b>CURRENT</b> · as of 2026-12-08 · main @ 73dfb59</div>
+
+<h1>How Zennly works: the marketplace and bookX</h1>
+<p class="lead">Zennly is <strong>two systems</strong>, and each has its own database. <strong>zennly.io</strong> (the marketplace) is where customers find studios and book. <strong>bookX</strong> is the studios' back office, where their staff run bookings, staff, services and money. The marketplace sends bookings into bookX. Plain words come first; the technical names are in small grey text. Every box names the file that proves it (<em>source:</em>). Anything not proven is in a <span class="tag t-unv">grey dashed</span> box.</p>
+
+<div class="legend">
+  <span><span class="tag t-browser">BROWSER</span> runs on the customer's phone</span>
+  <span><span class="tag t-server">OUR SERVER</span> runs on the zennly.io server</span>
+  <span><span class="tag t-edge">bookX EDGE FUNCTION</span> runs inside bookX's Supabase</span>
+  <span><span class="tag t-ext">OUTSIDE SERVICE</span></span>
+  <span><span class="tag t-unv">UNVERIFIED</span></span>
+</div>
+
+<!-- ============================================================ 1. BIG PICTURE -->
+<h2>1. The big picture</h2>
+
+<div class="people">
+  <div class="person">📱 <strong>Customers</strong><br><span class="tech">phone or browser</span></div>
+  <div class="person">🧑‍💼 <strong>Studio staff</strong> (admins, managers, therapists)<br><span class="tech">bookX web app</span></div>
+</div>
+<div class="people"><div class="down">↓</div><div class="down">↓</div></div>
+
+<div class="systems">
+  <!-- Marketplace -->
+  <div class="system mkt">
+    <h3>🌐 Marketplace: zennly.io</h3>
+    <p class="usedby">Used by 📱 customers, on their phone or browser</p>
+    <div class="box server">
+      <strong>The marketplace app</strong>
+      <p>Shows the studios, runs the booking steps and the customer's account.</p>
+      <span class="tech">Next.js 16 · Docker on our VPS behind Traefik · deployed by GitHub Actions on merge to main</span>
+      <span class="src">zennly-marketplace: .github/workflows/deploy.yml, docker-compose.yml, Dockerfile</span>
+    </div>
+    <div class="box db">
+      <strong>🗄️ Marketplace database</strong>
+      <p>Customer accounts and logins, profiles, studio listings, collections, favourites, referrals.</p>
+      <span class="tech">Supabase project (prod ref: GitHub secret) · Prisma · Supabase Auth · Storage "avatars"</span>
+      <span class="src">prisma/schema.prisma, src/lib/prisma.ts, src/lib/supabase/*</span>
+    </div>
+  </div>
+
+  <!-- The connection -->
+  <div class="bridge">
+    <div class="oneway">The connection: one way<br><span class="tech">marketplace → bookX</span></div>
+    <div class="wire"><span class="dir">① Customer's phone → bookX</span><br>reads staff, closed days, free times <span class="tag t-browser">BROWSER</span><span class="tech">public read-only key</span></div>
+    <div class="wire"><span class="dir">② Our server → bookX</span><br>reads services and prices <span class="tag t-server">OUR SERVER</span><span class="tech">public read-only key</span></div>
+    <div class="wire"><span class="dir">③ Our server → bookX private doors</span><br>is the studio live? · customer's visits · <strong>create the booking</strong> · email change <span class="tag t-edge">EDGE</span><span class="tech">shared secret</span></div>
+    <div class="oneway">bookX never calls the marketplace</div>
+  </div>
+
+  <!-- bookX -->
+  <div class="system bx">
+    <h3>📅 bookX: the studios' back office</h3>
+    <p class="usedby">Used by 🧑‍💼 studio staff (admins, managers, therapists)</p>
+    <div class="box edge">
+      <strong>The bookX web app</strong>
+      <p>Staff log in to manage bookings, calendar, staff, services, payments and reports. It also has its own public booking page per studio.</p>
+      <span class="tech">React + Vite SPA (book-spa) · nginx in Docker · app.zennly.io (prod), dev-app.zennly.io (staging)</span>
+      <span class="src">bookX: docker-compose.yml, docker-compose.dev.yml, src/Routes.jsx, CLAUDE.md</span>
+    </div>
+    <div class="box db">
+      <strong>🗄️ bookX database</strong>
+      <p>Studios and branches, services and prices, staff and shifts, <strong>every booking</strong>, payments and bills, the studio's own client list, memberships, notifications.</p>
+      <span class="tech">Separate Supabase project · prod pmbvogiphelmpjdalmtv · staging snzcckzfmpboeqkktmwy · edge functions + cron jobs</span>
+      <span class="src">bookX: CLAUDE.md (Supabase projects table), supabase/schema.sql, supabase/migration-*.sql</span>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================ 2. WHO OWNS WHAT -->
+<h2>2. Who owns which data</h2>
+<p class="lead">The most important thing on this page. Each kind of data has <strong>one home</strong>, and the other system only asks for it.</p>
+<table class="own stack">
+  <thead><tr><th>Data</th><th>Lives in</th><th>What the other side does</th></tr></thead>
+  <tbody>
+    <tr><td>Bookings (date, time, service, staff, status)</td><td class="b">bookX only</td><td>The marketplace never stores a booking. It creates one through bookX and asks bookX to show a customer's visits.<span class="src">src/app/(marketplace)/api/account/export/route.ts ("Bookings are NOT included"), api/booking/create/route.ts</span></td></tr>
+    <tr><td>Services, prices, staff, opening hours, closed days</td><td class="b">bookX only</td><td>The marketplace reads them live and keeps short-lived copies in memory (about 1 to 5 minutes).<span class="src">src/lib/booking/engine-live-services.ts, src/lib/booking/swr.ts</span></td></tr>
+    <tr><td>Is a studio switched on for online booking?</td><td class="b">bookX only</td><td>The marketplace asks every time, and never stores the answer.<span class="src">src/lib/booking/studio-status.ts; bookX migration-413-marketplace-status.sql</span></td></tr>
+    <tr><td>The studio's client list (customer records, memberships, vouchers)</td><td class="b">bookX only</td><td>A marketplace booking adds or links a client record by email. It never overwrites an existing one.<span class="src">bookX: supabase/migration-409-marketplace-create-booking.sql (create_customer_for_booking)</span></td></tr>
+    <tr><td>Customer accounts and logins (email, Google)</td><td class="m">Marketplace only</td><td>bookX doesn't know about marketplace logins. It trusts our server's shared secret and the verified email we pass on.<span class="src">bookX: supabase/functions/marketplace-create-booking/index.ts (header)</span></td></tr>
+    <tr><td>Customer profile (name, phone, gender, birth date, photo)</td><td class="m">Marketplace</td><td>Name, phone and gender are copied into the booking request. An email change is pushed to each connected studio.<span class="src">api/booking/create/route.ts, src/lib/account/contact-sync.ts</span></td></tr>
+    <tr><td>Studio listings (photos, description, area, collections)</td><td class="m">Marketplace</td><td>Each listing holds a link to its bookX studio (<code>engine_provider_id</code>, the bookX studio "slug").<span class="src">prisma/schema.prisma (Provider.engineProviderId)</span></td></tr>
+    <tr><td>Favourites, referrals, consents, activity events</td><td class="m">Marketplace only</td><td>bookX has its own separate referral system for studio clients.<span class="src">prisma/schema.prisma; bookX migration-067-customer-referrals.sql</span></td></tr>
+  </tbody>
+</table>
+
+<!-- ============================================================ 3. MARKETPLACE DETAIL -->
+<h2>3. Marketplace in detail (zennly.io)</h2>
+<div class="grid2">
+  <div class="box server">
+    <h3>The app and how it is deployed</h3>
+    <p>Merging to <code>main</code> starts GitHub Actions: (1) checks and a test build, (2) build the Docker image and push it to GitHub's registry, (3) update the database tables, (4) log in to the server over SSH, pull the image, restart, and check the site answers. A manual "Rollback" job puts back an older image.</p>
+    <span class="tech">ghcr.io/zunkireelabs/zennly-marketplace:prod · container zennly-marketplace-app-prod · Traefik + Let's Encrypt · zennly.io and www (www → zennly.io) · prisma migrate deploy in CI</span>
+    <span class="src">.github/workflows/deploy.yml, .github/workflows/rollback.yml, .github/workflows/ci.yml, docker-compose.yml, next.config.ts</span>
+    <p>On start, the server loads connected studios' services in advance so the first visitor doesn't wait.</p>
+    <span class="src">src/instrumentation.ts, src/lib/booking/warm-live-cache.ts</span>
+  </div>
+  <div class="box db">
+    <h3>Marketplace database</h3>
+    <ul>
+      <li><strong>Studio listings</strong>: 22, of which 2 are linked to bookX</li>
+      <li><strong>Collections</strong>: 5, plus which studios are in each</li>
+      <li><strong>Customer profiles</strong>: 26, plus their verified emails and phones</li>
+      <li><strong>Favourites</strong>, <strong>referral codes and referrals</strong></li>
+      <li><strong>Consents</strong> and <strong>activity events</strong>: both empty today</li>
+    </ul>
+    <span class="tech">providers, collections, collection_providers, profiles, profile_factors, saved_studios, referral_codes, referrals, consents, events · reached only from our server (Prisma, "server-only")</span>
+    <span class="src">prisma/schema.prisma, src/lib/prisma.ts · counts: read-only catalog query 2026-12-08</span>
+  </div>
+  <div class="box db">
+    <h3>Sign-in and photos (same Supabase project)</h3>
+    <p>Email code or Google, with no passwords. The login lives in a cookie the page's scripts cannot read (httpOnly). Uploaded profile photos go to the "avatars" bucket, and each customer can write only to their own folder.</p>
+    <span class="tech">Supabase Auth (signInWithOtp, signInWithOAuth google, verifyOtp) · @supabase/ssr · Storage bucket avatars (public read, RLS owner prefix)</span>
+    <span class="src">src/app/(marketplace)/api/auth/*/route.ts, auth/callback/route.ts, src/lib/supabase/config.ts, src/lib/account/avatar-upload.ts</span>
+  </div>
+  <div class="box ext">
+    <h3>Outside services</h3>
+    <p><strong>Resend</strong> sends the "free demo" code email for the business pages. <strong>Google Analytics</strong> loads only after the visitor taps "accept". <strong>Google</strong> handles "Continue with Google" and profile photos. There is <strong>no SMS sender</strong>: SMS codes are not connected.</p>
+    <span class="src">src/lib/otp-email.ts, src/app/(marketplace)/api/otp/send/route.ts, src/components/analytics/analytics-consent.tsx, next.config.ts</span>
+  </div>
+</div>
+
+<!-- ============================================================ 4. bookX DETAIL -->
+<h2>4. bookX in detail (skeleton)</h2>
+<p class="lead">Only the main parts. Evidence comes from the bookX repo on <code>origin/main @ b90220cc</code>, read-only.</p>
+<div class="grid3">
+  <div class="box edge">
+    <h3>Apps</h3>
+    <ul>
+      <li><strong>Staff and admin app</strong>: <code>/:studio/login</code>, then <code>/:studio/dashboard</code> (one dashboard; what each person sees depends on their role), calendar, attendance, booking details, inbox.</li>
+      <li><strong>Public booking page</strong>: <code>/:studio/book</code>, the studio's own online booking, with no login.</li>
+      <li><strong>Public bill link</strong>: <code>/:studio/bill/:token</code>.</li>
+      <li><strong>Platform admin</strong> pages (Zunkiree's own view across studios).</li>
+    </ul>
+    <span class="tech">Hosted: app.zennly.io (prod, image book-spa:prod) · dev-app.zennly.io (staging, from the stage branch) · Traefik</span>
+    <span class="src">bookX: src/Routes.jsx, src/pages/*, docker-compose.yml, docker-compose.dev.yml, .github/workflows/deploy.yml, deploy-staging.yml</span>
+  </div>
+  <div class="box db">
+    <h3>Data areas (grouped)</h3>
+    <ul>
+      <li><strong>Studios</strong>: organizations, industries, branches, opening hours, rooms, closed days</li>
+      <li><strong>Services and prices</strong>: services, categories, price tiers, combos, add-ons, packages, campaigns, products</li>
+      <li><strong>Staff</strong>: users and roles, therapists, shifts, attendance, leave, transfers, payroll, tips</li>
+      <li><strong>Bookings</strong>: bookings, booking_therapists, inbox acknowledgement, booking source</li>
+      <li><strong>Money</strong>: payments, invoices and bills, refunds, commission</li>
+      <li><strong>Clients</strong>: customers, memberships, vouchers, referrals, customer files</li>
+      <li><strong>Messages</strong>: notifications, outreach templates, rules and messages</li>
+    </ul>
+    <span class="src">bookX: supabase/schema.sql, supabase/migration-*.sql (file names: 009 organizations, 045 memberships, 032 notifications, 102–112 outreach, 328 invoices, 335 booking inbox, 412 booking source)</span>
+  </div>
+  <div class="box edge">
+    <h3>Edge functions</h3>
+    <ul>
+      <li><strong>marketplace-create-booking</strong>: our server makes a booking. Secret: <code>MARKETPLACE_BOOKING_SECRET</code></li>
+      <li><strong>marketplace-customer-lookup</strong>: "is this studio live?" and "this customer's visits and memberships". Secret: <code>MARKETPLACE_LOOKUP_SECRET</code></li>
+      <li><strong>marketplace-update-customer-email</strong>: our server passes on an email change. Same lookup secret, plus a per-studio switch.</li>
+      <li><strong>send-message</strong>: sends outreach messages by email (Resend). SMS and WhatsApp exist as channel names only.</li>
+      <li><strong>pin-login</strong>: staff PIN login. It is not in the repo; it is managed in the Supabase dashboard.</li>
+    </ul>
+    <span class="src">bookX: supabase/functions/*/index.ts, supabase/functions/send-message/README.md, supabase/functions/_shared/channels.ts, CLAUDE.md (PIN Login Flow)</span>
+  </div>
+  <div class="box edge">
+    <h3>Scheduled jobs (cron)</h3>
+    <ul>
+      <li><code>notify-left-behind-bookings</code>: reminds staff about bookings that were left open</li>
+      <li><code>outreach-scan-winback</code>, <code>outreach-drain-outbox</code>: finds clients to win back, then sends the queued messages (through send-message)</li>
+      <li><code>apply-due-staff-transfers</code>: moves staff between branches on the planned date</li>
+      <li><code>notify-attendance-gaps</code>: flags missing attendance</li>
+      <li><code>reap-aborted-authenticator</code>, <code>prune-cron-job-run-details</code>: database housekeeping</li>
+    </ul>
+    <span class="src">bookX: migration-040, -108, -145, -367, -229, -230 (cron.schedule)</span>
+  </div>
+  <div class="box edge">
+    <h3>How bookX is deployed</h3>
+    <p>The app follows the same pattern as the marketplace: GitHub Actions builds the image, then SSH to the server. Database changes are applied by CI after a reviewer approves ("production-db" environment). <strong>Edge functions are not deployed by CI</strong>; they are deployed by hand to each Supabase project.</p>
+    <span class="src">bookX: .github/workflows/deploy.yml (migrate job, environment production-db), supabase/functions/send-message/README.md ("not built by the main Vite CI/CD pipeline")</span>
+  </div>
+  <div class="box unverified">
+    <h3>Unverified on the bookX side</h3>
+    <ul>
+      <li>Whether app.zennly.io runs on the same VPS as zennly.io.</li>
+      <li>Which edge-function versions are actually deployed in prod. They are deployed by hand, so the repo may differ.</li>
+      <li>Whether a marketplace booking also sends the <em>customer</em> an email or SMS. Nothing in migration-409 does; outreach rules might.</li>
+      <li>bookX's current Supabase region.</li>
+    </ul>
+  </div>
+</div>
+
+<!-- ============================================================ 5. CALLS -->
+<h2>5. Every call between the two systems</h2>
+<p class="lead">The colour says where the call runs. Secrets are given by <strong>name</strong> only.</p>
+<div class="calls">
+  <div class="call"><div class="num">1</div><div>
+    <span class="route">Customer's phone → bookX public reads</span> <span class="tag t-browser">BROWSER</span>
+    <p>While booking: who can do this service, closed days, branch hours, and which times are already taken. These calls go straight from the phone to bookX, not through our server.</p>
+    <span class="tech">supabase-js · key NEXT_PUBLIC_BOOK_SPA_ENGINE_ANON_KEY · tables organizations, branches, rooms, branch_working_hours, branch_service_links · RPCs public_get_bookable_services, public_get_bookable_therapists, public_get_closed_dates, public_check_branch_bookings_range, public_check_therapist_bookings_range, public_get_service_eligible_gender_headcount · 7 s timeout, 1 retry</span>
+    <span class="src">src/lib/booking/engine-client.ts, src/lib/booking/engine-data.ts, src/lib/booking/use-engine-booking.ts</span>
+  </div></div>
+  <div class="call"><div class="num">2</div><div>
+    <span class="route">Our server → bookX public reads</span> <span class="tag t-server">OUR SERVER</span>
+    <p>For a linked studio's page: services, prices, branches and hours. Kept in memory for a short time.</p>
+    <span class="tech">fetch /rest/v1/… with NEXT_PUBLIC_BOOK_SPA_ENGINE_ANON_KEY · cache no-store · 2.5 s timeout</span>
+    <span class="src">src/lib/booking/engine-live-services.ts, src/lib/booking/load-provider.ts</span>
+  </div></div>
+  <div class="call"><div class="num">3</div><div>
+    <span class="route">Our server → <code>marketplace-customer-lookup</code> (action "status")</span> <span class="tag t-server">OUR SERVER</span> → <span class="tag t-edge">EDGE</span>
+    <p>"Is this studio switched on for online booking?" Asked for the studio page and again just before creating a booking.</p>
+    <span class="tech">Bearer BOOK_SPA_MARKETPLACE_SECRET (ours) → checked against MARKETPLACE_LOOKUP_SECRET (bookX) · RPC marketplace_status</span>
+    <span class="src">src/lib/booking/studio-status.ts; bookX: supabase/functions/marketplace-customer-lookup/index.ts, migration-413-marketplace-status.sql</span>
+  </div></div>
+  <div class="call"><div class="num">4</div><div>
+    <span class="route">Our server → <code>marketplace-customer-lookup</code> (customer)</span> <span class="tag t-server">OUR SERVER</span> → <span class="tag t-edge">EDGE</span>
+    <p>"What visits and memberships does this customer have at this studio?" Asked only for emails we have verified.</p>
+    <span class="tech">same secret · RPC marketplace_lookup_customer</span>
+    <span class="src">src/lib/account/studio-lookup-fetch.ts, src/app/(marketplace)/api/account/studio-history/route.ts; bookX: migration-410-marketplace-customer-lookup.sql</span>
+  </div></div>
+  <div class="call"><div class="num">5</div><div>
+    <span class="route">Phone → our <code>/api/booking/create</code> → <code>marketplace-create-booking</code></span> <span class="tag t-browser">BROWSER</span> → <span class="tag t-server">OUR SERVER</span> → <span class="tag t-edge">EDGE</span>
+    <p><strong>Makes the booking.</strong> Our server takes the email from the login (never from the phone), adds the secret, and calls bookX.</p>
+    <span class="tech">Bearer BOOK_SPA_MARKETPLACE_SECRET (ours) → MARKETPLACE_BOOKING_SECRET (bookX) · RPC public_create_booking · idempotency key · 10 s timeout</span>
+    <span class="src">src/app/(marketplace)/api/booking/create/route.ts; bookX: supabase/functions/marketplace-create-booking/index.ts, migration-409-marketplace-create-booking.sql</span>
+  </div></div>
+  <div class="call"><div class="num">6</div><div>
+    <span class="route">Our server → <code>marketplace-update-customer-email</code></span> <span class="tag t-server">OUR SERVER</span> → <span class="tag t-edge">EDGE</span>
+    <p>After a customer changes their email (both codes confirmed), each linked studio's client record is updated. This only happens where the studio has it switched on.</p>
+    <span class="tech">same lookup secret · org flag marketplace_contact_sync_enabled · RPC marketplace_update_customer_email</span>
+    <span class="src">src/lib/account/contact-sync.ts, api/account/email/verify/route.ts; bookX: migration-411-marketplace-update-customer-email.sql</span>
+  </div></div>
+  <div class="call"><div class="num">↩</div><div>
+    <span class="route">bookX → marketplace: <strong>nothing</strong></span>
+    <p>bookX never calls zennly.io and never reads the marketplace database. The only link is each marketplace listing's saved bookX studio slug.</p>
+    <span class="src">bookX origin/main: git grep for zennly.io / marketplace in src/ and supabase/functions finds only comments and the three functions above</span>
+  </div></div>
+</div>
+
+<!-- ============================================================ 6. FLOWS -->
+<h2>6. Key journeys, step by step</h2>
+<div class="flows">
+  <div class="flow">
+    <h3>(a) Open a studio page</h3>
+    <ol>
+      <li>The customer opens <code>zennly.io/providers/&lt;studio&gt;</code>. <span class="tag t-browser">BROWSER</span></li>
+      <li>Our server reads the listing from the Marketplace DB. <span class="tag t-server">OUR SERVER</span><span class="src">src/lib/providers-data.ts</span></li>
+      <li>If the listing is linked to bookX, it asks bookX for live services and prices (call ②) <em>and</em> "is it live?" (call ③) at the same time. Answers are reused for 60 s, and up to 5 min while a fresh one loads.<span class="src">src/app/(marketplace)/providers/[slug]/page.tsx, src/lib/booking/studio-status.ts</span></li>
+      <li>If bookX is slow or down, the page still shows and booking is hidden "right now".</li>
+      <li>A signed-in customer also sees "your visits here" (call ④).<span class="src">api/account/studio-history/route.ts</span></li>
+    </ol>
+  </div>
+  <div class="flow">
+    <h3>(b) Book: services → professional → time → confirm</h3>
+    <ol>
+      <li><strong>Services</strong>: the same live list the studio page used. <span class="tag t-server">OUR SERVER</span><span class="src">providers/[slug]/book/layout.tsx, book/services/page.tsx</span></li>
+      <li><strong>Professional</strong>: the phone asks bookX who can do the service. <span class="tag t-browser">BROWSER</span><span class="src">src/components/booking/professional-step.tsx (public_get_bookable_therapists)</span></li>
+      <li><strong>Time</strong>: the phone asks bookX for hours, closed days and taken times, then works out the free slots. <span class="tag t-browser">BROWSER</span><span class="src">book/time/page.tsx, src/lib/booking/engine-availability.ts</span></li>
+      <li><strong>Confirm</strong>: the customer signs in if needed and adds a name and phone. <span class="tag t-browser">BROWSER</span><span class="src">book/confirm/page.tsx, src/components/booking/flow.tsx</span></li>
+      <li><strong>Create</strong>: see (d) below. Then the "done" page shows, and a referred friend's first booking is marked.<span class="src">book/done/page.tsx, src/lib/referral/service.ts</span></li>
+    </ol>
+  </div>
+  <div class="flow">
+    <h3>(c) Log in / my account</h3>
+    <ol>
+      <li><strong>Email</strong>: our server asks Supabase Auth to email a code; the customer types it; our server sets the login cookie.<span class="src">api/auth/email/route.ts, api/auth/verify/route.ts</span></li>
+      <li><strong>Google</strong>: out to Google, back to <code>/auth/callback</code>, cookie set.<span class="src">api/auth/google/route.ts, auth/callback/route.ts</span></li>
+      <li>On each visit the login is checked with Supabase, and the profile comes from the Marketplace DB.<span class="src">api/auth/me/route.ts, src/proxy.ts</span></li>
+      <li><strong>Account</strong>: edit the profile, upload a photo, favourites, download the data, change the email (codes to both addresses, then call ⑥), delete the account (marketplace rows and login only; bookings stay in bookX).<span class="src">api/account/{route,avatar,export,email,email/verify}/route.ts</span></li>
+    </ol>
+  </div>
+  <div class="flow wide">
+    <h3>(d) What happens inside bookX when a marketplace booking is created</h3>
+    <ol>
+      <li>Our server checks the customer is logged in, finds the studio's bookX slug, and asks again "is it live?". <span class="tag t-server">OUR SERVER</span><span class="src">src/app/(marketplace)/api/booking/create/route.ts</span></li>
+      <li><code>marketplace-create-booking</code> checks the secret and calls one database function, <code>public_create_booking</code>. <span class="tag t-edge">EDGE</span><span class="src">bookX: supabase/functions/marketplace-create-booking/index.ts</span></li>
+      <li>Safety checks, before anything is saved: the studio has marketplace booking switched on; the time is not in the past, on a closed day or outside opening hours; the room has space; the professional is active, at that branch and not absent; a repeated request is not booked twice.<span class="src">bookX: migration-409-marketplace-create-booking.sql (header)</span></li>
+      <li>The customer is linked to the studio's client list by email. A new client record is made if needed, and an existing one is never overwritten.<span class="src">bookX: migration-409 (create_customer_for_booking), migration-402</span></li>
+      <li>The booking is saved as an <strong>online</strong> booking tagged <code>booking_source = 'marketplace'</code>.<span class="src">bookX: migration-409, migration-412-booking-source.sql</span></li>
+      <li>A database trigger creates a <strong>"New online booking"</strong> notification for the studio's admins and that branch's managers and staff. It appears in their bell and Booking Inbox, and on the calendar. <strong>Staff see it in their app.</strong> When the first staff member opens it, it is marked "seen" for the whole team.<span class="src">bookX: migration-335-booking-inbox.sql (notify_new_online_booking, acknowledge_booking)</span></li>
+      <li>The answer goes back to our server, then to the phone, and the "done" page shows.</li>
+    </ol>
+  </div>
+</div>
+
+<!-- ============================================================ 7. FACTS -->
+<h2>7. Facts</h2>
+<p class="lead">Names and public project refs only. This file contains no values, keys or passwords.</p>
+<table class="stack">
+  <thead><tr><th>What</th><th>Names / value</th><th>Source</th></tr></thead>
+  <tbody>
+    <tr><td>bookX Supabase projects</td><td>prod <code>pmbvogiphelmpjdalmtv</code> · staging <code>snzcckzfmpboeqkktmwy</code></td><td><span class="src">bookX: CLAUDE.md (Supabase projects table)</span></td></tr>
+    <tr><td>Marketplace Supabase project</td><td><code>fninbtezzrzsmszorfgt</code> (DB pooler in <code>ap-south-1</code>, Mumbai). This is the project in the developer's <code>.env</code>; production's is a GitHub secret. See unverified #1.</td><td><span class="src">local .env (host part only)</span></td></tr>
+    <tr><td>Studios linked to bookX</td><td><strong>2</strong> of 22 listings have <code>engine_provider_id</code> set. Their names were not read; counts only.</td><td><span class="src">read-only count, 2026-12-08</span></td></tr>
+    <tr><td>Marketplace GitHub secrets for bookX</td><td><code>PROD_NEXT_PUBLIC_BOOK_SPA_ENGINE_URL</code>, <code>PROD_NEXT_PUBLIC_BOOK_SPA_ENGINE_ANON_KEY</code> (public reads, built into the page) · <code>PROD_BOOK_SPA_FUNCTIONS_URL</code>, <code>PROD_BOOK_SPA_MARKETPLACE_SECRET</code> (server → private doors). That is <strong>four</strong>; see unverified #5.</td><td><span class="src">.github/workflows/deploy.yml</span></td></tr>
+    <tr><td>Marketplace GitHub variables for bookX</td><td><code>PROD_NEXT_PUBLIC_ENGINE_BOOKING</code> (real booking on/off), <code>PROD_NEXT_PUBLIC_BOOKING_ENGINE_ORIGIN</code> (bookX app address)</td><td><span class="src">.github/workflows/deploy.yml, src/lib/providers-data.ts</span></td></tr>
+    <tr><td>bookX secret names (edge functions)</td><td><code>MARKETPLACE_BOOKING_SECRET</code>, <code>MARKETPLACE_LOOKUP_SECRET</code>, <code>CRON_BEARER_TOKEN</code>, <code>RESEND_API_KEY</code>, <code>RESEND_FROM_ADDRESS</code>, <code>SUPABASE_SERVICE_ROLE_KEY</code></td><td><span class="src">bookX: supabase/functions/*/index.ts, send-message/README.md</span></td></tr>
+    <tr><td>Marketplace env: browser-visible</td><td><code>NEXT_PUBLIC_SUPABASE_URL</code>, <code>NEXT_PUBLIC_SUPABASE_ANON_KEY</code>, <code>NEXT_PUBLIC_SITE_URL</code>, <code>NEXT_PUBLIC_TRACK_EVENTS</code>, <code>NEXT_PUBLIC_BOOK_SPA_ENGINE_URL</code>, <code>NEXT_PUBLIC_BOOK_SPA_ENGINE_ANON_KEY</code>, <code>NEXT_PUBLIC_ENGINE_BOOKING</code>, <code>NEXT_PUBLIC_BOOKING_ENGINE_ORIGIN</code>, <code>NEXT_PUBLIC_SHOW_DEMO_STUDIOS</code></td><td><span class="src">Dockerfile (ARG), .env.example, src/</span></td></tr>
+    <tr><td>Marketplace env: server-only</td><td><code>DATABASE_URL</code>, <code>DIRECT_URL</code>, <code>SUPABASE_SERVICE_ROLE_KEY</code>, <code>BOOK_SPA_FUNCTIONS_URL</code>, <code>BOOK_SPA_MARKETPLACE_SECRET</code>, <code>RESEND_API_KEY</code>, <code>OTP_SECRET</code>, <code>WARM_LIVE_CACHE</code></td><td><span class="src">.github/workflows/deploy.yml (runtime .env block)</span></td></tr>
+    <tr><td>Other marketplace GitHub secrets</td><td><code>PROD_NEXT_PUBLIC_SUPABASE_URL</code>, <code>PROD_NEXT_PUBLIC_SUPABASE_ANON_KEY</code>, <code>PROD_DATABASE_URL</code>, <code>PROD_DIRECT_URL</code>, <code>PROD_SUPABASE_SERVICE_ROLE_KEY</code>, <code>PROD_RESEND_API_KEY</code>, <code>PROD_OTP_SECRET</code>, <code>VPS_HOST</code>, <code>VPS_USER</code>, <code>VPS_SSH_KEY</code></td><td><span class="src">.github/workflows/deploy.yml</span></td></tr>
+    <tr><td>Marketplace DB tables (rows)</td><td>providers 22 · collections 5 · collection_providers 35 · profiles 26 · profile_factors 4 · saved_studios 2 · referral_codes 0 · referrals 0 · consents 0 · events 0</td><td><span class="src">read-only catalog query, counts only, 2026-12-08</span></td></tr>
+    <tr><td>Sign-in methods in use / storage</td><td>email, google · bucket <code>avatars</code> (public read)</td><td><span class="src">read-only catalog query, 2026-12-08</span></td></tr>
+    <tr><td>Hosts</td><td>zennly.io (marketplace) · app.zennly.io (bookX prod) · dev-app.zennly.io (bookX staging)</td><td><span class="src">docker-compose.yml (both repos), bookX docker-compose.dev.yml</span></td></tr>
+  </tbody>
+</table>
+
+<!-- ============================================================ 8. UNVERIFIED -->
+<h2>8. Not yet verified</h2>
+<div class="box unverified">
+  <ol>
+    <li><strong>Which projects production uses.</strong> The developer's local <code>.env</code> points the marketplace at bookX <em>staging</em> (<code>snzcckzfmpboeqkktmwy</code>). Production's bookX URL is a GitHub secret we can't read back, and we expect it to be <code>pmbvogiphelmpjdalmtv</code>. The marketplace's own prod project is also only confirmed from the local <code>.env</code>.</li>
+    <li><strong>Server hosting.</strong> We don't know which company or region hosts the VPS(es), or whether zennly.io and app.zennly.io share one server.</li>
+    <li><strong>bookX's region today</strong> (it is moving to Mumbai; see below).</li>
+    <li><strong>Who sends the marketplace sign-in emails.</strong> A comment says Resend over SMTP, but that setting is in the Supabase dashboard, not in code.</li>
+    <li><strong>"3 bookX secrets".</strong> The deploy file uses 4. We also haven't confirmed that our one <code>BOOK_SPA_MARKETPLACE_SECRET</code> equals both of bookX's <code>MARKETPLACE_BOOKING_SECRET</code> and <code>MARKETPLACE_LOOKUP_SECRET</code>, though the code requires it.</li>
+    <li><strong>Names of the 2 linked studios.</strong> Counts only, by the rules for this task.</li>
+    <li><strong>Production switches.</strong> <code>NEXT_PUBLIC_ENGINE_BOOKING</code> and <code>NEXT_PUBLIC_TRACK_EVENTS</code> are GitHub variables. The empty <code>events</code> table suggests tracking is off.</li>
+    <li><strong>Deployed bookX edge functions.</strong> They are deployed by hand, so prod may not match the repo; <code>pin-login</code> isn't in the repo at all.</li>
+    <li><strong>Customer messages from bookX.</strong> Does a marketplace booking also email or SMS the customer? Nothing in the create-booking path does; outreach rules might.</li>
+    <li><strong>A stale code comment.</strong> A comment in <code>src/app/(marketplace)/api/auth/me/route.ts</code> says bookX's booking page reads it through a proxy. bookX origin/main has no such call, and production has no proxy, so we treat the link as one-way.</li>
+  </ol>
+</div>
+
+<!-- ============================================================ 9. NEXT -->
+<h2>9. Coming next</h2>
+<div class="note">
+  <strong>v2: bookX moves to Mumbai on 15 December.</strong> If the bookX project's URL or ref changes, the four bookX GitHub secrets on the marketplace change with it, and this map becomes <code>zennly-architecture-v2.html</code>. This file then stays as it is, with only its top label changed to "SUPERSEDED by v2".
+</div>
+
+<footer>
+  Source of truth for the Zennly architecture (marketplace + bookX). Version list and update rule: <code>docs/architecture/README.md</code>. Ticket ZMKT-64. Self-contained: no outside scripts, fonts or images, so it works offline.
+</footer>
+</main>
+</body>
+</html>

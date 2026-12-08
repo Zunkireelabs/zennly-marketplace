@@ -76,6 +76,9 @@ next-env.d.ts
 !/docs/*.md
 !/docs/known-issues/
 !/docs/known-issues/*.md
+# The versioned architecture map (ZMKT-64): every vN file is kept forever, see its README.
+!/docs/architecture/
+!/docs/architecture/**
 # The absorbed web-zenly marketing docs, and that repo's retired deploy/ops files (Dockerfile,
 # nginx, compose, workflows, dev_tools, otp-service). Committed IN FULL rather than just *.md,
 # because once web-zenly is archived this is the only copy — the whole point of absorbing it was
