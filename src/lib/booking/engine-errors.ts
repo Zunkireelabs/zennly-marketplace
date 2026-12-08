@@ -45,6 +45,8 @@ const MESSAGES: Record<string, string> = {
   THERAPIST_ABSENT: "That staff member isn't available on this date. Please pick another time.",
   THERAPIST_CHECKED_OUT: "That staff member has finished for the day. Please pick another time.",
   THERAPIST_NOT_ELIGIBLE: "That staff member can't do this service. Please pick another time.",
+  // ZNLY-547 (bookX migration 476): the chosen professional was switched off for online booking mid-booking.
+  THERAPIST_NOT_ONLINE: "That professional isn't taking online bookings right now. Please choose another professional.",
   ON_LEAVE: "That staff member isn't available on this date. Please pick another time.",
   OVERLAP: SLOT_TAKEN,
   BLOCKED: "That time isn't available. Please pick another time.",

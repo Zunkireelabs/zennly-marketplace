@@ -35,7 +35,7 @@ describe("nextFreeDay", () => {
 describe("which refusals get which recovery", () => {
   it("time gone vs a professional problem", () => {
     for (const c of ["THERAPIST_CONFLICT", "ROOM_FULL", "ROOMS_FULL", "BRANCH_ONLINE_CAPACITY"]) expect(isTimeGoneCode(c)).toBe(true);
-    for (const c of ["THERAPIST_NOT_ELIGIBLE", "THERAPIST_INACTIVE", "THERAPIST_ABSENT", "THERAPIST_CHECKED_OUT", "INVALID_THERAPIST"]) expect(isStaffProblemCode(c)).toBe(true);
+    for (const c of ["THERAPIST_NOT_ELIGIBLE", "THERAPIST_INACTIVE", "THERAPIST_ABSENT", "THERAPIST_CHECKED_OUT", "INVALID_THERAPIST", "THERAPIST_NOT_ONLINE"]) expect(isStaffProblemCode(c)).toBe(true);
     expect(isTimeGoneCode("CLOSED_DATE")).toBe(false);
     expect(isStaffProblemCode(undefined)).toBe(false);
   });
