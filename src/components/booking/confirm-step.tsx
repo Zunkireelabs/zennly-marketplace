@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useAuth } from "@/lib/auth/auth-provider";
 import { buildPhone, normalizeName, PHONE_ERROR, countryByCode, splitPhone } from "@/lib/auth/normalize";
+import { editPhoneDraft } from "@/lib/booking/phone-draft";
 import { CountrySelect } from "@/components/auth/country-select";
 import { fieldClass } from "@/components/ui/field";
 import { clearResume, slotStillOffered } from "@/lib/booking/booking-resume";
@@ -173,7 +174,7 @@ export function ConfirmStep() {
                     <CountrySelect
                       value={country.code}
                       onChange={(code) => {
-                        setGuest((g) => ({ ...g, country: code }));
+                        setGuest((g) => editPhoneDraft(g, { phone, country: country.code }, { country: code }));
                         setErrors((e) => ({ ...e, phone: undefined }));
                       }}
                       fieldClass={PHONE_FIELD}
@@ -188,7 +189,10 @@ export function ConfirmStep() {
                       placeholder={country.dial === "+977" ? "98XXXXXXXX" : "Phone number"}
                       aria-invalid={Boolean(errors.phone)}
                       aria-describedby={errors.phone ? "guest-phone-error" : undefined}
-                      onChange={(e) => setGuest((g) => ({ ...g, phone: e.target.value }))}
+                      onChange={(e) => {
+                        const typed = e.target.value;
+                        setGuest((g) => editPhoneDraft(g, { phone, country: country.code }, { phone: typed }));
+                      }}
                       className={`${PHONE_FIELD} min-w-0 flex-1 ${errors.phone ? "border-error" : ""}`}
                     />
                   </div>

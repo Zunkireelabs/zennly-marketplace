@@ -50,7 +50,7 @@ describe("buildPhone: other countries", () => {
   it("pasted +91 under another country", () => expect(e164("NP", "+91 98765 43210")).toBe("+919876543210"));
   it("UK drops a single trunk 0", () => expect(e164("GB", "07911 123456")).toBe("+447911123456"));
   it("pasted +44 07… drops the trunk 0 too", () => expect(e164("NP", "+44 07911 123456")).toBe("+447911123456"));
-  it("drops only ONE leading 0", () => expect(e164("GB", "0079111234")).toBe("+44079111234"));
+  it("drops every leading trunk 0, so the saved number is stable", () => expect(e164("GB", "0079111234")).toBe("+4479111234"));
   it("Kuwait (+965, not in the old list)", () => expect(e164("KW", "5000 1234")).toBe("+96550001234"));
   it("Netherlands", () => expect(e164("NL", "06 12345678")).toBe("+31612345678"));
 });
@@ -131,5 +131,24 @@ describe("normalizePhone (sign-in) still works with the full list", () => {
     expect(normalizePhone("+965", "50001234")).toBe("+96550001234");
     expect(normalizePhone("+1", "4155552671")).toBe("+14155552671");
     expect(normalizePhone("+999", "123456789")).toBeNull();
+  });
+});
+
+describe("round trip: what is saved rebuilds to itself on the next booking", () => {
+  const cases: [string, string][] = [
+    ["NP", "9812345678"], ["NP", "09812345678"], ["NP", "01-4412345"], ["NP", "014412345"], ["NP", "1 4412345"],
+    ["NP", "+977 9812345678"], ["NP", "+977 014412345"], ["IN", "98765 43210"], ["NP", "+91 98765 43210"],
+    ["GB", "07911 123456"], ["NP", "+44 07911 123456"], ["GB", "0079111234"], ["GB", "000791112345"],
+    ["KW", "5000 1234"], ["NL", "06 12345678"], ["US", "(415) 555-2671"], ["CA", "416 555 2671"],
+    ["NP", "+1 415 555 2671"], ["US", "+1 876 555 1234"], ["KZ", "+7 701 234 5678"],
+  ];
+  it.each(cases)("%s %s", (code, input) => {
+    const first = buildPhone(c(code), input);
+    expect(first.ok).toBe(true);
+    if (!first.ok) return;
+    const s = splitPhone(first.e164, first.country.code);
+    const second = buildPhone(s.country, s.national);
+    expect(second).toMatchObject({ ok: true, e164: first.e164 });
+    if (second.ok) expect(second.country.code).toBe(first.country.code);
   });
 });

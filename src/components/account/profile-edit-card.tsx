@@ -230,11 +230,14 @@ export function ProfileEditCard({ editing, setEditing }: { editing: boolean; set
         </label>
       </div>
 
-      <label className="mt-3 flex flex-col gap-1.5 text-sm">
-        Phone
+      {/* The picker is a sibling of the label, not inside it: a label forwards clicks to its control,
+          which could reopen the picker right after it closed. The label is tied to the number box. */}
+      <div className="mt-3 flex flex-col gap-1.5 text-sm">
+        <label htmlFor="profile-phone">Phone</label>
         <div className="flex gap-2">
           <CountrySelect value={dial} onChange={setDial} fieldClass={FIELD} />
           <input
+            id="profile-phone"
             type="tel"
             inputMode="tel"
             autoComplete="tel-national"
@@ -245,7 +248,7 @@ export function ProfileEditCard({ editing, setEditing }: { editing: boolean; set
             className={`${FIELD} min-w-0 flex-1`}
           />
         </div>
-      </label>
+      </div>
 
       {/* Disabled on purpose: the email is the SIGN-IN identity, not a profile detail. Changing it
           moves the login and needs a code sent to each address, so it lives in Settings. A greyed

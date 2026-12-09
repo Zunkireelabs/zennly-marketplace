@@ -43,7 +43,8 @@ const MIN_NATIONAL_DIGITS = 6;
  * digits exactly as they are stored there today:
  *  - Nepal: digits as typed, INCLUDING a landline's trunk 0 ("+9770142…" rows exist); only a mobile
  *    typed as 0 + 10 digits ("09812345678") loses its 0.
- *  - everywhere else: a single leading trunk 0 is dropped ("07911…" → +44 7911…).
+ *  - everywhere else: leading trunk zeros are dropped ("07911…" → +44 7911…), so the saved number
+ *    splits and rebuilds to itself (splitPhone → buildPhone is the identity on anything accepted).
  * Letters, extensions ("ext 4", "x12") and any other symbol are rejected, never stripped.
  */
 export function buildPhone(country: Country, input: string): BuiltPhone {
@@ -63,7 +64,8 @@ export function buildPhone(country: Country, input: string): BuiltPhone {
     if (/^09\d{9}$/.test(national)) national = national.slice(1);
     if (national.length > 11) return { ok: false, reason: "invalid" };
   } else {
-    national = national.replace(/^0/, "");
+    // All leading zeros, not one: the saved number must split and rebuild to itself on the next booking.
+    national = national.replace(/^0+/, "");
   }
   if (national.length < MIN_NATIONAL_DIGITS) return { ok: false, reason: "invalid" };
   const e164 = `${chosen.dial}${national}`;
