@@ -6,7 +6,8 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { auth } from "@/lib/auth";
 import { useAuth } from "@/lib/auth/auth-provider";
-import { COUNTRIES, DEFAULT_COUNTRY, normalizeName, normalizePhone } from "@/lib/auth/normalize";
+import { buildPhone, COUNTRIES, DEFAULT_COUNTRY, normalizeName, PHONE_ERROR, splitPhone } from "@/lib/auth/normalize";
+import { CountrySelect } from "@/components/auth/country-select";
 import { fieldClass } from "@/components/ui/field";
 
 // Same visual language as login-dialog.tsx's phone field — one input pattern for phone entry
@@ -68,11 +69,11 @@ export function ProfileEditCard({ editing, setEditing }: { editing: boolean; set
     if (!user) return;
     const snapFirst = user.firstName ?? "";
     const snapLast = user.lastName ?? "";
-    const snapDial = user.country ?? DEFAULT_COUNTRY.code;
     // The stored phone is E.164 (e.g. +9779812345678); split off the dial code so the national
     // part round-trips into the input the same way login-dialog.tsx's phone field works.
-    const dialStr = (COUNTRIES.find((c) => c.code === snapDial) ?? DEFAULT_COUNTRY).dial;
-    const snapNational = user.phone?.startsWith(dialStr) ? user.phone.slice(dialStr.length) : "";
+    const split = splitPhone(user.phone, user.country);
+    const snapDial = split.country.code;
+    const snapNational = split.national;
     const snapGender = user.gender ?? "";
     const snapDob = user.dob ?? "";
 
@@ -154,8 +155,9 @@ export function ProfileEditCard({ editing, setEditing }: { editing: boolean; set
     const trimmedLast = lastName.trim();
     if (trimmedFirst && !normalizeName(trimmedFirst)) return setError("Enter a valid first name.");
     if (trimmedLast && !normalizeName(trimmedLast)) return setError("Enter a valid last name.");
-    if (national.trim() && !normalizePhone(country.dial, national)) {
-      return setError(country.dial === "+977" ? "Enter a valid Nepal mobile number." : "Enter a valid phone number.");
+    if (national.trim()) {
+      const built = buildPhone(country, national);
+      if (!built.ok) return setError(PHONE_ERROR[built.reason]);
     }
 
     // Only fields that actually changed go in the request — see the comment on `original` above
@@ -228,22 +230,14 @@ export function ProfileEditCard({ editing, setEditing }: { editing: boolean; set
         </label>
       </div>
 
-      <label className="mt-3 flex flex-col gap-1.5 text-sm">
-        Phone
+      {/* The picker is a sibling of the label, not inside it: a label forwards clicks to its control,
+          which could reopen the picker right after it closed. The label is tied to the number box. */}
+      <div className="mt-3 flex flex-col gap-1.5 text-sm">
+        <label htmlFor="profile-phone">Phone</label>
         <div className="flex gap-2">
-          <select
-            aria-label="Country code"
-            value={dial}
-            onChange={(e) => setDial(e.target.value)}
-            className={`${FIELD} w-[7.5rem] shrink-0 px-2`}
-          >
-            {COUNTRIES.map((c) => (
-              <option key={c.code} value={c.code}>
-                {c.code} {c.dial}
-              </option>
-            ))}
-          </select>
+          <CountrySelect value={dial} onChange={setDial} fieldClass={FIELD} />
           <input
+            id="profile-phone"
             type="tel"
             inputMode="tel"
             autoComplete="tel-national"
@@ -254,7 +248,7 @@ export function ProfileEditCard({ editing, setEditing }: { editing: boolean; set
             className={`${FIELD} min-w-0 flex-1`}
           />
         </div>
-      </label>
+      </div>
 
       {/* Disabled on purpose: the email is the SIGN-IN identity, not a profile detail. Changing it
           moves the login and needs a code sent to each address, so it lives in Settings. A greyed
