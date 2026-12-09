@@ -292,3 +292,29 @@ export function countryForDigits(digits: string, preferred?: Country): Country |
   if (preferred && sameDial.some((c) => c.code === preferred.code)) return preferred;
   return sameDial.find((c) => c.code === PRIMARY[hit.dial]) ?? sameDial[0];
 }
+
+/** Where the studios' foreign customers actually come from: shown first in the picker, in this order. */
+export const COMMON_COUNTRIES: Country[] = ["NP", "IN", "AU", "US", "GB", "AE", "QA", "MY", "KW"].map((code) => countryByCode(code)!);
+
+/**
+ * Picker search: matches the name, the ISO code or the dial digits ("ku" → Kuwait, "44" → UK, Guernsey,
+ * Isle of Man, Jersey, "+977" → Nepal). Names that START with the text come first. Empty text: everything.
+ */
+export function searchCountries(query: string): Country[] {
+  const q = query.trim().toLowerCase().replace(/^\+/, "");
+  if (!q) return COUNTRIES;
+  const digits = /^\d+$/.test(q);
+  const rank = (c: Country): number => {
+    const name = c.name.toLowerCase();
+    if (!digits) {
+      if (c.code.toLowerCase() === q || name.startsWith(q)) return 0;
+      if (name.includes(q) || c.code.toLowerCase().startsWith(q)) return 1;
+      return -1;
+    }
+    return c.dial.slice(1).startsWith(q) ? 0 : -1;
+  };
+  return COUNTRIES.map((c) => ({ c, r: rank(c) }))
+    .filter((x) => x.r >= 0)
+    .sort((a, b) => a.r - b.r)
+    .map((x) => x.c);
+}
