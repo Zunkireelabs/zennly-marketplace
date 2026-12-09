@@ -157,7 +157,7 @@ describe("what is sent to bookX", () => {
       gender_preference: null,
       therapist_ids: null,
     });
-    expect(sent.customer).toMatchObject({ full_name: "Asha Rai", phone: "9800000000" });
+    expect(sent.customer).toMatchObject({ full_name: "Asha Rai", phone: "+9779800000000" });
   });
 
   it("sends the chosen professional as therapist_ids, one id only; none or 'any' sends null", async () => {
@@ -296,14 +296,52 @@ describe("ZMKT-73 the booking phone is remembered on the profile", () => {
     expect(profileUpdateMany.mock.calls[0][0].data).toEqual({ phone: "+919876543210", country: "IN" });
   });
 
-  it("the studio still receives the phone exactly as typed", async () => {
+  it("the studio receives the E.164 number (a Nepal mobile)", async () => {
     await POST(req(goodBody));
-    expect(sentToBookx().customer.phone).toBe("9800000000");
+    expect(sentToBookx().customer.phone).toBe("+9779800000000");
   });
 
-  it("a phone that cannot be normalised is not saved and the booking still succeeds", async () => {
-    const res = await POST(req({ ...goodBody, customerPhone: "12345" }));
+  it("the studio receives the E.164 number for the picked country, and the profile gets the same value + country", async () => {
+    await POST(req({ ...goodBody, customerPhone: "07911 123456", customerCountry: "GB" }));
+    expect(sentToBookx().customer.phone).toBe("+447911123456");
+    expect(profileUpdateMany).toHaveBeenCalledWith({ where: { id: "user-1" }, data: { phone: "+447911123456", country: "GB" } });
+  });
+
+  it("+1 keeps the customer's own US or CA", async () => {
+    await POST(req({ ...goodBody, customerPhone: "416 555 2671", customerCountry: "CA" }));
+    expect(profileUpdateMany.mock.calls[0][0].data).toEqual({ phone: "+14165552671", country: "CA" });
+  });
+
+  it("a Nepal landline keeps its 0, so it still matches the studio's existing customer", async () => {
+    await POST(req({ ...goodBody, customerPhone: "01 4412345", customerCountry: "NP" }));
+    expect(sentToBookx().customer.phone).toBe("+977014412345");
+  });
+
+  it("an extension is refused before anything is sent to the studio or saved", async () => {
+    const res = await POST(req({ ...goodBody, customerPhone: "9800000000 ext 4" }));
+    expect(res.status).toBe(400);
+    expect(await res.json()).toMatchObject({ ok: false, errorCode: "INVALID_PHONE" });
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(profileUpdateMany).not.toHaveBeenCalled();
+  });
+
+  it("an unknown country code is an invalid request", async () => {
+    const res = await POST(req({ ...goodBody, customerCountry: "ZZ" }));
+    expect(res.status).toBe(400);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("an unreadable profile skips the save (the booking still succeeds)", async () => {
+    profileFind.mockRejectedValue(new Error("db down"));
+    const res = await POST(req(goodBody));
     expect((await res.json()).ok).toBe(true);
+    expect(profileUpdateMany).not.toHaveBeenCalled();
+  });
+
+  it("a phone that cannot be built is refused, not sent", async () => {
+    const res = await POST(req({ ...goodBody, customerPhone: "12345" }));
+    expect(res.status).toBe(400);
+    expect(fetchMock).not.toHaveBeenCalled();
     expect(profileUpdateMany).not.toHaveBeenCalled();
   });
 

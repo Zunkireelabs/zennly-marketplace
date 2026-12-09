@@ -2,7 +2,9 @@
 
 import { useEffect, useState } from "react";
 import { useAuth } from "@/lib/auth/auth-provider";
-import { normalizeName, phoneForBookingForm } from "@/lib/auth/normalize";
+import { buildPhone, normalizeName, PHONE_ERROR, countryByCode, splitPhone } from "@/lib/auth/normalize";
+import { CountrySelect } from "@/components/auth/country-select";
+import { fieldClass } from "@/components/ui/field";
 import { clearResume, slotStillOffered } from "@/lib/booking/booking-resume";
 import { earliestMissingStep } from "@/lib/booking/booking-route";
 import { timeToMinutes } from "@/lib/booking/engine-availability";
@@ -14,17 +16,21 @@ import { Notice, StepHeader, SummaryPanel } from "./ui";
 import { useBookFlow } from "./flow";
 
 const FORM_ID = "booking-confirm-form";
+const PHONE_FIELD = fieldClass();
 
 /** ④ Confirm. A logged-out customer logs in first (their choices are in the URL, so nothing is lost). */
 export function ConfirmStep() {
   const { provider, engine, params, service, days, studioPhone, submitting, confirmError, outcomeUnknown, locked, booked, submit, rememberForLogin, go, staff, recovery, chooseNearTime } =
     useBookFlow();
   const { user, ready, openLogin } = useAuth();
-  const [guest, setGuest] = useState<{ name?: string; phone?: string; notes: string }>({ notes: "" });
+  const [guest, setGuest] = useState<{ name?: string; phone?: string; country?: string; notes: string }>({ notes: "" });
   const [forWhom, setForWhom] = useState<ForWhom>({ kind: "me" });
   const [errors, setErrors] = useState<{ name?: string; phone?: string; attendee?: string }>({});
   const name = guest.name ?? user?.name ?? "";
-  const phone = guest.phone ?? phoneForBookingForm(user?.phone);
+  // The saved profile phone/country pre-fill the picker and the box; whatever the customer types wins.
+  const saved = splitPhone(user?.phone, user?.country);
+  const phone = guest.phone ?? saved.national;
+  const country = countryByCode(guest.country) ?? saved.country;
   const needsLogin = ready && !user;
   const branch = engine.selectedBranch;
 
@@ -68,10 +74,14 @@ export function ConfirmStep() {
     const next: typeof errors = {};
     if (!normalizeName(name)) next.name = "Enter your name.";
     if (!phone.trim()) next.phone = "Enter a phone number.";
+    else {
+      const built = buildPhone(country, phone);
+      if (!built.ok) next.phone = PHONE_ERROR[built.reason];
+    }
     if (forWhom.kind === "other" && !normalizeName(forWhom.name)) next.attendee = "Enter the guest's name.";
     setErrors(next);
     if (Object.keys(next).length > 0) return;
-    await submit({ name, phone, notes: guest.notes }, forWhom.kind === "other" ? forWhom.name.trim() : null);
+    await submit({ name, phone, country: country.code, notes: guest.notes }, forWhom.kind === "other" ? forWhom.name.trim() : null);
   };
 
   const label = submitting ? "Booking…" : needsLogin ? "Log in to book" : "Confirm booking";
@@ -155,15 +165,39 @@ export function ConfirmStep() {
                     </p>
                   </div>
                 )}
-                <Field
-                  id="guest-phone"
-                  label="Phone number"
-                  type="tel"
-                  value={phone}
-                  error={errors.phone}
-                  autoComplete="tel"
-                  onChange={(v) => setGuest((g) => ({ ...g, phone: v }))}
-                />
+                <div className="flex flex-col gap-1.5">
+                  <label htmlFor="guest-phone" className="text-sm font-medium">
+                    Phone number
+                  </label>
+                  <div className="flex gap-2">
+                    <CountrySelect
+                      value={country.code}
+                      onChange={(code) => {
+                        setGuest((g) => ({ ...g, country: code }));
+                        setErrors((e) => ({ ...e, phone: undefined }));
+                      }}
+                      fieldClass={PHONE_FIELD}
+                    />
+                    <input
+                      id="guest-phone"
+                      type="tel"
+                      inputMode="tel"
+                      autoComplete="tel-national"
+                      maxLength={32}
+                      value={phone}
+                      placeholder={country.dial === "+977" ? "98XXXXXXXX" : "Phone number"}
+                      aria-invalid={Boolean(errors.phone)}
+                      aria-describedby={errors.phone ? "guest-phone-error" : undefined}
+                      onChange={(e) => setGuest((g) => ({ ...g, phone: e.target.value }))}
+                      className={`${PHONE_FIELD} min-w-0 flex-1 ${errors.phone ? "border-error" : ""}`}
+                    />
+                  </div>
+                  {errors.phone && (
+                    <p id="guest-phone-error" className="text-xs text-error">
+                      {errors.phone}
+                    </p>
+                  )}
+                </div>
                 <div className="flex flex-col gap-1.5">
                   <label htmlFor="guest-notes" className="text-sm font-medium">
                     Notes for the studio <span className="font-normal text-muted-foreground">(optional)</span>

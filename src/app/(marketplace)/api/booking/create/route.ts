@@ -6,7 +6,8 @@ import { prisma } from "@/lib/prisma";
 import { engineId } from "@/lib/booking/engine-id";
 import { getStudioStatus } from "@/lib/booking/studio-status";
 import { sendBookingConfirmation } from "@/lib/booking/confirmation-email";
-import { bookingPhoneToE164 } from "@/lib/auth/normalize";
+import { buildPhone, countryByCode, DEFAULT_COUNTRY, PHONE_ERROR } from "@/lib/auth/normalize";
+import { COUNTRIES } from "@/lib/auth/countries";
 import { markFirstBooking } from "@/lib/referral/service";
 
 /**
@@ -27,7 +28,10 @@ const Body = z.object({
   date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
   startTime: z.string().regex(/^\d{2}:\d{2}(:\d{2})?$/),
   customerName: z.string().min(1).max(200),
+  // As typed in the confirm step's box (or a full "+…" number); customerCountry is the picker beside it.
+  // The route builds the E.164 number from the pair, so the browser is never trusted to have done it.
   customerPhone: z.string().min(1).max(50),
+  customerCountry: z.enum(COUNTRIES.map((c) => c.code) as [string, ...string[]]).optional(),
   specialRequests: z.string().max(2000).nullish(),
   clientRequestId: z.string().uuid(),
   // One named professional, or null / absent for "any professional" (the studio assigns).
@@ -50,6 +54,12 @@ export async function POST(request: NextRequest) {
   }
   const body = parsed.data;
 
+  // One E.164 number for the studio and for the profile. Nothing is sent to bookX if it can't be built.
+  const phone = buildPhone(countryByCode(body.customerCountry) ?? DEFAULT_COUNTRY, body.customerPhone);
+  if (!phone.ok) {
+    return NextResponse.json({ ok: false, errorCode: "INVALID_PHONE", message: PHONE_ERROR[phone.reason] }, { status: 400, headers: noStore });
+  }
+
   const functionsUrl = process.env.BOOK_SPA_FUNCTIONS_URL;
   const secret = process.env.BOOK_SPA_MARKETPLACE_SECRET;
   if (!prisma || !functionsUrl || !secret) {
@@ -67,7 +77,14 @@ export async function POST(request: NextRequest) {
   // getSessionUser() returns the raw Supabase User — gender lives in our own Profile row
   // (prisma/schema.prisma), not on that object, so it needs its own lookup, same as
   // getAuthUser()'s profile read. Shaped to match p_customer_gender with no mapping on purpose.
-  const profile = await prisma.profile.findUnique({ where: { id: user.id }, select: { gender: true, firstName: true, country: true } }).catch(() => null);
+  // A failed read is not the same as "no profile": it must not lead to a save (ZMKT-74).
+  let profileReadFailed = false;
+  const profile = await prisma.profile
+    .findUnique({ where: { id: user.id }, select: { gender: true, firstName: true } })
+    .catch(() => {
+      profileReadFailed = true;
+      return null;
+    });
   if (!orgSlug) {
     return NextResponse.json(
       { ok: false, errorCode: "ORG_NOT_ENABLED", message: "This business isn't connected for online booking." },
@@ -100,7 +117,7 @@ export async function POST(request: NextRequest) {
         customer: {
           full_name: body.customerName,
           email: user.email ?? null,
-          phone: body.customerPhone,
+          phone: phone.e164,
           gender: profile?.gender ?? null,
         },
         special_requests: body.specialRequests ?? null,
@@ -128,16 +145,12 @@ export async function POST(request: NextRequest) {
       await markFirstBooking(prisma, user.id).catch(() => {});
       // ZMKT-73: remember the phone the customer typed, so the next booking is pre-filled. Only for their
       // own booking, only after the studio accepted it, newest replaces oldest. phoneVerifiedAt is never
-      // touched, and updateMany never creates a profile row. Never allowed to affect the booking.
-      if (!body.forSomeoneElse) {
-        const phone = bookingPhoneToE164(body.customerPhone);
-        if (phone) {
-          // +1 is shared by the US and Canada: keep the customer's own choice if it is already one of them.
-          const country = profile?.country && phone.dial === "+1" && ["US", "CA"].includes(profile.country) ? profile.country : phone.country;
-          await Promise.resolve()
-            .then(() => prisma!.profile.updateMany({ where: { id: user.id }, data: { phone: phone.e164, country } }))
-            .catch((err) => console.error("saving booking phone failed:", err instanceof Error ? err.message : err));
-        }
+      // touched, and updateMany never creates a profile row. Skipped when the profile could not be read
+      // (ZMKT-74). Never allowed to affect the booking.
+      if (!body.forSomeoneElse && !profileReadFailed) {
+        await Promise.resolve()
+          .then(() => prisma!.profile.updateMany({ where: { id: user.id }, data: { phone: phone.e164, country: phone.country.code } }))
+          .catch((err) => console.error("saving booking phone failed:", err instanceof Error ? err.message : err));
       }
       // ZMKT-66: confirmation email. Never awaited and never allowed to affect the booking: the
       // response below goes out first, and any failure is only logged. after() keeps the work alive

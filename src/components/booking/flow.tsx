@@ -2,6 +2,7 @@
 
 import { createContext, Suspense, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import { auth } from "@/lib/auth";
 import { useAuth } from "@/lib/auth/auth-provider";
 import type { Provider, Service } from "@/lib/providers";
 import { useEngineBooking } from "@/lib/booking/use-engine-booking";
@@ -57,7 +58,7 @@ type StaffState = {
   redirect: BookStep | null;
 };
 
-type Confirmation = { name: string; phone: string; notes: string };
+type Confirmation = { name: string; phone: string; country: string; notes: string };
 
 type Flow = {
   provider: Provider;
@@ -339,6 +340,7 @@ function Inner({ provider, seed, children }: { provider: Provider; seed: EngineS
             startTime: `${params.time}:00`,
             customerName: forName ?? c.name.trim(),
             customerPhone: c.phone.trim(),
+            customerCountry: c.country,
             forSomeoneElse: forName !== null,
             specialRequests: c.notes || null,
             // A named professional only; "any" (or no choice) sends nothing and the studio assigns.
@@ -356,6 +358,9 @@ function Inner({ provider, seed, children }: { provider: Provider; seed: EngineS
       setSubmitting(false);
       if (settled.kind === "booked") {
         clearResume();
+        // The studio accepted the phone and the server saved it: reload the cached account so the next
+        // booking in this visit is pre-filled with it (ZMKT-74). Fire and forget; never affects the booking.
+        void auth.refresh().catch(() => {});
         const summary = { ...readBookedSummary(settled.booking), withLabel: staff.withLabel };
         setRecoveryFor(null);
         setBooked(summary);

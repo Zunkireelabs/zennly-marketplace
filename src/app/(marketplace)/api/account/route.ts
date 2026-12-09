@@ -6,7 +6,7 @@ import { prisma } from "@/lib/prisma";
 import { isSameOriginJson, noStore } from "@/lib/supabase/api";
 import { createSupabaseServer } from "@/lib/supabase/server";
 import { supabaseConfig } from "@/lib/supabase/config";
-import { COUNTRIES, normalizeName, normalizePhone } from "@/lib/auth/normalize";
+import { buildPhone, COUNTRIES, normalizeName } from "@/lib/auth/normalize";
 
 const json = (body: unknown, status = 200) => NextResponse.json(body, { status, headers: noStore });
 
@@ -146,15 +146,22 @@ export async function PATCH(request: NextRequest) {
     data.name = deriveDisplayName(finalFirst, finalLast);
   }
 
+  let phoneCountry: string | null = null;
   if (body.phone !== undefined) {
     if (body.phone === null) data.phone = null;
     else {
       if (body.dialCode === undefined || body.dialCode === null) {
         return json({ ok: false, error: "invalid_input", field: "phone" }, 400);
       }
-      const e164 = normalizePhone(body.dialCode, body.phone);
-      if (!e164) return json({ ok: false, error: "invalid_input", field: "phone" }, 400);
-      data.phone = e164;
+      // The picker's country, when it is consistent with the dial code sent; else the first country with it.
+      const picked =
+        COUNTRIES.find((c) => c.code === body.country && c.dial === body.dialCode) ?? COUNTRIES.find((c) => c.dial === body.dialCode);
+      if (!picked) return json({ ok: false, error: "invalid_input", field: "phone" }, 400);
+      const built = buildPhone(picked, body.phone);
+      if (!built.ok) return json({ ok: false, error: "invalid_input", field: "phone" }, 400);
+      data.phone = built.e164;
+      // A pasted "+…" number may belong to another country than the picker showed: the number wins.
+      phoneCountry = built.country.code;
     }
   }
 
@@ -173,6 +180,7 @@ export async function PATCH(request: NextRequest) {
       data.country = body.country;
     }
   }
+  if (phoneCountry) data.country = phoneCountry;
 
   if (body.dob !== undefined) {
     if (body.dob === null) data.dob = null;

@@ -7,6 +7,7 @@ import { track } from "@/lib/analytics/track";
 import { auth, type AuthError, type CodeTarget } from "@/lib/auth";
 import { useAuth, type LoginReason } from "@/lib/auth/auth-provider";
 import { COUNTRIES, DEFAULT_COUNTRY, maskTarget } from "@/lib/auth/normalize";
+import { CountrySelect } from "./country-select";
 import { CloseIcon } from "@/components/provider/icons";
 import { fieldClass } from "@/components/ui/field";
 
@@ -301,18 +302,7 @@ function LoginForm({
                   Phone number
                 </label>
                 <div className="flex gap-2">
-                  <select
-                    aria-label="Country code"
-                    value={dial}
-                    onChange={(e) => setDial(e.target.value)}
-                    className={`${FIELD} w-[7.5rem] shrink-0 px-2`}
-                  >
-                    {COUNTRIES.map((c) => (
-                      <option key={c.code} value={c.code}>
-                        {c.code} {c.dial}
-                      </option>
-                    ))}
-                  </select>
+                  <CountrySelect value={dial} onChange={setDial} fieldClass={FIELD} />
                   <input
                     id="login-phone"
                     type="tel"

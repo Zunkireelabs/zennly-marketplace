@@ -3,32 +3,17 @@
  * format or trust raw input. Returns null when the input is not acceptable.
  */
 
-export type Country = { code: string; name: string; dial: string };
+import { COUNTRIES, DEFAULT_COUNTRY, countryByCode, countryForDigits, type Country } from "./countries";
 
-/** Nepal first (launch market), then the places its diaspora and global users are most likely to be. */
-export const COUNTRIES: Country[] = [
-  { code: "NP", name: "Nepal", dial: "+977" },
-  { code: "IN", name: "India", dial: "+91" },
-  { code: "US", name: "United States", dial: "+1" },
-  { code: "CA", name: "Canada", dial: "+1" },
-  { code: "GB", name: "United Kingdom", dial: "+44" },
-  { code: "AU", name: "Australia", dial: "+61" },
-  { code: "AE", name: "United Arab Emirates", dial: "+971" },
-  { code: "QA", name: "Qatar", dial: "+974" },
-  { code: "MY", name: "Malaysia", dial: "+60" },
-  { code: "SG", name: "Singapore", dial: "+65" },
-  { code: "JP", name: "Japan", dial: "+81" },
-  { code: "KR", name: "South Korea", dial: "+82" },
-  { code: "DE", name: "Germany", dial: "+49" },
-];
-
-export const DEFAULT_COUNTRY = COUNTRIES[0];
+export { COUNTRIES, DEFAULT_COUNTRY, countryByCode };
+export type { Country };
 
 const E164 = /^\+[1-9]\d{6,14}$/;
 // Nepal mobile numbers: 10 digits starting 96, 97 or 98.
 const NEPAL_MOBILE = /^9[6-8]\d{8}$/;
 const DIAL_CODES = new Set(COUNTRIES.map((c) => c.dial));
 
+/** Sign-in phone: strict (Nepal must be a mobile, every leading 0 dropped), since a code is sent to it. */
 export function normalizePhone(dialCode: string, national: string): string | null {
   if (!DIAL_CODES.has(dialCode)) return null;
   if (national.length > 32) return null;
@@ -40,31 +25,63 @@ export function normalizePhone(dialCode: string, national: string): string | nul
   return E164.test(e164) ? e164 : null;
 }
 
+export type BuiltPhone = { ok: true; e164: string; country: Country } | { ok: false; reason: "letters" | "invalid" };
+
+export const PHONE_ERROR: Record<"letters" | "invalid", string> = {
+  letters: "Enter the phone number only: no letters or extension.",
+  invalid: "Enter a valid phone number.",
+};
+
+const MIN_NATIONAL_DIGITS = 6;
+
 /**
- * A phone typed free-form on the booking form (no country picker there) → E.164 plus its country.
- * "+…" is matched to the longest known dial code; a bare number is taken as Nepal's (launch market).
- * Null when it can't be normalised, so the caller simply doesn't save it.
+ * The one place a customer-typed phone becomes the E.164 number sent to bookX and saved to the
+ * profile. `country` is the picker's choice; a pasted "+…" number is honoured and matched to its own
+ * country instead (the picker's choice wins only between countries sharing a dial code, e.g. US/CA).
+ *
+ * The studio's engine matches existing customers on the digits of this number, so the rules keep the
+ * digits exactly as they are stored there today:
+ *  - Nepal: digits as typed, INCLUDING a landline's trunk 0 ("+9770142…" rows exist); only a mobile
+ *    typed as 0 + 10 digits ("09812345678") loses its 0.
+ *  - everywhere else: a single leading trunk 0 is dropped ("07911…" → +44 7911…).
+ * Letters, extensions ("ext 4", "x12") and any other symbol are rejected, never stripped.
  */
-export function bookingPhoneToE164(input: string): { e164: string; dial: string; country: string } | null {
+export function buildPhone(country: Country, input: string): BuiltPhone {
   const raw = input.trim();
-  let country: Country | undefined;
-  let national = raw;
+  if (/[^\d\s().+-]/.test(raw)) return { ok: false, reason: "letters" };
+  if (!raw || raw.lastIndexOf("+") > 0) return { ok: false, reason: "invalid" };
+  const digits = raw.replace(/\D/g, "");
+  let chosen = country;
+  let national = digits;
   if (raw.startsWith("+")) {
-    const digits = raw.replace(/[^\d]/g, "");
-    country = [...COUNTRIES].sort((a, b) => b.dial.length - a.dial.length).find((c) => digits.startsWith(c.dial.slice(1)));
-    if (!country) return null;
-    national = digits.slice(country.dial.length - 1);
-  } else {
-    country = DEFAULT_COUNTRY;
+    const match = countryForDigits(digits, country);
+    if (!match) return { ok: false, reason: "invalid" };
+    chosen = match;
+    national = digits.slice(match.dial.length - 1);
   }
-  const e164 = normalizePhone(country.dial, national);
-  return e164 ? { e164, dial: country.dial, country: country.code } : null;
+  if (chosen.dial === "+977") {
+    if (/^09\d{9}$/.test(national)) national = national.slice(1);
+    if (national.length > 11) return { ok: false, reason: "invalid" };
+  } else {
+    national = national.replace(/^0/, "");
+  }
+  if (national.length < MIN_NATIONAL_DIGITS) return { ok: false, reason: "invalid" };
+  const e164 = `${chosen.dial}${national}`;
+  return E164.test(e164) ? { ok: true, e164, country: chosen } : { ok: false, reason: "invalid" };
 }
 
-/** The saved E.164 phone as the booking form shows it: Nepali numbers without +977 (how they are typed), others whole. */
-export function phoneForBookingForm(e164: string | undefined): string {
-  if (!e164) return "";
-  return e164.startsWith(DEFAULT_COUNTRY.dial) ? e164.slice(DEFAULT_COUNTRY.dial.length) : e164;
+/**
+ * A saved E.164 phone split back into the picker's country and the national part typed in the box.
+ * The saved country is trusted when the number starts with its dial code; otherwise the number's own
+ * country is looked up; with no phone, the saved country (or Nepal) is just the picker's default.
+ */
+export function splitPhone(e164: string | null | undefined, savedCountry: string | null | undefined): { country: Country; national: string } {
+  const saved = countryByCode(savedCountry);
+  if (!e164) return { country: saved ?? DEFAULT_COUNTRY, national: "" };
+  const digits = e164.replace(/\D/g, "");
+  const country = saved && digits.startsWith(saved.dial.slice(1)) ? saved : countryForDigits(digits, saved);
+  if (!country) return { country: saved ?? DEFAULT_COUNTRY, national: "" };
+  return { country, national: digits.slice(country.dial.length - 1) };
 }
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
