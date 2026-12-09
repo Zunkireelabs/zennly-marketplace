@@ -18,6 +18,9 @@ vi.mock("@/lib/prisma", () => ({
 const studioStatus = vi.fn();
 vi.mock("@/lib/booking/studio-status", () => ({ getStudioStatus: (...a: unknown[]) => studioStatus(...a) }));
 
+const sendConfirmation = vi.fn();
+vi.mock("@/lib/booking/confirmation-email", () => ({ sendBookingConfirmation: (...a: unknown[]) => sendConfirmation(...a) }));
+
 import { POST } from "./route";
 
 const REQUEST_ID = "7d9f1f0e-2b57-4a39-9c1a-0d0f6f0f8f11";
@@ -47,8 +50,9 @@ beforeEach(() => {
   sameOrigin = true;
   getSessionUser.mockReset().mockResolvedValue({ id: "user-1", email: "session@example.com" });
   studioStatus.mockReset().mockResolvedValue({ status: "live", phone: null });
-  providerFind.mockReset().mockResolvedValue({ engineProviderId: "nuad-thai-spa" });
-  profileFind.mockReset().mockResolvedValue({ gender: "female" });
+  providerFind.mockReset().mockResolvedValue({ engineProviderId: "nuad-thai-spa", name: "Nuad Thai Spa" });
+  profileFind.mockReset().mockResolvedValue({ gender: "female", firstName: "Asha" });
+  sendConfirmation.mockReset().mockResolvedValue(undefined);
   fetchMock.mockReset().mockResolvedValue(
     new Response(JSON.stringify({ success: true, booking: { id: "b1", booking_number: "BK-100", final_amount: 2500 } }), { status: 200 })
   );
@@ -228,5 +232,52 @@ describe("what comes back", () => {
   it("a network failure → UNREACHABLE (outcome unknown)", async () => {
     fetchMock.mockRejectedValue(new TypeError("fetch failed"));
     expect(await (await POST(req(goodBody))).json()).toMatchObject({ ok: false, errorCode: "UNREACHABLE" });
+  });
+});
+
+describe("ZMKT-66 confirmation email", () => {
+  const flush = () => new Promise((r) => setTimeout(r, 0));
+
+  it("a successful booking sends the email with session email, profile first name, studio and branch", async () => {
+    await POST(req(goodBody));
+    await flush();
+    expect(sendConfirmation).toHaveBeenCalledTimes(1);
+    expect(sendConfirmation.mock.calls[0][0]).toMatchObject({
+      to: "session@example.com",
+      profileFirstName: "Asha",
+      studioName: "Nuad Thai Spa",
+      branchId: goodBody.branchId,
+      clientRequestId: REQUEST_ID,
+      booking: { booking_number: "BK-100" },
+    });
+  });
+
+  it("the email failing (rejecting) does not change the response", async () => {
+    sendConfirmation.mockRejectedValue(new Error("resend down"));
+    const err = vi.spyOn(console, "error").mockImplementation(() => {});
+    const res = await POST(req(goodBody));
+    await flush();
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ ok: true, booking: { id: "b1", booking_number: "BK-100", final_amount: 2500 } });
+    expect(err).toHaveBeenCalled();
+    err.mockRestore();
+  });
+
+  it("the email throwing synchronously does not change the response", async () => {
+    sendConfirmation.mockImplementation(() => {
+      throw new Error("boom");
+    });
+    const err = vi.spyOn(console, "error").mockImplementation(() => {});
+    const res = await POST(req(goodBody));
+    await flush();
+    expect((await res.json()).ok).toBe(true);
+    err.mockRestore();
+  });
+
+  it("a refused booking sends no email", async () => {
+    fetchMock.mockResolvedValue(new Response(JSON.stringify({ success: false, error_code: "SLOT_TAKEN" }), { status: 200 }));
+    await POST(req(goodBody));
+    await flush();
+    expect(sendConfirmation).not.toHaveBeenCalled();
   });
 });
