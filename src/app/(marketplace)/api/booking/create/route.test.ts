@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const getSessionUser = vi.fn();
 const providerFind = vi.fn();
 const profileFind = vi.fn();
+const profileUpdateMany = vi.fn();
 let sameOrigin = true;
 
 vi.mock("@/lib/account/server", () => ({ getSessionUser: () => getSessionUser() }));
@@ -11,7 +12,7 @@ vi.mock("@/lib/supabase/api", () => ({ isSameOriginJson: () => sameOrigin, noSto
 vi.mock("@/lib/prisma", () => ({
   prisma: {
     provider: { findUnique: (...a: unknown[]) => providerFind(...a) },
-    profile: { findUnique: (...a: unknown[]) => profileFind(...a) },
+    profile: { findUnique: (...a: unknown[]) => profileFind(...a), updateMany: (...a: unknown[]) => profileUpdateMany(...a) },
   },
 }));
 
@@ -52,6 +53,7 @@ beforeEach(() => {
   studioStatus.mockReset().mockResolvedValue({ status: "live", phone: null });
   providerFind.mockReset().mockResolvedValue({ engineProviderId: "nuad-thai-spa", name: "Nuad Thai Spa" });
   profileFind.mockReset().mockResolvedValue({ gender: "female", firstName: "Asha" });
+  profileUpdateMany.mockReset().mockResolvedValue({ count: 1 });
   sendConfirmation.mockReset().mockResolvedValue(undefined);
   fetchMock.mockReset().mockResolvedValue(
     new Response(JSON.stringify({ success: true, booking: { id: "b1", booking_number: "BK-100", final_amount: 2500 } }), { status: 200 })
@@ -279,5 +281,66 @@ describe("ZMKT-66 confirmation email", () => {
     await POST(req(goodBody));
     await flush();
     expect(sendConfirmation).not.toHaveBeenCalled();
+  });
+});
+
+describe("ZMKT-73 the booking phone is remembered on the profile", () => {
+  it("a successful booking saves the typed phone as E.164 with its country, never touching phoneVerifiedAt", async () => {
+    await POST(req(goodBody));
+    expect(profileUpdateMany).toHaveBeenCalledTimes(1);
+    expect(profileUpdateMany).toHaveBeenCalledWith({ where: { id: "user-1" }, data: { phone: "+9779800000000", country: "NP" } });
+  });
+
+  it("a +country number is matched to its dial code", async () => {
+    await POST(req({ ...goodBody, customerPhone: "+91 98765 43210" }));
+    expect(profileUpdateMany.mock.calls[0][0].data).toEqual({ phone: "+919876543210", country: "IN" });
+  });
+
+  it("the studio still receives the phone exactly as typed", async () => {
+    await POST(req(goodBody));
+    expect(sentToBookx().customer.phone).toBe("9800000000");
+  });
+
+  it("a phone that cannot be normalised is not saved and the booking still succeeds", async () => {
+    const res = await POST(req({ ...goodBody, customerPhone: "12345" }));
+    expect((await res.json()).ok).toBe(true);
+    expect(profileUpdateMany).not.toHaveBeenCalled();
+  });
+
+  it("a refused booking saves nothing", async () => {
+    fetchMock.mockResolvedValue(new Response(JSON.stringify({ success: false, error_code: "SLOT_TAKEN" }), { status: 200 }));
+    await POST(req(goodBody));
+    expect(profileUpdateMany).not.toHaveBeenCalled();
+  });
+
+  it("an unreachable studio saves nothing", async () => {
+    fetchMock.mockRejectedValue(new Error("network"));
+    await POST(req(goodBody));
+    expect(profileUpdateMany).not.toHaveBeenCalled();
+  });
+
+  it("a booking for someone else saves nothing", async () => {
+    const res = await POST(req({ ...goodBody, forSomeoneElse: true }));
+    expect((await res.json()).ok).toBe(true);
+    expect(profileUpdateMany).not.toHaveBeenCalled();
+  });
+
+  it("the profile write rejecting does not change the response", async () => {
+    profileUpdateMany.mockRejectedValue(new Error("db down"));
+    const err = vi.spyOn(console, "error").mockImplementation(() => {});
+    const res = await POST(req(goodBody));
+    expect(await res.json()).toEqual({ ok: true, booking: { id: "b1", booking_number: "BK-100", final_amount: 2500 } });
+    expect(err).toHaveBeenCalled();
+    err.mockRestore();
+  });
+
+  it("the profile write throwing synchronously does not change the response", async () => {
+    profileUpdateMany.mockImplementation(() => {
+      throw new Error("boom");
+    });
+    const err = vi.spyOn(console, "error").mockImplementation(() => {});
+    const res = await POST(req(goodBody));
+    expect((await res.json()).ok).toBe(true);
+    err.mockRestore();
   });
 });
