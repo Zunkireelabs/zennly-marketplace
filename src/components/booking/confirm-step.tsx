@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useAuth } from "@/lib/auth/auth-provider";
-import { normalizeName } from "@/lib/auth/normalize";
+import { normalizeName, phoneForBookingForm } from "@/lib/auth/normalize";
 import { clearResume, slotStillOffered } from "@/lib/booking/booking-resume";
 import { earliestMissingStep } from "@/lib/booking/booking-route";
 import { timeToMinutes } from "@/lib/booking/engine-availability";
@@ -24,7 +24,7 @@ export function ConfirmStep() {
   const [forWhom, setForWhom] = useState<ForWhom>({ kind: "me" });
   const [errors, setErrors] = useState<{ name?: string; phone?: string; attendee?: string }>({});
   const name = guest.name ?? user?.name ?? "";
-  const phone = guest.phone ?? "";
+  const phone = guest.phone ?? phoneForBookingForm(user?.phone);
   const needsLogin = ready && !user;
   const branch = engine.selectedBranch;
 

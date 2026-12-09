@@ -339,6 +339,7 @@ function Inner({ provider, seed, children }: { provider: Provider; seed: EngineS
             startTime: `${params.time}:00`,
             customerName: forName ?? c.name.trim(),
             customerPhone: c.phone.trim(),
+            forSomeoneElse: forName !== null,
             specialRequests: c.notes || null,
             // A named professional only; "any" (or no choice) sends nothing and the studio assigns.
             therapistIds: staffMember ? [staffMember.id] : null,

@@ -40,6 +40,33 @@ export function normalizePhone(dialCode: string, national: string): string | nul
   return E164.test(e164) ? e164 : null;
 }
 
+/**
+ * A phone typed free-form on the booking form (no country picker there) → E.164 plus its country.
+ * "+…" is matched to the longest known dial code; a bare number is taken as Nepal's (launch market).
+ * Null when it can't be normalised, so the caller simply doesn't save it.
+ */
+export function bookingPhoneToE164(input: string): { e164: string; dial: string; country: string } | null {
+  const raw = input.trim();
+  let country: Country | undefined;
+  let national = raw;
+  if (raw.startsWith("+")) {
+    const digits = raw.replace(/[^\d]/g, "");
+    country = [...COUNTRIES].sort((a, b) => b.dial.length - a.dial.length).find((c) => digits.startsWith(c.dial.slice(1)));
+    if (!country) return null;
+    national = digits.slice(country.dial.length - 1);
+  } else {
+    country = DEFAULT_COUNTRY;
+  }
+  const e164 = normalizePhone(country.dial, national);
+  return e164 ? { e164, dial: country.dial, country: country.code } : null;
+}
+
+/** The saved E.164 phone as the booking form shows it: Nepali numbers without +977 (how they are typed), others whole. */
+export function phoneForBookingForm(e164: string | undefined): string {
+  if (!e164) return "";
+  return e164.startsWith(DEFAULT_COUNTRY.dial) ? e164.slice(DEFAULT_COUNTRY.dial.length) : e164;
+}
+
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
 export function normalizeEmail(input: string): string | null {
