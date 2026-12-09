@@ -1,0 +1,79 @@
+# ZMKT-54 / ZNLY-548 cutover: pre-build the marketplace image against the NEW bookX (Mumbai) project.
+#
+# NEXT_PUBLIC_BOOK_SPA_ENGINE_URL / _ANON_KEY are baked into the browser bundle at build time, so the
+# bookX switch needs its own image. This builds that image from this branch and pushes it as
+#   ghcr.io/zunkireelabs/zennly-marketplace:prod-<full sha of this branch's commit>
+# and nothing else. It never pushes :prod, never migrates and never deploys; production is untouched
+# until someone acts.
+#
+# It is switched in through rollback.yml (workflow_dispatch) by passing THIS BRANCH'S FULL COMMIT SHA as
+# commit_sha, which pulls that prod-<sha> tag and restarts the container on it.
+#
+# Runs only on a push to fix/ZMKT-54-mumbai-prebuild. No manual trigger, no main. Delete the branch and
+# this file after the cutover.
+name: Pre-build Mumbai image
+
+on:
+  push:
+    branches: [fix/ZMKT-54-mumbai-prebuild]
+
+env:
+  IMAGE: ghcr.io/zunkireelabs/zennly-marketplace
+
+jobs:
+  build-push:
+    name: Build & Push Mumbai Image
+    runs-on: ubuntu-latest
+    environment: production
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+
+      # Never ship a blank key: an empty anon key builds fine and fails only in the customer's browser.
+      - name: Require the Mumbai anon key
+        env:
+          MUMBAI_KEY: ${{ vars.MUMBAI_NEXT_PUBLIC_BOOK_SPA_ENGINE_ANON_KEY }}
+        run: |
+          if [ -z "${MUMBAI_KEY}" ]; then
+            echo "::error::vars.MUMBAI_NEXT_PUBLIC_BOOK_SPA_ENGINE_ANON_KEY is empty or not set; refusing to build."
+            exit 1
+          fi
+
+      - uses: docker/setup-buildx-action@v3
+      - name: Log in to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Build and push
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          # ONLY the sha tag. Never :prod, never any other tag.
+          tags: |
+            ${{ env.IMAGE }}:prod-${{ github.sha }}
+          labels: |
+            org.opencontainers.image.source=https://github.com/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+          build-args: |
+            NEXT_PUBLIC_SUPABASE_URL=${{ secrets.PROD_NEXT_PUBLIC_SUPABASE_URL }}
+            NEXT_PUBLIC_SUPABASE_ANON_KEY=${{ secrets.PROD_NEXT_PUBLIC_SUPABASE_ANON_KEY }}
+            NEXT_PUBLIC_SITE_URL=https://${{ vars.PROD_DOMAIN }}
+            NEXT_PUBLIC_TRACK_EVENTS=${{ vars.PROD_NEXT_PUBLIC_TRACK_EVENTS }}
+            NEXT_PUBLIC_BOOK_SPA_ENGINE_URL=https://ampkexqlefnjujvczldb.supabase.co
+            NEXT_PUBLIC_BOOK_SPA_ENGINE_ANON_KEY=${{ vars.MUMBAI_NEXT_PUBLIC_BOOK_SPA_ENGINE_ANON_KEY }}
+            NEXT_PUBLIC_ENGINE_BOOKING=${{ vars.PROD_NEXT_PUBLIC_ENGINE_BOOKING }}
+            NEXT_PUBLIC_BOOKING_ENGINE_ORIGIN=${{ vars.PROD_NEXT_PUBLIC_BOOKING_ENGINE_ORIGIN }}
+          # Own cache scope so it never mixes with production's cache.
+          cache-from: type=gha,scope=mumbai
+          cache-to: type=gha,mode=max,scope=mumbai
+
+      - name: Print what to switch in
+        run: |
+          echo "Full sha:  ${{ github.sha }}"
+          echo "Image tag: ${{ env.IMAGE }}:prod-${{ github.sha }}"
+          echo "Use the full sha above as commit_sha in rollback.yml."
