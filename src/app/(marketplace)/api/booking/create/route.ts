@@ -1,10 +1,11 @@
-import { NextResponse, type NextRequest } from "next/server";
+import { after, NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 import { getSessionUser } from "@/lib/account/server";
 import { isSameOriginJson, noStore } from "@/lib/supabase/api";
 import { prisma } from "@/lib/prisma";
 import { engineId } from "@/lib/booking/engine-id";
 import { getStudioStatus } from "@/lib/booking/studio-status";
+import { sendBookingConfirmation } from "@/lib/booking/confirmation-email";
 import { markFirstBooking } from "@/lib/referral/service";
 
 /**
@@ -57,13 +58,13 @@ export async function POST(request: NextRequest) {
 
   const provider = await prisma.provider.findUnique({
     where: { slug: body.providerSlug },
-    select: { engineProviderId: true },
+    select: { engineProviderId: true, name: true },
   });
   const orgSlug = provider?.engineProviderId;
   // getSessionUser() returns the raw Supabase User — gender lives in our own Profile row
   // (prisma/schema.prisma), not on that object, so it needs its own lookup, same as
   // getAuthUser()'s profile read. Shaped to match p_customer_gender with no mapping on purpose.
-  const profile = await prisma.profile.findUnique({ where: { id: user.id }, select: { gender: true } }).catch(() => null);
+  const profile = await prisma.profile.findUnique({ where: { id: user.id }, select: { gender: true, firstName: true } }).catch(() => null);
   if (!orgSlug) {
     return NextResponse.json(
       { ok: false, errorCode: "ORG_NOT_ENABLED", message: "This business isn't connected for online booking." },
@@ -122,6 +123,28 @@ export async function POST(request: NextRequest) {
     if (data.success) {
       // A referred friend's first booking earns their referrer a reward. Never allowed to affect the booking.
       await markFirstBooking(prisma, user.id).catch(() => {});
+      // ZMKT-66: confirmation email. Never awaited and never allowed to affect the booking: the
+      // response below goes out first, and any failure is only logged. after() keeps the work alive
+      // once the response is sent (it falls back to a plain background call outside a request).
+      const sendEmail = () =>
+        Promise.resolve()
+          .then(() =>
+            sendBookingConfirmation({
+              to: user.email,
+              profileFirstName: profile?.firstName,
+              formName: body.customerName,
+              studioName: provider?.name,
+              branchId: body.branchId,
+              clientRequestId: body.clientRequestId,
+              booking: data.booking,
+            })
+          )
+          .catch((err) => console.error("booking confirmation email failed:", err instanceof Error ? err.message : err));
+      try {
+        after(sendEmail);
+      } catch {
+        void sendEmail();
+      }
       return NextResponse.json({ ok: true, booking: data.booking }, { headers: noStore });
     }
     return NextResponse.json(
