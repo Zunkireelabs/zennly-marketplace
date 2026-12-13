@@ -1,0 +1,62 @@
+name: Production Health Check
+
+# Plain HTTPS probe of the live marketplace pages. Plane: ZMKT-37.
+
+on:
+  schedule:
+    # Every 10 minutes. A failed scheduled run emails whoever last changed this cron line on main.
+    # GitHub turns schedules off after 60 days with no repo activity: re-enable it under Actions if so.
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+    inputs:
+      base_url:
+        description: 'Site to probe'
+        required: false
+        default: 'https://zennly.io'
+
+jobs:
+  probe:
+    name: Probe production pages
+    runs-on: ubuntu-latest
+    steps:
+      - name: Each page answers 200 within 5s
+        env:
+          # Scheduled runs have no inputs, so they fall back to the default.
+          BASE_URL: ${{ inputs.base_url || 'https://zennly.io' }}
+        run: |
+          set -uo pipefail
+
+          PATHS="/ /search /businesses /providers/nuad-thai-spa"
+          MAX_MS=5000
+          failed=0
+
+          # Prints "<status> <ms>". Deliberately NO `|| echo` fallback on the -w
+          # output: curl writes -w even when it exits non-zero, and a fallback
+          # would append a second value. An empty status falls through to FAIL.
+          probe() {
+            local meta status t
+            meta="$(curl -sL -o /dev/null -w '%{http_code} %{time_total}' --max-time 15 "$BASE_URL$1")"
+            status="${meta%% *}"
+            t="${meta##* }"
+            echo "${status:-none} $(awk -v t="${t:-0}" 'BEGIN{printf "%d", (t*1000)+0.5}')"
+          }
+
+          for p in $PATHS; do
+            # One retry, so a single blip doesn't send an email.
+            for attempt in 1 2; do
+              read -r status ms <<< "$(probe "$p")"
+              if [ "${status:-}" = "200" ] && [ "${ms:-0}" -le "$MAX_MS" ]; then
+                echo "ok   $p [HTTP $status] (${ms}ms)"
+                continue 2
+              fi
+              echo "try $attempt $p [HTTP ${status:-none}] (${ms:-?}ms)"
+            done
+            echo "FAIL $p [HTTP ${status:-none}] (${ms:-?}ms): needs 200 within ${MAX_MS}ms"
+            failed=$((failed + 1))
+          done
+
+          if [ "$failed" -gt 0 ]; then
+            echo "FAIL: $failed page(s) on $BASE_URL are down or slow."
+            exit 1
+          fi
+          echo "OK: all pages on $BASE_URL healthy."
