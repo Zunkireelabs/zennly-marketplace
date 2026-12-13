@@ -67,6 +67,35 @@ describe("booking attempt: retries never double-book", () => {
     expect(attempt.key()).toBe(k);
   });
 
+  it("ZMKT-82: after booking and leaving Confirm, the next booking gets a new id", () => {
+    const attempt = createBookingAttempt(ids());
+    const first = attempt.key();
+    attempt.settle({ ok: true, booking: {} });
+    attempt.release();
+    expect(attempt.key()).not.toBe(first);
+  });
+
+  it("ZMKT-82: leaving Confirm with nothing booked keeps the id (unanswered, or still in flight)", () => {
+    const attempt = createBookingAttempt(ids());
+    const first = attempt.key();
+    attempt.release(); // request still in flight
+    expect(attempt.key()).toBe(first);
+    attempt.settle(null);
+    attempt.release(); // no answer: the retry must replay, never book twice
+    expect(attempt.key()).toBe(first);
+    expect(attempt.locked()).toBe(true);
+  });
+
+  it("ZMKT-82: a booking that needed a retry is also released", () => {
+    const attempt = createBookingAttempt(ids());
+    const first = attempt.key();
+    attempt.settle(null);
+    attempt.settle({ ok: true, booking: {} });
+    expect(attempt.key()).toBe(first);
+    attempt.release();
+    expect(attempt.key()).not.toBe(first);
+  });
+
   it("an unknown error code is a refusal with the code passed through for the safe default", () => {
     const attempt = createBookingAttempt(ids());
     expect(attempt.settle({ ok: false, errorCode: "BRAND_NEW_CODE" })).toEqual({

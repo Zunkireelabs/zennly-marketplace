@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, Suspense, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { auth } from "@/lib/auth";
 import { useAuth } from "@/lib/auth/auth-provider";
 import type { Provider, Service } from "@/lib/providers";
@@ -284,6 +284,11 @@ function Inner({ provider, seed, children }: { provider: Provider; seed: EngineS
   const [outcomeUnknown, setOutcomeUnknown] = useState(false);
   const [locked, setLocked] = useState(false);
   const [booked, setBooked] = useState<BookedSummary | null>(null);
+  // ZMKT-82: this flow stays mounted after a booking (Back from the done screen), so the next one needs its own id.
+  const pathname = usePathname();
+  useEffect(() => {
+    if (!pathname.endsWith("/confirm")) attemptRef.current.release();
+  }, [pathname]);
   const studioPhone = selectedBranch?.phone ?? null;
 
   // A refused booking whose time went (taken, room or online limit full): the nearest free times for the
