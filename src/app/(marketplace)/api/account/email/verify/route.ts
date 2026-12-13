@@ -7,11 +7,19 @@ import { normalizeCode, normalizeEmail } from "@/lib/auth/normalize";
 import { fail, isSameOriginJson, noStore, notConfigured, ok } from "@/lib/supabase/api";
 import { createSupabaseServer } from "@/lib/supabase/server";
 
-const Body = z.object({ email: z.string().max(254), code: z.string().max(12) });
+// `email` is a legacy field from when the client named the address; accepted and ignored (ZMKT-77).
+const Body = z.object({ code: z.string().max(12), email: z.string().max(254).optional() });
 
 /**
- * Verifies ONE of the two codes an email change requires. Called twice — once with the old
- * address and its code, once with the new address and its code. Order does not matter.
+ * Verifies ONE of the two codes an email change requires. Called twice, with just a code, in any
+ * order. Both emails look alike and customers typed codes into the "wrong" box (ZMKT-77), so the
+ * client no longer says which address a code is for: the server tries it against the current
+ * address, then against the pending new one (`new_email`, read live via getUser()). A code is
+ * bound to its address, so it can only pass for the address it was sent to. A 429 stops at once:
+ * a second attempt would only spend more of the rate limit.
+ *
+ * After the first leg it returns `{ complete: false, confirmed: "current" | "new" }` so the dialog
+ * can say which one is done.
  *
  * ## The trap this route exists to not fall into
  *
@@ -39,26 +47,44 @@ export async function POST(request: NextRequest) {
   if (!supabase) return notConfigured();
 
   const body = Body.safeParse(await request.json().catch(() => null));
-  const email = body.success ? normalizeEmail(body.data.email) : null;
   const token = body.success ? normalizeCode(body.data.code) : null;
-  if (!email || !token) return fail({ code: "invalid_input", message: "Enter the 6-digit code." }, 400);
+  if (!token) return fail({ code: "invalid_input", message: "Enter the 6-digit code." }, 400);
 
-  const { data, error } = await supabase.auth.verifyOtp({ email, token, type: "email_change" });
+  // getSessionUser() is supabase.auth.getUser(), so new_email is GoTrue's live value.
+  const pending = sessionUser.new_email ? normalizeEmail(sessionUser.new_email) : null;
+  if (!pending) return fail({ code: "invalid_input", message: "No email change is pending. Start again." }, 400);
+  const current = sessionUser.email ? normalizeEmail(sessionUser.email) : null;
 
-  if (error) {
+  const legs = [
+    ["current", current],
+    ["new", pending],
+  ] as const;
+
+  let verified: { leg: "current" | "new"; data: Awaited<ReturnType<typeof supabase.auth.verifyOtp>>["data"] } | null =
+    null;
+  for (const [leg, email] of legs) {
+    if (!email) continue;
+    const { data, error } = await supabase.auth.verifyOtp({ email, token, type: "email_change" });
+    if (!error) {
+      verified = { leg, data };
+      break;
+    }
     if (error.status === 429) {
       return fail({ code: "locked", message: "Too many attempts. Try again soon.", retryAfterMs: 60_000 }, 429);
     }
-    // GoTrue has no distinct wrong-code error — it conflates wrong and expired into otp_expired
-    // (there is no otp_invalid in its ErrorCode enum). One combined message is the honest
-    // rendering of what the server actually told us.
-    return fail({ code: "invalid_code", message: "That code is wrong or has expired." }, 400);
+    // GoTrue conflates wrong and expired into otp_expired, so any other error just means "not
+    // this address": try the next one.
   }
+
+  if (!verified) {
+    return fail({ code: "invalid_code", message: "That code didn't work. Check it and try again." }, 400);
+  }
+  const { data } = verified;
 
   // One leg down, one outstanding. The change has NOT happened: auth.users.email is unchanged and
   // new_email is still parked. Say so plainly rather than letting the UI celebrate.
   if (!data.user || !data.session) {
-    return ok({ complete: false });
+    return ok({ complete: false, confirmed: verified.leg });
   }
 
   // Both legs in — the address has actually moved.
