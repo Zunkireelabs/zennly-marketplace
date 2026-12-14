@@ -86,6 +86,31 @@ export function refusalDays(days: SoloDay[], date: string, open: readonly string
   return open ? onlyOpen(days, date, open).filter((d) => d.date === date) : [];
 }
 
+/** The rows a Smart tip would book: who it keeps, and "Any" for the rows it switches. */
+export function tipRows(rows: readonly { serviceId: string }[], tip: SmartTip) {
+  return rows.map((r, i) => ({ serviceId: r.serviceId, personId: tip.therapistIds[i] }));
+}
+
+/** A tip stands unless bookX, asked about the tip's own rows, doesn't list its start. No answer: it stands. */
+export function tipStands(tip: SmartTip, open: readonly string[] | null | undefined): boolean {
+  return !open || open.includes(tip.time24);
+}
+
+/** bookX's answer to one openTimesKey question. null = couldn't be read; undefined = none yet, or nothing asked. */
+function useOpenTimes(key: string | null): string[] | null | undefined {
+  const [got, setGot] = useState<{ key: string; times: string[] | null } | null>(null);
+  useEffect(() => {
+    if (!key) return;
+    let cancelled = false;
+    const [org, branch, day, asked, step] = JSON.parse(key) as [string, string, string, { serviceId: string; therapistId: string | null }[], 15 | 30];
+    fetchEngineOpenAnyTimes(org, branch, day, asked, step).then((times) => !cancelled && setGot({ key, times }));
+    return () => {
+      cancelled = true;
+    };
+  }, [key]);
+  return got && got.key === key ? got.times : undefined;
+}
+
 export function useVisitTimes({
   engine,
   orgSlug,
@@ -183,20 +208,18 @@ export function useVisitTimes({
   const askISO = picking ? dayISO : refused;
   const openKey =
     askISO && days && orgSlug && branchId ? openTimesKey(orgSlug, branchId, days.find((d) => d.date === askISO), rows, tick, Boolean(tips.get(askISO))) : null;
-  const [open, setOpen] = useState<{ key: string; times: string[] | null } | null>(null);
-  useEffect(() => {
-    if (!openKey) return;
-    let cancelled = false;
-    const [org, branch, day, asked, step] = JSON.parse(openKey) as [string, string, string, { serviceId: string; therapistId: string | null }[], 15 | 30];
-    fetchEngineOpenAnyTimes(org, branch, day, asked, step).then((times) => !cancelled && setOpen({ key: openKey, times }));
-    return () => {
-      cancelled = true;
-    };
-  }, [openKey]);
-  const answer = open && open.key === openKey ? open : null;
-  const shownList = picking ? (answer?.times ?? null) : null;
+  const answer = useOpenTimes(openKey);
+  const asking = openKey !== null && answer === undefined;
+  const shownList = picking ? (answer ?? null) : null;
   const offered = useMemo(() => (days && shownList ? onlyOpen(days, dayISO, shownList) : days), [days, shownList, dayISO]);
-  const offeredTips = useMemo(() => (shownList ? new Map(tips).set(dayISO, tipOn(dayISO, shownList)) : tips), [tips, tipOn, shownList, dayISO]);
+  const listTips = useMemo(() => (shownList ? new Map(tips).set(dayISO, tipOn(dayISO, shownList)) : tips), [tips, tipOn, shownList, dayISO]);
+
+  // The shown day's tip switches someone to "Any", so bookX is asked about the tip's own rows too (B14c).
+  // Only once the current rows are answered, so there is one tip to ask about.
+  const tip = picking && !asking ? (listTips.get(dayISO) ?? null) : null;
+  const tipKey = tip && orgSlug && branchId ? openTimesKey(orgSlug, branchId, days?.find((d) => d.date === dayISO), tipRows(rows, tip), tick, true) : null;
+  const tipAnswer = useOpenTimes(tipKey);
+  const offeredTips = tip && !tipStands(tip, tipAnswer) ? new Map(listTips).set(dayISO, null) : listTips;
   // For refusalDays. No list to hold to: no Any row, or something couldn't be read.
   const refusedOpen =
     !on || !refused || rows.every((r) => r.personId !== null) || data === null || rows.some((r) => lists[r.serviceId] === null)
@@ -205,16 +228,14 @@ export function useVisitTimes({
         ? undefined
         : !openKey
           ? [] // nothing of ours that day, so nothing to ask
-          : answer
-            ? answer.times
-            : undefined;
+          : answer;
 
   const busy = useMemo(() => (data ? buildTherapistOccupancy(data.busy) : null), [data]);
 
   return {
     days: offered,
-    /** bookX hasn't answered for the day shown: its times are not offered yet. */
-    checking: picking && openKey !== null && !answer,
+    /** bookX hasn't answered for the day shown, or about its tip: neither is offered yet. */
+    checking: picking && (asking || (tipKey !== null && tipAnswer === undefined)),
     refusedOpen,
     tips: offeredTips,
     minISO,

@@ -166,4 +166,40 @@ describe("Open Any times (ZMKT-87 B14)", () => {
     expect(openTimesKey("x", "b1", none, anyRows, 0, true)).not.toBeNull();
     expect(openTimesKey("x", "b1", none, [{ serviceId: "mani", personId: "rina" }], 0, true)).toBeNull();
   });
+
+  it("AC9-AC11: two named rows, and the tip stands only if bookX lists its start for the tip's rows", async () => {
+    const { fetchEngineOpenAnyTimes, findSmartTip, openTimesKey, tipRows, tipStands } = await load();
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    const input = {
+      rooms: [],
+      bookings: [],
+      therapistWindowRows: [{ therapist_id: "rina", busy_date: "2099-01-01", start_time: "09:00:00", duration_minutes: 120 }],
+      therapistWindowError: false,
+      therapistFilter: null,
+      durationMinutes: 0,
+      genderPreference: "no-preference" as const,
+      enableRooms: false,
+      therapistCounts: { male: 0, female: 0 },
+      closedRanges: [],
+      hours: { openTime: "09:00", closeTime: "13:00", weekly: [] },
+      onlineCapacity: null,
+    };
+    const segment = (therapistId: string) => ({ durationMinutes: 30, therapistId, eligibleIds: ["rina", "asha", "maya"] });
+    const tip = findSmartTip(input, "2099-01-01", [segment("rina"), segment("asha")])!;
+    const current = [{ serviceId: "mani", personId: "rina" }, { serviceId: "pedi", personId: "asha" }];
+    const open = day("2099-01-01", slot("09:00", false), slot("11:00"));
+
+    // Nothing to ask for the rows as they are; the tip's own rows have an "Any".
+    expect(openTimesKey("x", "b1", open, current, 0, true)).toBeNull();
+    expect(tipRows(current, tip)).toEqual([{ serviceId: "mani", personId: null }, { serviceId: "pedi", personId: "asha" }]);
+    expect(openTimesKey("x", "b1", open, tipRows(current, tip), 0, true)).not.toBeNull();
+
+    const ask = () => fetchEngineOpenAnyTimes("x", "b1", "2099-01-01", [{ serviceId: "mani", therapistId: null }, { serviceId: "pedi", therapistId: "asha" }], 30);
+    rpc.mockResolvedValueOnce({ data: { success: true, times: ["09:30", "11:00"] }, error: null });
+    expect(tipStands(tip, await ask())).toBe(false);
+    rpc.mockResolvedValueOnce({ data: { success: true, times: ["09:00"] }, error: null });
+    expect(tipStands(tip, await ask())).toBe(true);
+    rpc.mockResolvedValueOnce({ data: null, error: { message: "offline" } });
+    expect(tipStands(tip, await ask())).toBe(true);
+  });
 });
