@@ -16,7 +16,7 @@ import { LockIcon } from "@/components/provider/icons";
 import { dateLabel, Field } from "@/components/provider/booking-drawer";
 import { Notice, StepHeader, SummaryPanel } from "./ui";
 import { useBookFlow } from "./flow";
-import { Amount, linkButtonClass } from "./visit-parts";
+import { Amount, linkButtonClass, PriceNote } from "./visit-parts";
 
 const FORM_ID = "booking-confirm-form";
 const PHONE_FIELD = fieldClass();
@@ -165,6 +165,13 @@ export function ConfirmStep() {
                   </li>
                 ))}
               </ul>
+            </div>
+          )}
+
+          {/* ZMKT-87: under the card on a phone; from lg the side panel says it. */}
+          {visit.priceNote && !refused && (
+            <div className="-mt-5 lg:hidden">
+              <PriceNote />
             </div>
           )}
 

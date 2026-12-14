@@ -173,7 +173,6 @@ export function VisitPanel({ when, button, note, children }: { when: string | nu
           )}
           <div className="w-40 shrink-0">{button}</div>
         </div>
-        {step === "confirm" && visit.priceNote && <PriceNote />}
       </div>
       {sheet && (
         <Sheet label={row ? row.name : "Your booking"} onClose={close} backDepth={sheet.summary && row ? 2 : 1} className={`px-5 pt-5 ${row ? "pb-[max(1.25rem,env(safe-area-inset-bottom))]" : ""}`}>

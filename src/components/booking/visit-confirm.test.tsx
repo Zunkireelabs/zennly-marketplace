@@ -114,11 +114,16 @@ describe("the price-may-change note (ZMKT-87)", () => {
     expect(priceMayChange(any, undefined)).toBe(false);
   });
 
-  it("Confirm: under the total in the side panel and in the phone bar, else absent", () => {
+  it("Confirm: once in the side panel, once in the body for phones, never in the phone bar", () => {
     const panel = () => renderToStaticMarkup(<VisitPanel when={null} button={<button />} />);
     expect(panel()).not.toContain(NOTE);
+    expect(render()).not.toContain(NOTE);
     priceNote = true;
-    expect(panel().split(NOTE)).toHaveLength(3);
+    const [aside, bar] = panel().split("data-bottom-bar");
+    expect(aside.split(NOTE)).toHaveLength(2);
+    expect(bar).not.toContain(NOTE);
+    expect(render().split(NOTE)).toHaveLength(2);
+    expect(render()).toMatch(/lg:hidden"><p[^>]*>Final price/);
   });
 
   it("Done: under the total when the booking carried it, else absent", () => {
