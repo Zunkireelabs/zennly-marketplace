@@ -10,6 +10,7 @@ import {
   dropIneligible,
   EACH,
   hasProfessionalStep,
+  limitPicks,
   pickRows,
   picksFromParams,
   picksToParams,
@@ -125,5 +126,27 @@ describe("a combo is booked on its own (A25)", () => {
     expect(parse(`service=combo1,mani,lip&staff=${SITA},any,${MAYA}`)).toMatchObject({ service: "combo1", staff: SITA });
     expect(parse(`service=mani,combo1,lip&staff=${SITA},any,${MAYA}`)).toMatchObject({ service: "mani,lip", staff: `${SITA},${MAYA}` });
     expect(parse("service=combo1").service).toBe("combo1");
+  });
+});
+
+describe("no more picks than the studio takes (A1, A21)", () => {
+  const two = { branch: "b", service: "mani,lip", staff: `${SITA},${MAYA}` };
+
+  it("several services off: a hand-typed list reads as its first service", () => {
+    expect(limitPicks(two, 1)).toEqual({ branch: "b", service: "mani", staff: SITA });
+    expect(limitPicks({ service: "mani,lip", staff: "any" }, 1)).toEqual({ service: "mani", staff: "any" });
+  });
+
+  it("within the max, or max not read yet: the same object", () => {
+    expect(limitPicks(two, 3)).toBe(two);
+    expect(limitPicks(two, null)).toBe(two);
+  });
+});
+
+describe("the per-service screen is in the URL", () => {
+  it("round-trips view=each and drops any other value", () => {
+    const url = bookUrl("s", "professional", { branch: "b", service: "mani,lip", view: "each" });
+    expect(parseBookParams(new URL(url, "http://x").searchParams).view).toBe("each");
+    expect(parseBookParams(new URLSearchParams("view=all")).view).toBeUndefined();
   });
 });

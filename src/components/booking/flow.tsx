@@ -25,6 +25,8 @@ import {
   type BookParams,
   type BookStep,
 } from "@/lib/booking/booking-route";
+import { hasProfessionalStep, limitPicks } from "@/lib/booking/booking-picks";
+import { useVisit, type Visit } from "./visit";
 
 /**
  * State shared by the booking pages of one connected studio. It lives in the booking layout, so
@@ -67,8 +69,11 @@ type Flow = {
   /** True once the branch in the URL is the engine's selected branch, so branch data is the right branch's. */
   branchReady: boolean;
   multiBranch: boolean;
+  /** The one chosen service; null when none, or several (see `visit`). */
   service: Service | null;
   totalMinutes: number;
+  /** ZMKT-83: several services in one booking. */
+  visit: Visit;
   staff: StaffState;
   /** After a refused booking whose time went: the nearest free times, once the fresh availability is in. */
   recovery: { loading: boolean; times: NearTime[] } | null;
@@ -157,7 +162,13 @@ function Keyed({ provider, seed, children }: { provider: Provider; seed: EngineS
 function Inner({ provider, seed, children }: { provider: Provider; seed: EngineSeed | null; children: React.ReactNode }) {
   const router = useRouter();
   const sp = useSearchParams();
-  const params = useMemo(() => parseBookParams(sp), [sp]);
+  // ZMKT-83: the studio's max and which services are combos. Both arrive with the engine's reads, which
+  // need the params, so they are kept in state and set during the render that first sees them.
+  const [rules, setRules] = useState<{ max: number | null; combos: string }>({ max: null, combos: "" });
+  const params = useMemo(() => {
+    const combos = new Set(rules.combos.split(","));
+    return limitPicks(parseBookParams(sp, (id) => combos.has(id)), rules.max);
+  }, [sp, rules]);
   const { user, openLogin } = useAuth();
   // A seed that doesn't know the URL's branch is out of date (the branch list changed since it was
   // read): this mount reads the branches from the browser instead, so the branch is found and the
@@ -178,6 +189,11 @@ function Inner({ provider, seed, children }: { provider: Provider; seed: EngineS
   }, [branchesLoaded, branches, params.branch, selectedBranch, pickBranch]);
   const branchReady = Boolean(params.branch && selectedBranch?.id === params.branch);
 
+  const max = engine.maxServices ?? null;
+  const combos = engine.services.filter((s) => s.isCombo).map((s) => s.id).join(",");
+  if (rules.max !== max || rules.combos !== combos) setRules({ max, combos });
+  const visit = useVisit({ provider, engine, params, branchReady, max });
+
   // Who can do this service here: asked as soon as a service is in the URL, so the Professional step is
   // instant. Only for a studio that lets customers choose.
   const { loadGenderCounts, genderCountsKey, loadTherapists, therapistsKey, therapists, showStaffSelection } = engine;
@@ -191,7 +207,13 @@ function Inner({ provider, seed, children }: { provider: Provider; seed: EngineS
   const staffList = useMemo(() => (staffReady ? therapists : []), [staffReady, therapists]);
   const eligibleIds = useMemo(() => staffList.map((t) => t.id), [staffList]);
   const staffChoice = useMemo(() => resolveStaffChoice(params.staff, eligibleIds), [params.staff, eligibleIds]);
-  const stepShown = staffOn && (!staffReady || staffList.length >= 2);
+  const count = visit.picks.ids.length;
+  const firstList = visit.lists[visit.picks.ids[0]];
+  const stepShown = visit.on
+    ? count === 0
+      ? staffOn
+      : hasProfessionalStep(staffOn, count, firstList?.map((t) => t.id))
+    : staffOn && (!staffReady || staffList.length >= 2);
   const staffMember = staffChoice.kind === "kept" ? (staffList.find((t) => t.id === staffChoice.staffId) ?? null) : null;
 
   // The headcount of eligible staff is per service (as in the drawer). Only the no-staff-choice path needs
@@ -210,7 +232,7 @@ function Inner({ provider, seed, children }: { provider: Provider; seed: EngineS
   }, [staffOn, staffReady, staffList.length, staffChoice, eligibleIds]);
 
   // Keep the step bar's count steady: follow stepShown only while it is settled for the chosen service.
-  const staffSettled = branchReady && (!staffOn || staffReady);
+  const staffSettled = branchReady && (!staffOn || (visit.on ? count > 1 || Boolean(firstList) : staffReady));
   const [headerShown, setHeaderShown] = useState<boolean | null>(null);
   if (staffSettled && headerShown !== stepShown) setHeaderShown(stepShown);
 
@@ -394,6 +416,7 @@ function Inner({ provider, seed, children }: { provider: Provider; seed: EngineS
     multiBranch: engine.branches.length > 1,
     service,
     totalMinutes,
+    visit,
     staff,
     recovery,
     chooseNearTime,

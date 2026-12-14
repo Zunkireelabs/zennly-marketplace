@@ -26,6 +26,8 @@ export type BookParams = {
   time?: string;
   /** One-off message for the next page (not a choice): the saved time was taken meanwhile. */
   notice?: "gone" | "staff";
+  /** ZMKT-83: the Professional step's "a person for each service" screen, so Back and refresh stay on it. */
+  view?: "each";
 };
 
 export const ANY_STAFF = "any";
@@ -56,6 +58,7 @@ export function bookUrl(slug: string, step: BookStep, params: BookParams = {}): 
   if (params.date) q.push(`date=${params.date}`);
   if (params.time) q.push(`time=${params.time}`);
   if (params.notice) q.push(`notice=${params.notice}`);
+  if (params.view) q.push(`view=${params.view}`);
   const qs = q.join("&");
   return `/providers/${slug}/book${PATH[step]}${qs ? `?${qs}` : ""}`;
 }
@@ -101,6 +104,7 @@ export function parseBookParams(sp: SearchParamsLike, isCombo: (serviceId: strin
     date: date && /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : undefined,
     time: time && /^([01]\d|2[0-3]):[0-5]\d$/.test(time) ? time : undefined,
     notice: notice === "gone" || notice === "staff" ? notice : undefined,
+    view: sp.get("view") === "each" ? "each" : undefined,
   };
 }
 

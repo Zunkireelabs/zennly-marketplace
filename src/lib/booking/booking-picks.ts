@@ -39,6 +39,18 @@ export function picksToParams(s: PickState): { service?: string; staff?: string 
   return { service: s.ids.join(","), staff: staff.every((v) => v === staff[0]) ? staff[0] : staff.join(",") };
 }
 
+/** A1, A21: no more picks than the studio takes. max null = not read yet, so nothing is cut. */
+export function limitPicks(params: BookParams, max: number | null): BookParams {
+  const ids = params.service?.split(",") ?? [];
+  if (max === null || ids.length <= max) return params;
+  const staff = params.staff?.split(",");
+  return {
+    ...params,
+    service: ids.slice(0, max).join(","),
+    staff: staff && staff.length > 1 ? staff.slice(0, max).join(",") : params.staff,
+  };
+}
+
 /** Earlier picks stay. One person chosen for everything takes the new service too, unless they don't do it. */
 export function addPick(s: PickState, serviceId: string, eligible?: readonly string[] | null): PickState {
   if (s.ids.includes(serviceId)) return s;

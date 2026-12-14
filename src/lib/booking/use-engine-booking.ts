@@ -87,8 +87,8 @@ export function useEngineBooking(
   const [enableStaffRatings, setEnableStaffRatings] = useState(() => seed?.org.enableStaffRatings ?? false);
   // (The studio's word for staff is kept but not used in headings, as with a fetched org.)
   const [staffLabel, setStaffLabel] = useState(() => seed?.org.staffLabel ?? "Professional");
-  // ZMKT-83: the most services one booking can take (1 = several services is off).
-  const [maxServices, setMaxServices] = useState(1);
+  // ZMKT-83: the most services one booking can take (1 = several services is off). null = not read yet.
+  const [maxServices, setMaxServices] = useState<number | null>(null);
   const [branches, setBranches] = useState<EngineBranch[]>(() => seed?.branches ?? []);
   const [branchesLoaded, setBranchesLoaded] = useState(seed !== null);
   const [selectedBranch, setSelectedBranch] = useState<EngineBranch | null>(() =>
