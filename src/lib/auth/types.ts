@@ -25,8 +25,8 @@ export type AuthUser = {
   dob?: string;
   /** An email change started but not finished — Supabase's `auth.users.new_email`, read live, never
    * mirrored into a column of ours. Present means two codes are outstanding (one per address);
-   * WHICH of them is already spent is not exposed by GoTrue at all, so the UI can only offer to
-   * continue or to start over. */
+   * WHICH of them is already spent is not exposed by GoTrue at all; the verify route tries a code
+   * against both addresses, so the UI never needs to know. */
   pendingEmail?: string;
   phoneVerified: boolean;
   emailVerified: boolean;
