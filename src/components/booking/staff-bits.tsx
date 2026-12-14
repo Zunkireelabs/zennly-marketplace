@@ -47,7 +47,7 @@ export function ProfileSheet({ person, showRating, onClose, onChoose }: { person
           autoFocus
           aria-label="Close"
           onClick={onClose}
-          className="-mr-2 -mt-2 flex h-9 w-9 shrink-0 items-center justify-center rounded-[var(--radius-full)] hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+          className="relative -mr-2 -mt-2 after:absolute after:-inset-1 flex h-9 w-9 shrink-0 items-center justify-center rounded-[var(--radius-full)] hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
         >
           <CloseIcon />
         </button>
