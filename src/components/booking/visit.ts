@@ -1,15 +1,19 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { usePathname } from "next/navigation";
 import type { Provider } from "@/lib/providers";
 import { ANY_STAFF, type BookParams } from "@/lib/booking/booking-route";
 import { dropIneligible, EACH, picksFromParams, picksToParams, type PickState } from "@/lib/booking/booking-picks";
 import { needsPersonPrice, rowPrice, visitTotal, type PricedService } from "@/lib/booking/engine-price";
 import {
+  fetchEngineCoupleServiceIds,
   fetchEnginePersonPrice,
+  fetchEngineQuote,
   fetchEngineStaffByService,
   fetchEngineTieredServiceIds,
   type EngineTherapist,
+  type VisitQuote,
 } from "@/lib/booking/engine-data";
 import { useVisitTimes } from "./visit-times";
 import type { useEngineBooking } from "@/lib/booking/use-engine-booking";
@@ -72,6 +76,13 @@ export function useVisit({
     fetchEngineStaffByService(orgSlug, branchId, need, !staffOn).then((got) => setLists((l) => ({ ...l, ...got })));
   }, [on, orgLoaded, staffOn, branchReady, orgSlug, branchId, idsKey, attempt]);
 
+  // ZMKT-87: read every list again, so someone just switched off drops out of the picks.
+  const reload = useCallback(() => {
+    asked.current.clear();
+    setLists({});
+    setAttempt((n) => n + 1);
+  }, []);
+
   const retry = useCallback(() => {
     const failed = Object.keys(lists).filter((id) => lists[id] === null);
     failed.forEach((id) => asked.current.delete(id));
@@ -97,6 +108,12 @@ export function useVisit({
   const [tiered, setTiered] = useState<Set<string> | null | undefined>(undefined);
   useEffect(() => {
     if (on && orgSlug) fetchEngineTieredServiceIds(orgSlug).then(setTiered);
+  }, [on, orgSlug]);
+
+  // ZMKT-87: couple services are booked on their own, like combos.
+  const [couples, setCouples] = useState<string[]>([]);
+  useEffect(() => {
+    if (on && orgSlug) fetchEngineCoupleServiceIds(orgSlug).then(setCouples, () => {});
   }, [on, orgSlug]);
 
   const service = useCallback(
@@ -144,7 +161,7 @@ export function useVisit({
     [priced, tiered, personPrices]
   );
 
-  const rows: VisitRow[] = picks.ids.map((serviceId) => {
+  const own: VisitRow[] = picks.ids.map((serviceId) => {
     const s = service(serviceId);
     const personId = picks.who[serviceId] ?? null;
     return {
@@ -157,7 +174,38 @@ export function useVisit({
     };
   });
 
-  const times = useVisitTimes({ engine, orgSlug, on, branchReady, rows, lists, date: params.date, time: params.time });
+  const times = useVisitTimes({ engine, orgSlug, on, branchReady, rows: own, lists, date: params.date, time: params.time });
+
+  // ZMKT-87 (B3): on Confirm, with 2+ services, prices and total are bookX's quote, never our own sum.
+  const multi = on && picks.ids.length > 1;
+  const confirming = usePathname().endsWith("/confirm");
+  const [quoteTick, setQuoteTick] = useState(0);
+  const quoteKey =
+    multi && confirming && branchReady && branchId && params.date && params.time
+      ? JSON.stringify([branchId, params.date, params.time, own.map((r) => ({ serviceId: r.serviceId, therapistId: r.personId })), quoteTick])
+      : null;
+  const [quoted, setQuoted] = useState<{ key: string; data: VisitQuote | null } | null>(null);
+  useEffect(() => {
+    if (!quoteKey || !orgSlug) return;
+    let cancelled = false;
+    const [branch, date, time, asked] = JSON.parse(quoteKey) as [string, string, string, { serviceId: string; therapistId: string | null }[]];
+    const done = (data: VisitQuote | null) => !cancelled && setQuoted({ key: quoteKey, data });
+    fetchEngineQuote(orgSlug, branch, date, time, asked).then(done, () => done(null));
+    return () => {
+      cancelled = true;
+    };
+  }, [quoteKey, orgSlug]);
+  /** undefined = loading (or nothing to quote), null = couldn't be read. */
+  const quote = quoteKey && quoted?.key === quoteKey ? quoted.data : undefined;
+  const quoteOk = quote && quote.ok ? quote : null;
+
+  const rows: VisitRow[] = !quoteKey
+    ? own
+    : own.map((r, i) =>
+        quoteOk
+          ? { ...r, name: quoteOk.rows[i].name || r.name, minutes: quoteOk.rows[i].minutes, price: quoteOk.rows[i].price }
+          : { ...r, price: quote === undefined ? undefined : null }
+      );
 
   return {
     on,
@@ -169,14 +217,25 @@ export function useVisit({
     picks,
     rows,
     totalMinutes: rows.reduce((sum, r) => sum + r.minutes, 0),
-    /** null while a price is still loading. */
-    total: rows.some((r) => r.price === undefined) ? null : visitTotal(rows.map((r) => r.price as number | null)),
+    /** null while a price is still loading. On Confirm: the quote's total, or null without one. */
+    total: quoteKey
+      ? quoteOk && { totalNpr: quoteOk.total, isFrom: false }
+      : rows.some((r) => r.price === undefined)
+        ? null
+        : visitTotal(rows.map((r) => r.price as number | null)),
+    multi,
+    quote,
+    requote: () => setQuoteTick((n) => n + 1),
+    reload,
     lists,
     ready: ids.every((id) => Boolean(lists[id])),
     failed: ids.some((id) => lists[id] === null),
     retry,
     priceOf,
-    isCombo: (id: string) => service(id).isCombo,
+    couples,
+    isCouple: (id: string) => couples.includes(id),
+    /** Booked on its own: a combo or a couple service. */
+    isSolo: (id: string) => service(id).isCombo || couples.includes(id),
     /** Record a choice; returns the URL's staff value for it. */
     choose: (next: PickState) => {
       setMemory(next);

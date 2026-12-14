@@ -82,6 +82,7 @@ export function SummaryPanel({
   onAction,
   form,
   disabled,
+  note,
   children,
 }: {
   when?: string | null;
@@ -89,6 +90,8 @@ export function SummaryPanel({
   onAction?: () => void;
   form?: string;
   disabled?: boolean;
+  /** ZMKT-87: a line above the phone bar (several services only). */
+  note?: string;
   children?: React.ReactNode;
 }) {
   const { provider, service, totalMinutes, engine, staff, visit } = useBookFlow();
@@ -107,7 +110,7 @@ export function SummaryPanel({
   );
   if (visit.on) {
     return (
-      <VisitPanel when={when ?? null} button={button}>
+      <VisitPanel when={when ?? null} button={button} note={note}>
         {children}
       </VisitPanel>
     );

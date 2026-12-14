@@ -19,6 +19,7 @@ const BOOKX_CODES = [
   "OFF_SHIFT", "OTHER_BRANCH", "THERAPIST_NOT_FOUND", "OVERRIDE_NOT_ALLOWED",
   "IDEMPOTENCY_KEY_CONFLICT", "UNAUTHENTICATED", "UNAUTHORIZED", "INVALID_REQUEST", "INVALID_JSON",
   "MISSING_FIELD", "FORBIDDEN", "METHOD_NOT_ALLOWED", "SERVER_MISCONFIGURED",
+  "ANY_CAPACITY_FULL", "TOO_MANY_SERVICES", "MULTI_SERVICE_OFF", "COMBO_NOT_ALONE", "COUPLE_NOT_ALONE", "NO_SERVICES", "RETRY",
 ];
 
 describe("bookingErrorMessage", () => {
@@ -42,6 +43,10 @@ describe("bookingErrorMessage", () => {
     expect(bookingErrorMessage("OTHER_BRANCH")).toBe("That staff member is at another location then. Please pick another time.");
     expect(bookingErrorMessage("THERAPIST_NOT_FOUND")).toBe(bookingErrorMessage("INVALID_THERAPIST"));
     expect(bookingErrorMessage("OVERRIDE_NOT_ALLOWED")).toBe("That time isn't available. Please pick another time.");
+  });
+
+  it("ZMKT-87: a couple service reads the same as a combo", () => {
+    expect(bookingErrorMessage("COUPLE_NOT_ALONE")).toBe(bookingErrorMessage("COMBO_NOT_ALONE"));
   });
 
   it("an unknown code gets the safe default", () => {

@@ -144,3 +144,55 @@ describe("fetchBranchLines", () => {
     expect(await fetchBranchLines(id)).toBeNull();
   });
 });
+
+describe("ZMKT-87 a visit's email (B10)", () => {
+  const row = (row_index: number, name: string, start: string, end: string, therapist_id: string | null, final_amount: number) => ({
+    row_index,
+    booking_number: `BK-${row_index + 1}`,
+    service_name_snapshot: name,
+    therapist_id,
+    date: "2026-12-20",
+    start_time: start,
+    end_time: end,
+    final_amount,
+  });
+  const PERSON = "33333333-3333-4333-8333-333333333333";
+  const visit = { total: 1350, rows: [row(1, "Lip Threading", "11:45:00", "12:00:00", null, 150), row(0, "Manicure", "11:00:00", "11:45:00", PERSON, 1200)] };
+  const input = { ...BASE, booking: visit };
+
+  it("lists every service with its time, person and price, then the total", () => {
+    const { subject, html, text } = renderBookingConfirmation({ ...input, staffNames: { [PERSON]: "Sita Gurung" } });
+    expect(subject).toBe("You're booked: 2 services at Himalayan Serenity Spa");
+    for (const body of [html, text]) {
+      for (const part of ["Manicure", "Lip Threading", "with Sita Gurung", "The studio will assign someone", "NPR 1,200", "NPR 150", "NPR 1,350", "BK-1, BK-2"]) {
+        expect(body).toContain(part);
+      }
+      expect(body.indexOf("Manicure")).toBeLessThan(body.indexOf("Lip Threading"));
+      expect(body).not.toContain("Any professional");
+    }
+    expect(text).toContain("11:00 AM Manicure: with Sita Gurung · NPR 1,200");
+    expect(text).toContain("Total: NPR 1,350");
+  });
+
+  it("a name it couldn't read is never shown as the studio's pick", () => {
+    expect(renderBookingConfirmation(input).text).toContain("with your chosen professional");
+  });
+
+  it("is sent once, with the names read from bookX", async () => {
+    vi.stubEnv("RESEND_API_KEY", "k");
+    vi.stubEnv("NEXT_PUBLIC_BOOK_SPA_ENGINE_URL", "https://engine.test");
+    vi.stubEnv("NEXT_PUBLIC_BOOK_SPA_ENGINE_ANON_KEY", "anon");
+    const fetchMock = vi.fn(async (url: string) =>
+      url.includes("public_get_bookable_therapists")
+        ? new Response(JSON.stringify([{ id: PERSON, name: "Sita Gurung" }]))
+        : new Response("{}")
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    const args = { ...input, to: "a@example.com", clientRequestId: "visit-1", orgSlug: "o", branchId: "11111111-1111-4111-8111-111111111111" };
+    await sendBookingConfirmation(args);
+    await sendBookingConfirmation(args);
+    const sends = fetchMock.mock.calls.filter((c) => c[0] === "https://api.resend.com/emails");
+    expect(sends).toHaveLength(1);
+    expect((sends[0] as unknown as [string, { body: string }])[1].body).toContain("with Sita Gurung");
+  });
+});

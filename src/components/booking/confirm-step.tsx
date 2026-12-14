@@ -8,21 +8,26 @@ import { CountrySelect } from "@/components/auth/country-select";
 import { fieldClass } from "@/components/ui/field";
 import { clearResume, slotStillOffered } from "@/lib/booking/booking-resume";
 import { earliestMissingStep } from "@/lib/booking/booking-route";
-import { timeToMinutes } from "@/lib/booking/engine-availability";
-import { changeOrCancelText, unknownOutcomeMessage } from "@/lib/booking/engine-errors";
+import { minutesToTime12, timeToMinutes } from "@/lib/booking/engine-availability";
+import { bookingErrorMessage, changeOrCancelText, unknownOutcomeMessage } from "@/lib/booking/engine-errors";
+import { formatDuration } from "@/lib/providers";
 import type { ForWhom } from "@/lib/booking/start-booking";
 import { LockIcon } from "@/components/provider/icons";
 import { dateLabel, Field } from "@/components/provider/booking-drawer";
 import { Notice, StepHeader, SummaryPanel } from "./ui";
 import { useBookFlow } from "./flow";
+import { Amount, linkButtonClass } from "./visit-parts";
 
 const FORM_ID = "booking-confirm-form";
 const PHONE_FIELD = fieldClass();
 
 /** ④ Confirm. A logged-out customer logs in first (their choices are in the URL, so nothing is lost). */
 export function ConfirmStep() {
-  const { provider, engine, params, service, days, studioPhone, submitting, confirmError, outcomeUnknown, locked, booked, submit, rememberForLogin, go, staff, recovery, chooseNearTime } =
+  const { provider, engine, params, service, days, studioPhone, submitting, confirmError, outcomeUnknown, locked, booked, submit, rememberForLogin, go, staff, recovery, chooseNearTime, visit } =
     useBookFlow();
+  // ZMKT-87: with several services the times and prices are the visit's, not the single service's.
+  const { multi } = visit;
+  const offered = multi ? visit.times.days : days;
   const { user, ready, openLogin } = useAuth();
   const [guest, setGuest] = useState<{ name?: string; phone?: string; country?: string; notes: string }>({ notes: "" });
   const [forWhom, setForWhom] = useState<ForWhom>({ kind: "me" });
@@ -53,17 +58,25 @@ export function ConfirmStep() {
   // If not, say so on the time step rather than letting the booking fail at the end.
   useEffect(() => {
     // While the nearest free times are being offered after a refusal, the refused time is expected to be gone.
-    if (!days || !params.date || !params.time || !branch || !service || locked || booked || submitting || recovery) return;
-    const day = days.find((d) => d.date === params.date);
+    if (!offered || !params.date || !params.time || !branch || (!multi && !service) || locked || booked || submitting || recovery) return;
+    const day = offered.find((d) => d.date === params.date);
     const daySlots = day && !day.isClosed ? day.slots.map((s) => ({ minutes: timeToMinutes(s.time24), available: s.isAvailable })) : null;
     if (!slotStillOffered(daySlots, timeToMinutes(params.time))) {
-      go("time", { branch: branch.id, service: service.id, staff: params.staff, date: params.date, notice: "gone" }, "replace");
+      // A visit keeps the time in the URL, so the Time step says it no longer fits (B5, A20).
+      if (multi) return go("time", { ...params, notice: undefined }, "replace");
+      go("time", { branch: branch.id, service: service!.id, staff: params.staff, date: params.date, notice: "gone" }, "replace");
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [days]);
+  }, [offered]);
 
-  const slot = days?.find((d) => d.date === params.date)?.slots.find((s) => params.time && timeToMinutes(s.time24) === timeToMinutes(params.time));
-  const when = params.date && slot ? `${dateLabel(params.date)} · ${slot.time12}` : null;
+  const slot = offered?.find((d) => d.date === params.date)?.slots.find((s) => params.time && timeToMinutes(s.time24) === timeToMinutes(params.time));
+  const starts = params.time ? timeToMinutes(params.time) : 0;
+  const until = multi && slot ? ` – ${minutesToTime12(starts + visit.totalMinutes)}` : "";
+  const when = params.date && slot ? `${dateLabel(params.date)} · ${slot.time12}${until}` : null;
+  /** B6: a visit was refused for its time or staff. */
+  const refused = multi ? recovery : null;
+  const quote = multi ? visit.quote : undefined;
+  const quoteRow = quote && !quote.ok && quote.rowIndex !== null ? visit.rows[quote.rowIndex] : undefined;
 
   const onSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -85,8 +98,25 @@ export function ConfirmStep() {
     await submit({ name, phone, country: country.code, notes: guest.notes }, forWhom.kind === "other" ? forWhom.name.trim() : null);
   };
 
-  const label = submitting ? "Booking…" : needsLogin ? "Log in to book" : "Confirm booking";
-  const actionDisabled = submitting || outcomeUnknown || !ready;
+  const label = refused ? "Pick a time" : submitting ? "Booking…" : needsLogin ? "Log in to book" : "Confirm booking";
+  // B3: nobody confirms a visit before bookX's price for it is on the screen.
+  const actionDisabled = submitting || outcomeUnknown || !ready || Boolean(refused) || (multi && !needsLogin && !quote?.ok);
+
+  const nearTimes = recovery && recovery.times.length > 0 && (
+    <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+      {recovery.times.map((t) => (
+        <button
+          key={`${t.date}-${t.time24}`}
+          type="button"
+          onClick={() => chooseNearTime(t)}
+          className="rounded-[var(--radius-sm)] border border-border bg-card px-3 py-2.5 text-left text-sm transition-colors duration-150 hover:border-foreground/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+        >
+          <span className="block font-semibold tabular-nums">{t.time12}</span>
+          <span className="block text-xs text-muted-foreground">{dateLabel(t.date)}</span>
+        </button>
+      ))}
+    </div>
+  );
 
   return (
     <div className="flex flex-col gap-8">
@@ -94,6 +124,66 @@ export function ConfirmStep() {
       <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_360px]">
         <form id={FORM_ID} onSubmit={onSubmit} noValidate className="flex min-w-0 flex-col gap-6 pb-24 lg:pb-0">
           <h2 className="text-2xl font-semibold">Confirm your booking</h2>
+
+          {refused && !outcomeUnknown && (
+            <div className="flex flex-col gap-3">
+              <div role="alert" className="rounded-[var(--radius-md)] border border-error px-4 py-3 text-sm">
+                <p className="font-semibold">Nothing was booked.</p>
+                <p>
+                  That time just went. None of your {visit.rows.length} services is booked.
+                  {refused.times.length > 0 && ` Here are the nearest times that fit all ${visit.rows.length}.`}
+                </p>
+              </div>
+              {refused.loading && <p className="text-sm">Looking for the nearest free times…</p>}
+              {!refused.loading && refused.times.length === 0 && <p className="text-sm">No other free times nearby.</p>}
+              {nearTimes}
+              <button type="button" onClick={() => go("time", { ...params, time: undefined, notice: undefined }, "replace")} className={`${linkButtonClass} self-start`}>
+                Pick another time
+              </button>
+            </div>
+          )}
+
+          {/* B4: on a phone the visit is here; from lg it is in the side panel. */}
+          {multi && !refused && (
+            <div className="rounded-[var(--radius-md)] border border-primary bg-primary/5 px-4 py-3 text-sm lg:hidden">
+              {when && <p className="font-semibold">{when}</p>}
+              <ul>
+                {visit.rows.map((r, i) => (
+                  <li key={r.serviceId} className="mt-1.5 flex gap-3">
+                    <span className="min-w-[4.5rem] shrink-0 font-semibold tabular-nums">
+                      {minutesToTime12(starts + visit.rows.slice(0, i).reduce((sum, x) => sum + x.minutes, 0))}
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      {r.name}
+                      <span className="block text-xs text-muted-foreground">
+                        {formatDuration([r.minutes])} · {r.personId ? `with ${r.person?.name ?? "…"}` : "The studio will assign someone"}
+                      </span>
+                    </span>
+                    <span className="shrink-0 font-mono tabular-nums">
+                      <Amount value={r.price} />
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          {quote === null && (
+            <div className="flex flex-col items-start gap-1">
+              <Notice tone="error" role="alert">
+                We couldn&apos;t load the price.
+              </Notice>
+              <button type="button" onClick={visit.requote} className={linkButtonClass}>
+                Try again
+              </button>
+            </div>
+          )}
+          {quote && !quote.ok && (
+            <Notice tone="error" role="alert">
+              {quoteRow ? `${quoteRow.name}: ` : ""}
+              {bookingErrorMessage(quote.errorCode)}
+            </Notice>
+          )}
 
           {needsLogin && (
             <div className="flex flex-col gap-3 rounded-[var(--radius-md)] border border-border p-4 text-sm">
@@ -221,26 +311,12 @@ export function ConfirmStep() {
           <Notice>You pay at the studio. {changeOrCancelText(studioPhone)}</Notice>
           {outcomeUnknown && <Notice tone="error" role="alert">{unknownOutcomeMessage(branch?.name ?? provider.name, studioPhone)}</Notice>}
           {confirmError && !outcomeUnknown && <Notice tone="error" role="alert">{confirmError}</Notice>}
-          {recovery && !outcomeUnknown && (
+          {!multi && recovery && !outcomeUnknown && (
             <div className="flex flex-col gap-3 rounded-[var(--radius-md)] border border-border p-4">
               <p className="text-sm font-semibold">
                 {recovery.loading ? "Looking for the nearest free times…" : recovery.times.length > 0 ? "Nearest free times" : "No other free times nearby."}
               </p>
-              {recovery.times.length > 0 && (
-                <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-                  {recovery.times.map((t) => (
-                    <button
-                      key={`${t.date}-${t.time24}`}
-                      type="button"
-                      onClick={() => chooseNearTime(t)}
-                      className="rounded-[var(--radius-sm)] border border-border bg-card px-3 py-2.5 text-left text-sm transition-colors duration-150 hover:border-foreground/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-                    >
-                      <span className="block font-semibold tabular-nums">{t.time12}</span>
-                      <span className="block text-xs text-muted-foreground">{dateLabel(t.date)}</span>
-                    </button>
-                  ))}
-                </div>
-              )}
+              {nearTimes}
               <button
                 type="button"
                 onClick={() => service && branch && go("time", { branch: branch.id, service: service.id, staff: params.staff, date: params.date }, "replace")}
@@ -256,6 +332,7 @@ export function ConfirmStep() {
           form={FORM_ID}
           actionLabel={label}
           disabled={actionDisabled}
+          note={refused ? "Nothing was booked" : undefined}
         />
       </div>
     </div>

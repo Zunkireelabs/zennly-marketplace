@@ -1,7 +1,7 @@
 "use client";
 
 import { MAX_PICKS } from "./booking-route";
-import type { BranchHours, WeeklyHoursRow } from "./engine-availability";
+import { timeToMinutes, type BranchHours, type WeeklyHoursRow } from "./engine-availability";
 import { getEngineClient } from "./engine-client";
 import { needsPersonPrice, rowPrice, type PricedService } from "./engine-price";
 import { narrowServicesToBranch, type ServiceLink } from "./engine-service-scope";
@@ -362,11 +362,68 @@ export function toOnlineBooking(on: unknown, max: unknown): EngineOnlineBooking 
   return { maxServices: on === true && typeof max === "number" && Number.isInteger(max) && max >= 2 ? Math.min(max, MAX_PICKS) : 1 };
 }
 
-/**
- * ZMKT-83: off for every studio. Part 2 replaces the body with bookX's public_get_online_booking_settings, in the
- * same release as the create that books every picked service (B9): today's create books only one.
- */
+/** ZMKT-87 (B9): the studio's own setting. A failed read, a missing function or anything odd reads as off. */
 export async function fetchEngineOnlineBooking(orgSlug: string): Promise<EngineOnlineBooking> {
-  void orgSlug;
-  return toOnlineBooking(false, 1);
+  const client = getEngineClient();
+  if (!client) return toOnlineBooking(false, 1);
+  const { data, error } = await client.rpc("public_get_online_booking_settings", { p_org_slug: orgSlug });
+  const row = (error ? null : data) as { multi_service_bookings?: unknown; max_online_services?: unknown } | null;
+  return toOnlineBooking(row?.multi_service_bookings, row?.max_online_services);
+}
+
+/**
+ * ZMKT-87: couple services are booked on their own, like combos. Its own read, so EngineService and the server
+ * seed stay as they were (A2). Before bookX's migration 514 there is no is_couple column: none are couple.
+ */
+export async function fetchEngineCoupleServiceIds(orgSlug: string): Promise<string[]> {
+  const client = getEngineClient();
+  if (!client) return [];
+  const { data, error } = await client.rpc("public_get_bookable_services", { p_org_slug: orgSlug });
+  if (error || !data) return [];
+  return (data as Record<string, unknown>[]).filter((r) => r.is_couple === true).map((r) => String(r.id));
+}
+
+export type VisitQuote =
+  | { ok: true; total: number; rows: { name: string; minutes: number; price: number }[] }
+  | { ok: false; errorCode: string; rowIndex: number | null };
+
+/** bookX's public_quote_visit reply. null = not a reply we can read. Rows come back in row_index order. */
+export function toVisitQuote(data: unknown, rowCount: number): VisitQuote | null {
+  const d = (data && typeof data === "object" ? data : {}) as Record<string, unknown>;
+  if (d.success === false) {
+    return { ok: false, errorCode: String(d.error_code ?? "UNEXPECTED_ERROR"), rowIndex: typeof d.row_index === "number" ? d.row_index : null };
+  }
+  if (d.success !== true || !Array.isArray(d.rows) || d.rows.length !== rowCount) return null;
+  const rows = (d.rows as Record<string, unknown>[])
+    .slice()
+    .sort((a, b) => Number(a.row_index) - Number(b.row_index))
+    .map((r) => ({
+      name: typeof r.service_name === "string" ? r.service_name : "",
+      minutes: timeToMinutes(String(r.end_time)) - timeToMinutes(String(r.start_time)),
+      price: Number(r.final_amount ?? NaN),
+    }));
+  const total = Number(d.total ?? NaN);
+  if (!Number.isFinite(total) || rows.some((r) => !(r.minutes > 0) || !Number.isFinite(r.price))) return null;
+  return { ok: true, total, rows };
+}
+
+/** ZMKT-87 (B3): what bookX would charge for these rows from this start. No availability check. null = couldn't be read. */
+export async function fetchEngineQuote(
+  orgSlug: string,
+  branchId: string,
+  date: string,
+  /** HH:MM */
+  time: string,
+  rows: readonly { serviceId: string; therapistId: string | null }[]
+): Promise<VisitQuote | null> {
+  const client = getEngineClient();
+  if (!client) return null;
+  const { data, error } = await client.rpc("public_quote_visit", {
+    p_org_slug: orgSlug,
+    p_branch_id: branchId,
+    p_date: date,
+    p_start_time: `${time}:00`,
+    p_rows: rows.map((r) => ({ service_id: r.serviceId, therapist_id: r.therapistId })),
+  });
+  return error ? null : toVisitQuote(data, rows.length);
 }

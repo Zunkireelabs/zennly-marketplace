@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isStaffProblemCode, isTimeGoneCode, nearestFreeTimes, nextFreeDay } from "./nearest-times";
+import { isStaffProblemCode, isTimeGoneCode, nearestFreeTimes, nextFreeDay, isVisitSlotCode } from "./nearest-times";
 import type { SoloDay } from "./engine-availability";
 
 const slot = (time24: string, isAvailable: boolean, isPast = false) => ({ time24, time12: time24, maleAvailable: true, femaleAvailable: true, isPast, isAvailable });
@@ -46,5 +46,19 @@ describe("which refusals get which recovery", () => {
       expect(isStaffProblemCode(c)).toBe(false);
     }
     expect(isStaffProblemCode(undefined)).toBe(false);
+  });
+});
+
+describe("ZMKT-87 which refusals of a visit offer other times (B6)", () => {
+  it("slot and staff codes do", () => {
+    for (const c of ["ANY_CAPACITY_FULL", "THERAPIST_CONFLICT", "ROOMS_FULL", "OVERLAP", "OFF_SHIFT", "THERAPIST_NOT_ONLINE"]) {
+      expect(isVisitSlotCode(c)).toBe(true);
+    }
+  });
+
+  it("settings, service and sign-in codes don't", () => {
+    for (const c of ["MULTI_SERVICE_OFF", "TOO_MANY_SERVICES", "COMBO_NOT_ALONE", "INVALID_SERVICE", "UNAUTHENTICATED", "RETRY", undefined]) {
+      expect(isVisitSlotCode(c)).toBe(false);
+    }
   });
 });

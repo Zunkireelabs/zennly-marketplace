@@ -11,6 +11,7 @@
 const SLOT_TAKEN = "Sorry, that time was just taken. Please pick another time.";
 const NOT_LIVE = "Online booking isn't available yet. Please contact the studio.";
 const NO_STAFF = "No one is available at that time. Please pick another time.";
+const BOOKED_ALONE = "One of these services is booked on its own. Please choose your services again.";
 
 const MESSAGES: Record<string, string> = {
   // The studio isn't open for online booking, or the request doesn't fit its rules.
@@ -58,6 +59,16 @@ const MESSAGES: Record<string, string> = {
   // An online customer never has a manager override, so this is just "that time can't be booked".
   OVERRIDE_NOT_ALLOWED: "That time isn't available. Please pick another time.",
   INVALID_GENDER_PREFERENCE: "That staff preference isn't available. Please pick another option or time.",
+
+  // ZMKT-87: several services in one visit (marketplace-create-visit, public_quote_visit).
+  ANY_CAPACITY_FULL: "No staff are free for that time. Please choose another time or pick a person.",
+  TOO_MANY_SERVICES: "That's more services than the studio takes in one booking. Please remove one.",
+  MULTI_SERVICE_OFF: "This studio takes one service per online booking. Please book them one at a time.",
+  COMBO_NOT_ALONE: BOOKED_ALONE,
+  COUPLE_NOT_ALONE: BOOKED_ALONE,
+  NO_SERVICES: "Please choose a service.",
+  // A rare clash inside bookX that the server already retried once. Nothing was booked.
+  RETRY: "We couldn't book that just now. Please try again.",
 
   // Sign-in and request problems (nothing was booked).
   // The request id belongs to a different booking. The attempt drops the id on any refusal, so the

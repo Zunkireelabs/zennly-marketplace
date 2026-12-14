@@ -55,6 +55,8 @@ function VisitSummary({
                   <span className="block text-xs text-muted-foreground">
                     {start !== null && `${minutesToTime12(start + offsets[i])} · `}
                     {formatDuration([r.minutes])}
+                    {/* B4: also where the customer can't choose, Confirm says who. */}
+                    {!people && step === "confirm" && " · The studio will assign someone"}
                     {people && (
                       <>
                         {" · "}
@@ -127,7 +129,7 @@ function SummaryToggle({ open, onClick }: { open: boolean; onClick: () => void }
 }
 
 /** The several-services version of the summary card and the phone bar. */
-export function VisitPanel({ when, button, children }: { when: string | null; button: React.ReactNode; children?: React.ReactNode }) {
+export function VisitPanel({ when, button, note, children }: { when: string | null; button: React.ReactNode; note?: string; children?: React.ReactNode }) {
   const { params, visit, go } = useBookFlow();
   const step = usePathname().split("/").pop() as BookStep;
   // The open sheet: the summary, one service's people, or that list reached from the summary.
@@ -156,6 +158,7 @@ export function VisitPanel({ when, button, children }: { when: string | null; bu
       </aside>
       <div data-bottom-bar className="fixed inset-x-0 bottom-0 z-30 flex min-h-[var(--bottom-bar-h)] flex-col justify-center border-t border-border bg-background/95 px-5 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur lg:hidden">
         {atMax && <p className="mb-1.5 text-xs font-semibold">Up to {visit.max} services per booking</p>}
+        {note && <p className="mb-1.5 text-xs font-semibold">{note}</p>}
         <div className="flex items-center justify-between gap-4">
           {visit.rows.length > 0 ? (
             <SummaryToggle open={Boolean(sheet?.summary)} onClick={() => setSheet({ summary: true, serviceId: null })} />

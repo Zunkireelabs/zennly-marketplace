@@ -9,6 +9,7 @@ import { formatLookupDate, formatLookupTimeRange } from "@/lib/account/studio-lo
  * after the booking exists and swallows any rejection. No retry, no queue. Without RESEND_API_KEY it
  * only logs (the documented dev behaviour, same as otp-email.ts).
  *
+ * ZMKT-87: a visit (several services) is one email that lists every service and the total.
  * Never says "paid": the price is only the small grey line, and the studio is paid at the studio.
  * Every bookX field is optional here — the live response shape is still needs-verification.
  */
@@ -29,8 +30,10 @@ export type ConfirmationInput = {
   studioName?: string | null;
   branchName?: string | null;
   branchAddress?: string | null;
-  /** bookX's `booking` object from the success response. */
+  /** bookX's `booking` object from the success response, or a visit's {total, rows}. */
   booking: unknown;
+  /** ZMKT-87: professional id → name, for a visit's named rows. bookX sends ids only there. */
+  staffNames?: Record<string, string>;
 };
 
 type Read = {
@@ -70,6 +73,29 @@ function readBooking(raw: unknown): Read {
   };
 }
 
+type Line = { time?: string; service?: string; therapistId?: string; amount?: number };
+
+/** A visit's rows in order; null for a single booking. */
+function readVisit(raw: unknown): { lines: Line[]; read: Read } | null {
+  const v = raw && typeof raw === "object" ? (raw as { rows?: unknown; total?: unknown }) : {};
+  if (!Array.isArray(v.rows) || v.rows.length === 0) return null;
+  const rows = (v.rows as Record<string, unknown>[]).slice().sort((a, b) => Number(a.row_index) - Number(b.row_index));
+  const lines = rows.map((r) => {
+    const one = readBooking(r);
+    return { time: formatLookupTimeRange(str(r.start_time), undefined), service: one.service, therapistId: str(r.therapist_id), amount: one.amount };
+  });
+  const whole = readBooking({
+    date: rows[0].date,
+    start_time: rows[0].start_time,
+    end_time: rows[rows.length - 1].end_time,
+    final_amount: v.total,
+  });
+  const numbers = [...new Set(rows.map((r) => readBooking(r).number).filter(Boolean))].join(", ");
+  return { lines, read: { ...whole, number: numbers || undefined, service: `${rows.length} services` } };
+}
+
+const npr = (n: number) => `NPR ${n.toLocaleString("en-US", { maximumFractionDigits: 2 })}`;
+
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 
 export function firstNameOf(profileFirstName: string | null | undefined, formName: string | null | undefined): string {
@@ -88,7 +114,8 @@ const bg = (hex: string) => `background-color:${hex};background:${hex};backgroun
 const sub = (t: string) => `<br><span style="font-weight:400;font-size:13px;color:#6A6E65">${esc(t)}</span>`;
 
 export function renderBookingConfirmation(input: Omit<ConfirmationInput, "to">): { subject: string; html: string; text: string } {
-  const r = readBooking(input.booking);
+  const visit = readVisit(input.booking);
+  const r = visit ? visit.read : readBooking(input.booking);
   const first = firstNameOf(input.profileFirstName, input.formName);
   const studio = str(input.studioName);
   const branch = str(input.branchName);
@@ -107,15 +134,26 @@ export function renderBookingConfirmation(input: Omit<ConfirmationInput, "to">):
   const whereMain = studio ? (branch && branch !== studio ? `${esc(studio)} &middot; ${esc(branch)}` : esc(studio)) : branch ? esc(branch) : "";
   const whereSub = address ? sub(address) : "";
 
+  // A visit: who does each service. An id with no name (the lookup failed) still says it was their choice.
+  const who = (l: Line) => (l.therapistId ? `with ${input.staffNames?.[l.therapistId] ?? "your chosen professional"}` : "The studio will assign someone");
+  const detail = (l: Line) => [who(l), l.amount !== undefined && npr(l.amount)].filter(Boolean).join(" · ");
+
   const rows: string[] = [];
-  if (service) rows.push(`<tr><td style="${rule}${labelTd}" valign="top">Service</td><td style="${rule}${valueTd}" valign="top">${esc(service)}${r.minutes ? sub(dur(r.minutes)) : ""}</td></tr>`);
-  rows.push(`<tr><td style="${whereMain ? rule : ""}${labelTd}" valign="top">With</td><td style="${whereMain ? rule : ""}${valueTd}" valign="top">${withMain}${withSub}</td></tr>`);
+  if (visit) {
+    for (const l of visit.lines) {
+      rows.push(`<tr><td style="${rule}${labelTd}" valign="top">${esc(l.time ?? "")}</td><td style="${rule}${valueTd}" valign="top">${esc(l.service ?? "Service")}${sub(detail(l))}</td></tr>`);
+    }
+    if (r.amount !== undefined) rows.push(`<tr><td style="${whereMain ? rule : ""}${labelTd}" valign="top">Total</td><td style="${whereMain ? rule : ""}${valueTd}" valign="top">${npr(r.amount)}</td></tr>`);
+  } else {
+    if (service) rows.push(`<tr><td style="${rule}${labelTd}" valign="top">Service</td><td style="${rule}${valueTd}" valign="top">${esc(service)}${r.minutes ? sub(dur(r.minutes)) : ""}</td></tr>`);
+    rows.push(`<tr><td style="${whereMain ? rule : ""}${labelTd}" valign="top">With</td><td style="${whereMain ? rule : ""}${valueTd}" valign="top">${withMain}${withSub}</td></tr>`);
+  }
   if (whereMain) rows.push(`<tr><td style="${labelTd}" valign="top">Where</td><td style="${valueTd}" valign="top">${whereMain}${whereSub}</td></tr>`);
 
   const grey = [
-    r.number && `Booking no. <strong style="font-family:Menlo,Consolas,monospace;color:#1C1C1C">${esc(r.number)}</strong>`,
+    r.number && `${visit ? "Booking nos." : "Booking no."} <strong style="font-family:Menlo,Consolas,monospace;color:#1C1C1C">${esc(r.number)}</strong>`,
     r.minutes && dur(r.minutes),
-    r.amount !== undefined && `NPR ${r.amount.toLocaleString("en-US", { maximumFractionDigits: 2 })}`,
+    !visit && r.amount !== undefined && npr(r.amount),
   ].filter(Boolean) as string[];
 
   const when = r.date || r.time
@@ -157,12 +195,14 @@ export function renderBookingConfirmation(input: Omit<ConfirmationInput, "to">):
     "",
     `You're booked${studio ? ` at ${studio}` : ""}.`,
     "",
-    service && `Service: ${service}${r.minutes ? ` (${dur(r.minutes)})` : ""}`,
+    !visit && service && `Service: ${service}${r.minutes ? ` (${dur(r.minutes)})` : ""}`,
     (r.date || r.time) && `When: ${[r.date, r.time].filter(Boolean).join(", ")} (Kathmandu time)`,
-    `With: ${r.therapist ?? "Any professional (the studio will assign one)"}`,
+    !visit && `With: ${r.therapist ?? "Any professional (the studio will assign one)"}`,
+    ...(visit ? visit.lines.map((l) => `${[l.time, l.service ?? "Service"].filter(Boolean).join(" ")}: ${detail(l)}`) : []),
+    visit && r.amount !== undefined && `Total: ${npr(r.amount)}`,
     whereMain && `Where: ${[studio, branch && branch !== studio ? branch : undefined, address].filter(Boolean).join(", ")}`,
     "",
-    grey.length ? [r.number && `Booking no. ${r.number}`, r.amount !== undefined && `NPR ${r.amount.toLocaleString("en-US", { maximumFractionDigits: 2 })}`].filter(Boolean).join(" · ") : "",
+    grey.length ? [r.number && `${visit ? "Booking nos." : "Booking no."} ${r.number}`, !visit && r.amount !== undefined && npr(r.amount)].filter(Boolean).join(" · ") : "",
     `View my appointment: ${SITE_URL}/account/appointments`,
     "",
     "Didn't book this? Email info@zennly.io and we'll look into it.",
@@ -214,7 +254,28 @@ function alreadySent(id: string): boolean {
   return false;
 }
 
-export type SendArgs = ConfirmationInput & { clientRequestId: string; branchId?: string };
+/** Names for a visit's chosen professionals, from the same anon read the booking pages use. {} on any failure. */
+export async function fetchStaffNames(orgSlug: string, branchId: string): Promise<Record<string, string>> {
+  const url = process.env.NEXT_PUBLIC_BOOK_SPA_ENGINE_URL;
+  const key = process.env.NEXT_PUBLIC_BOOK_SPA_ENGINE_ANON_KEY;
+  if (!url || !key || !ENGINE_ID.test(branchId)) return {};
+  try {
+    const res = await fetch(`${url.replace(/\/$/, "")}/rest/v1/rpc/public_get_bookable_therapists`, {
+      method: "POST",
+      headers: { apikey: key, Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ p_org_slug: orgSlug, p_branch_id: branchId, p_service_ids: null, p_for_group_booking: false }),
+      signal: AbortSignal.timeout(BRANCH_TIMEOUT_MS),
+    });
+    if (!res.ok) return {};
+    const rows: unknown = await res.json();
+    if (!Array.isArray(rows)) return {};
+    return Object.fromEntries((rows as Record<string, unknown>[]).flatMap((t) => (str(t.name) ? [[String(t.id), str(t.name)!]] : [])));
+  } catch {
+    return {};
+  }
+}
+
+export type SendArgs = ConfirmationInput & { clientRequestId: string; branchId?: string; orgSlug?: string };
 
 export async function sendBookingConfirmation(args: SendArgs): Promise<void> {
   const to = str(args.to);
@@ -227,7 +288,9 @@ export async function sendBookingConfirmation(args: SendArgs): Promise<void> {
     branchName = lines?.name ?? null;
     branchAddress = lines?.address ?? null;
   }
-  const { subject, html, text } = renderBookingConfirmation({ ...args, branchName, branchAddress });
+  const named = readVisit(args.booking)?.lines.some((l) => l.therapistId);
+  const staffNames = named && args.orgSlug && args.branchId ? await fetchStaffNames(args.orgSlug, args.branchId) : args.staffNames;
+  const { subject, html, text } = renderBookingConfirmation({ ...args, branchName, branchAddress, staffNames });
 
   const apiKey = process.env.RESEND_API_KEY || "";
   if (!apiKey) {

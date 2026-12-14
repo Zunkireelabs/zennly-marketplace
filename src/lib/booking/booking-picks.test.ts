@@ -1,5 +1,8 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+
+vi.mock("server-only", () => ({})); // safeNext lives in a server module
 import { bookUrl, parseBookParams } from "./booking-route";
+import { safeNext } from "@/lib/supabase/api";
 import {
   addPick,
   chooseEach,
@@ -148,5 +151,16 @@ describe("the per-service screen is in the URL", () => {
     const url = bookUrl("s", "professional", { branch: "b", service: "mani,lip", view: "each" });
     expect(parseBookParams(new URL(url, "http://x").searchParams).view).toBe("each");
     expect(parseBookParams(new URLSearchParams("view=all")).view).toBeUndefined();
+  });
+});
+
+describe("ZMKT-87 sign-in in the middle of booking (B8)", () => {
+  it("the page it returns to still has every service, each one's person, the day and the time", () => {
+    const a = "11111111-1111-4111-8111-111111111111";
+    const params = { branch: "br", service: "s1,s2", staff: `${a},any`, date: "2026-12-20", time: "11:00" };
+    const next = safeNext(bookUrl("studio", "confirm", params));
+    const back = parseBookParams(new URL(next, "http://x").searchParams);
+    expect(back).toMatchObject(params);
+    expect(picksFromParams(back).who).toEqual({ s1: a, s2: null });
   });
 });

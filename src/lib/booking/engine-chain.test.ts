@@ -167,3 +167,31 @@ describe("Smart tip (A24)", () => {
     expect(tips).toBeGreaterThan(50);
   });
 });
+
+// ZMKT-87 (B12): bookX's B2, as its contract defines it. An Any row needs more free eligible people than
+// bookings with no therapist (any source) that overlap its span, after the rows before it in the same visit.
+describe("Any rows against bookX's B2 (ZMKT-87)", () => {
+  const visit = [seg(60, null), seg(30, null)];
+  const at11 = (rows: Busy[]) => free(base({ therapistWindowRows: rows }), visit).includes("11:00");
+
+  it("free must be MORE than unassigned: equal is refused", () => {
+    expect(at11([busy(null, "11:00")])).toBe(true);
+    expect(at11([busy(null, "11:00"), busy(null, "11:00")])).toBe(false);
+  });
+
+  it("only eligible people count as free", () => {
+    expect(at11([busy("a", "11:00"), busy("zz", "11:00")])).toBe(true);
+    expect(at11([busy("a", "11:00"), busy(null, "11:00")])).toBe(false);
+  });
+
+  it("each row counts the unassigned bookings over its own span", () => {
+    const later = [busy(null, "12:00"), busy(null, "12:00")];
+    expect(at11(later)).toBe(false);
+    expect(at11([busy(null, "12:30"), busy(null, "12:30")])).toBe(true);
+    expect(at11([busy(null, "10:30"), busy(null, "10:30")])).toBe(true);
+  });
+
+  it("an earlier Any row of the same visit ends before the next begins, so one person can take both", () => {
+    expect(free(base(), [seg(60, null, ["a"]), seg(30, null, ["a"])])).toContain("11:00");
+  });
+});
