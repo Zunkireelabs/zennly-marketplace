@@ -7,7 +7,8 @@ import { CloseIcon } from "@/components/provider/icons";
 let ownBack = false;
 
 /** Leaving a sheet's history entry must not undo what was chosen in it: put that URL back on the step. */
-function keepUrl(url: string) {
+function keepUrl(url: string, at: { url: string }) {
+  at.url = url;
   if (new URL(url).pathname === window.location.pathname && url !== window.location.href) window.history.replaceState(null, "", url);
 }
 
@@ -29,7 +30,7 @@ function useBackCloses(depth: number, onBack: () => void, nodeRef: React.RefObje
       () => {
         ownBack = false;
         // Out of this tick, so Next's own popstate handling is done first.
-        setTimeout(() => keepUrl(url));
+        setTimeout(() => keepUrl(url, at.current));
       },
       { once: true }
     );
@@ -46,7 +47,8 @@ function useBackCloses(depth: number, onBack: () => void, nodeRef: React.RefObje
       pushed.current++;
     }
     if (pushed.current > depth) pop(pushed.current - depth);
-    at.current.url = window.location.href;
+    // A tick later: on Back, Next's popstate listener can run first and re-render us on the step's old URL.
+    setTimeout(() => (at.current.url = window.location.href));
   });
 
   useEffect(() => {
@@ -56,13 +58,13 @@ function useBackCloses(depth: number, onBack: () => void, nodeRef: React.RefObje
       if (ownBack || !pushed.current) return;
       pushed.current--;
       const url = where.url;
-      setTimeout(() => keepUrl(url));
+      setTimeout(() => keepUrl(url, where));
       backRef.current();
     };
-    // Capture: runs before Next's listener, while the URL on record is still the sheet's.
-    window.addEventListener("popstate", onPop, true);
+    // Chrome calls window's popstate listeners in the order added, capture or not: don't count on running before Next.
+    window.addEventListener("popstate", onPop);
     return () => {
-      window.removeEventListener("popstate", onPop, true);
+      window.removeEventListener("popstate", onPop);
       // Still on screen: React's dev double-run. Another path: a navigation already replaced our entry.
       if (!node?.isConnected && pushed.current && window.location.pathname === where.path) pop(pushed.current);
     };
