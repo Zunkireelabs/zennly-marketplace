@@ -19,6 +19,9 @@ vi.mock("@/lib/prisma", () => ({
 const studioStatus = vi.fn();
 vi.mock("@/lib/booking/studio-status", () => ({ getStudioStatus: (...a: unknown[]) => studioStatus(...a) }));
 
+const firstBooking = vi.fn();
+vi.mock("@/lib/referral/service", () => ({ markFirstBooking: (...a: unknown[]) => firstBooking(...a) }));
+
 const sendConfirmation = vi.fn();
 vi.mock("@/lib/booking/confirmation-email", () => ({ sendBookingConfirmation: (...a: unknown[]) => sendConfirmation(...a) }));
 
@@ -55,6 +58,7 @@ beforeEach(() => {
   profileFind.mockReset().mockResolvedValue({ gender: "female", firstName: "Asha" });
   profileUpdateMany.mockReset().mockResolvedValue({ count: 1 });
   sendConfirmation.mockReset().mockResolvedValue(undefined);
+  firstBooking.mockReset().mockResolvedValue(undefined);
   fetchMock.mockReset().mockResolvedValue(
     new Response(JSON.stringify({ success: true, booking: { id: "b1", booking_number: "BK-100", final_amount: 2500 } }), { status: 200 })
   );
@@ -380,5 +384,33 @@ describe("ZMKT-73 the booking phone is remembered on the profile", () => {
     const res = await POST(req(goodBody));
     expect((await res.json()).ok).toBe(true);
     err.mockRestore();
+  });
+});
+
+describe("ZMKT-93 a replayed booking the studio has since cancelled", () => {
+  const flush = () => new Promise((r) => setTimeout(r, 0));
+  const reply = (status?: string) =>
+    fetchMock.mockResolvedValue(
+      new Response(JSON.stringify({ success: true, booking: { id: "b1", booking_number: "BK-100", status } }), { status: 200 })
+    );
+
+  it.each(["Cancelled", "No Show"])("%s is not booked: no booking returned, no email, referral or phone save", async (status) => {
+    reply(status);
+    const json = await (await POST(req(goodBody))).json();
+    await flush();
+    expect(json).toEqual({ ok: false, errorCode: "BOOKING_CANCELLED", message: "This booking was cancelled by the studio. Please book again." });
+    expect(sendConfirmation).not.toHaveBeenCalled();
+    expect(firstBooking).not.toHaveBeenCalled();
+    expect(profileUpdateMany).not.toHaveBeenCalled();
+  });
+
+  it.each(["Pending", "Confirmed", undefined])("status %s is booked", async (status) => {
+    reply(status);
+    const json = await (await POST(req(goodBody))).json();
+    await flush();
+    expect(json.ok).toBe(true);
+    expect(sendConfirmation).toHaveBeenCalledTimes(1);
+    expect(firstBooking).toHaveBeenCalledTimes(1);
+    expect(profileUpdateMany).toHaveBeenCalledTimes(1);
   });
 });
