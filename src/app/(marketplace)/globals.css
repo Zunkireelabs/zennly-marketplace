@@ -122,3 +122,21 @@ body {
     bottom: calc(var(--bottom-bar-h) + 0.5rem);
   }
 }
+
+/* ZMKT-83 (A24): the Smart tip card, the one gradient surface: a green → teal → indigo frame, the same hues washed
+   inside. It fades up once when it appears. */
+.smart-tip {
+  border: 1.5px solid transparent;
+  border-radius: 16px;
+  background:
+    linear-gradient(135deg, #e8f5ef, #e6f6f7, #ededfe) padding-box,
+    linear-gradient(135deg, #3fae7c, #2bb3c0, #6d6bf5) border-box;
+  box-shadow: 0 8px 28px rgba(80, 120, 230, 0.16);
+  animation: smart-tip-in 200ms ease-out;
+}
+@keyframes smart-tip-in {
+  from { opacity: 0; transform: translateY(6px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .smart-tip { animation: none; }
+}

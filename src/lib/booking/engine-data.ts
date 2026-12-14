@@ -1,7 +1,9 @@
 "use client";
 
+import { MAX_PICKS } from "./booking-route";
 import type { BranchHours, WeeklyHoursRow } from "./engine-availability";
 import { getEngineClient } from "./engine-client";
+import { needsPersonPrice, rowPrice, type PricedService } from "./engine-price";
 import { narrowServicesToBranch, type ServiceLink } from "./engine-service-scope";
 import {
   BRANCH_SELECT,
@@ -121,7 +123,9 @@ export async function fetchEngineBranchServices(orgSlug: string, branchId: strin
 export async function fetchEngineTherapists(
   orgSlug: string,
   branchId: string,
-  serviceIds: string[]
+  serviceIds: string[],
+  /** ZMKT-83 (A18): true also lists ids for a studio with staff choice off (every personal field is then null). */
+  forGroupBooking = false
 ): Promise<EngineTherapist[] | null> {
   const client = getEngineClient();
   if (!client) return [];
@@ -129,13 +133,13 @@ export async function fetchEngineTherapists(
     p_org_slug: orgSlug,
     p_branch_id: branchId,
     p_service_ids: serviceIds.length > 0 ? serviceIds : null,
-    p_for_group_booking: false,
+    p_for_group_booking: forGroupBooking,
   });
   // null = the read failed. That is not the same as "nobody can do this": an empty list is a real answer.
   if (error || !data) return null;
   return (data as Record<string, unknown>[]).map((t) => ({
     id: String(t.id),
-    name: String(t.name),
+    name: String(t.name ?? ""),
     position: (t.position as string | null) ?? null,
     photoUrl: (t.photo_url as string | null) ?? null,
     rating: t.rating === null || t.rating === undefined || t.rating === "" || !Number.isFinite(Number(t.rating)) ? null : Number(t.rating),
@@ -301,4 +305,68 @@ export async function fetchEngineGenderHeadcount(
   if (error || !data) return { male: 0, female: 0 };
   const row = (data as { male_count?: number; female_count?: number }[])[0] ?? {};
   return { male: row.male_count || 0, female: row.female_count || 0 };
+}
+
+/** ZMKT-83: each picked service's own list, one read each (p_service_ids keeps only people who do ALL of them). */
+export async function fetchEngineStaffByService(
+  orgSlug: string,
+  branchId: string,
+  serviceIds: readonly string[],
+  forGroupBooking = false
+): Promise<Record<string, EngineTherapist[] | null>> {
+  return Object.fromEntries(
+    await Promise.all(serviceIds.map(async (id) => [id, await fetchEngineTherapists(orgSlug, branchId, [id], forGroupBooking)] as const))
+  );
+}
+
+/**
+ * ZMKT-83 (A13): the ids bookX prices by who does them. Its own read, so EngineService and the server seed stay
+ * as they were (A2). null = couldn't be read.
+ */
+export async function fetchEngineTieredServiceIds(orgSlug: string): Promise<Set<string> | null> {
+  const client = getEngineClient();
+  if (!client) return null;
+  const { data, error } = await client.rpc("public_get_bookable_services", { p_org_slug: orgSlug });
+  if (error || !data) return null;
+  return new Set((data as Record<string, unknown>[]).filter((r) => r.price_type === "tiered").map((r) => String(r.id)));
+}
+
+// shortcut: kept for the tab's life, so a price changed mid-visit shows old until a reload; expire it if that matters.
+const personPrices = new Map<string, Promise<number | null>>();
+
+/** ZMKT-83 (A13): what this person charges for this service; reads only when needed. null = "Price at studio". */
+export function fetchEnginePersonPrice(service: PricedService, therapistId: string): Promise<number | null> {
+  if (!needsPersonPrice(service)) return Promise.resolve(rowPrice(service, therapistId));
+  const key = `${service.id}:${therapistId}`;
+  let price = personPrices.get(key);
+  if (!price) {
+    price = (async () => {
+      const res = await getEngineClient()?.rpc("service_price_for_therapist", { p_service_id: service.id, p_therapist_id: therapistId });
+      const value = res && !res.error && res.data !== null ? Number(res.data) : NaN;
+      if (Number.isFinite(value)) return value;
+      personPrices.delete(key); // a failed read is asked again next time
+      return null;
+    })();
+    personPrices.set(key, price);
+  }
+  return price;
+}
+
+export type EngineOnlineBooking = {
+  /** 1 = several services is off. */
+  maxServices: number;
+};
+
+/** A1: on only when the studio says ON with a whole max of 2 or more; anything else is 1. */
+export function toOnlineBooking(on: unknown, max: unknown): EngineOnlineBooking {
+  return { maxServices: on === true && typeof max === "number" && Number.isInteger(max) && max >= 2 ? Math.min(max, MAX_PICKS) : 1 };
+}
+
+/**
+ * ZMKT-83: off for every studio. Part 2 replaces the body with bookX's public_get_online_booking_settings, in the
+ * same release as the create that books every picked service (B9): today's create books only one.
+ */
+export async function fetchEngineOnlineBooking(orgSlug: string): Promise<EngineOnlineBooking> {
+  void orgSlug;
+  return toOnlineBooking(false, 1);
 }

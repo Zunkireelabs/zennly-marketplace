@@ -269,6 +269,19 @@ export type SoloDay = { date: string; slots: SoloSlot[]; isClosed: boolean; clos
 
 export type TherapistFilter = { therapistId: string | null; eligibleIds: string[] } | null;
 
+/** ZMKT-83: one service of a several-service visit, booked back to back in pick order. */
+export type Segment = {
+  durationMinutes: number;
+  /** null = Any professional. */
+  therapistId: string | null;
+  /** Who can do this service online. Only read for an Any row. */
+  eligibleIds: readonly string[];
+  /** 'no_staff' starts read with this service and its duration. Only read for an Any row. */
+  noStaffStarts?: ReadonlySet<string>;
+  /** Set only when the studio's staff choice is off: that service's eligible headcount. */
+  genderCounts?: { male: number; female: number };
+};
+
 /**
  * Faithful port of DateTimeSelection.jsx's `computedDays`, for one person / one service
  * selection (the marketplace drawer has no group UI yet). Every input here is the same input
@@ -295,6 +308,11 @@ export function computeSoloSlots(params: {
    * Omitted = none known (the studio doesn't enforce staff availability, or the read wasn't made for a service).
    */
   noStaffStarts?: ReadonlySet<string>;
+  /**
+   * ZMKT-83: several services. When given, a start must fit them all back to back, and durationMinutes,
+   * therapistFilter, therapistCounts and noStaffStarts above are not used. Absent = one service, as before.
+   */
+  segments?: readonly Segment[];
   /** The instant to treat as "now". Defaults to the real clock; injectable for tests. */
   now?: Date;
 }): SoloDay[] {
@@ -305,22 +323,61 @@ export function computeSoloSlots(params: {
     therapistWindowRows,
     therapistWindowError,
     therapistFilter,
-    durationMinutes: duration,
+    segments,
     genderPreference,
     enableRooms,
     therapistCounts,
     closedRanges,
   } = params;
   const noStaff = params.noStaffStarts;
+  const duration = segments ? segments.reduce((sum, s) => sum + s.durationMinutes, 0) : params.durationMinutes;
 
   const { byRoom, byGender, byBranch } = buildOccupancy(bookings);
-  const therapistOccupancy = therapistFilter ? buildTherapistOccupancy(therapistWindowRows || []) : null;
+  const therapistOccupancy = therapistFilter || segments ? buildTherapistOccupancy(therapistWindowRows || []) : null;
   // Mirrors book-spa exactly: a specific-therapist booking isn't "unassigned" online capacity,
   // so the branch cap only applies when no particular therapist is being reserved.
   const onlineCapacity = therapistFilter?.therapistId ? null : params.onlineCapacity;
 
   const { date: nepalToday, minutes: nowMinutes } = nepalClock(params.now);
   const hours = params.hours;
+
+  /**
+   * ZMKT-83 (A14-A17): each service over its own span. A row can start at :15 or :45, so every half-hour it
+   * touches is looked up (spanSlots), not start + 30n.
+   */
+  const chainAt = (date: string, start: number) => {
+    let male = true;
+    let female = true;
+    let fits = !therapistWindowError;
+    let at = start;
+    for (const seg of segments ?? []) {
+      const from = at;
+      at += seg.durationMinutes;
+      const span = spanSlots(from, seg.durationMinutes);
+      const any = seg.therapistId === null;
+      if (enableRooms) {
+        fits &&= rooms.some((room) => span.every((s) => (byRoom[date]?.[room.id]?.get(s) || 0) < room.capacity));
+      }
+      if (seg.genderCounts) {
+        const counts = seg.genderCounts;
+        const m = span.every((s) => counts.male - (byGender[date]?.get(s)?.male ?? 0) > 0);
+        const f = span.every((s) => counts.female - (byGender[date]?.get(s)?.female ?? 0) > 0);
+        male &&= m;
+        female &&= f;
+        fits &&= genderPreference === "male" ? m : genderPreference === "female" ? f : m || f;
+      }
+      fits &&= any
+        ? anyProfessionalFree(therapistOccupancy!, [...seg.eligibleIds], date, from, seg.durationMinutes)
+        : isTherapistFree(therapistOccupancy!, seg.therapistId!, date, from, seg.durationMinutes);
+      if (any) {
+        const limit = params.onlineCapacity;
+        if (limit !== null) fits &&= span.every((s) => (byBranch[date]?.get(s) || 0) < limit);
+        // Exact start, not floored: bookX lists no_staff per start time on a 15-minute grid.
+        fits &&= !seg.noStaffStarts?.has(`${date}|${minutesToTime24(from)}`);
+      }
+    }
+    return { fits, maleAvailable: male, femaleAvailable: female };
+  };
 
   return dates.map((date) => {
     const isToday = date === nepalToday;
@@ -337,6 +394,12 @@ export function computeSoloSlots(params: {
     for (let start = range.startMin; start + duration <= range.endMin; start += 30) {
       // A whole date before Kathmandu's today is past too (e.g. a visitor abroad whose own "today" lags).
       const isPast = date < nepalToday || (isToday && start <= nowMinutes);
+
+      if (segments) {
+        const { fits, maleAvailable, femaleAvailable } = chainAt(date, start);
+        slots.push({ time24: minutesToTime24(start), time12: minutesToTime12(start), maleAvailable, femaleAvailable, isPast, isAvailable: !isPast && fits });
+        continue;
+      }
 
       let roomAvailable = true;
       if (enableRooms) {
@@ -404,6 +467,44 @@ export function computeSoloSlots(params: {
 
     return { date, slots, isClosed, closedReason: null };
   });
+}
+
+export type SmartTip = {
+  time24: string;
+  time12: string;
+  /** Person per segment at that start; null = the studio picks. */
+  therapistIds: (string | null)[];
+  /** Indexes of the named rows that had to become Any. */
+  switched: number[];
+};
+
+/**
+ * ZMKT-83 (A24), a fixed rule: the earliest start on one day, before the first that fits the current choices,
+ * where every named person keeps their row if free for it, the blocked rows become Any, and at least one row
+ * is switched and one still named. A14-A17 apply to the whole visit. Keeping a free person is never harder
+ * than Any for that row, so no other combination finds an earlier start (brute-force tested).
+ */
+export function findSmartTip(params: Omit<Parameters<typeof computeSoloSlots>[0], "dates" | "segments">, date: string, segments: readonly Segment[]): SmartTip | null {
+  if (segments.length < 2 || segments.every((s) => s.therapistId === null)) return null;
+  const slotsFor = (rows: readonly Segment[]) => computeSoloSlots({ ...params, dates: [date], segments: rows })[0].slots;
+  const busy = buildTherapistOccupancy(params.therapistWindowRows || []);
+  for (const slot of slotsFor(segments)) {
+    if (slot.isAvailable) return null;
+    let at = timeToMinutes(slot.time24);
+    const switched: number[] = [];
+    const rows = segments.map((seg, i) => {
+      const from = at;
+      at += seg.durationMinutes;
+      if (seg.therapistId === null || isTherapistFree(busy, seg.therapistId, date, from, seg.durationMinutes)) return seg;
+      switched.push(i);
+      return { ...seg, therapistId: null };
+    });
+    if (switched.length === 0 || rows.every((r) => r.therapistId === null)) continue;
+    if (slotsFor(rows).find((s) => s.time24 === slot.time24)?.isAvailable) {
+      return { time24: slot.time24, time12: slot.time12, therapistIds: rows.map((r) => r.therapistId), switched };
+    }
+  }
+  return null;
 }
 
 const DAY_LABELS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]; // Monday = 0, like branch_working_hours

@@ -31,3 +31,29 @@ export function cheapestPrice(prices: readonly number[]): number {
   const priced = prices.filter((p) => p > 0);
   return priced.length > 0 ? Math.min(...priced) : 0;
 }
+
+/** ZMKT-83 (A13): what pricing a named person's row needs. tiered: null = price types couldn't be read. */
+export type PricedService = { id: string; priceNpr: number; isCombo: boolean; tiered: boolean | null };
+
+/**
+ * Only a single tiered service has a per-person price to read, as bookX's price_for_booking. A combo never:
+ * bookX prices it step by step (_combo_write_lines), and the RPC on the combo's own id returns its raw row.
+ */
+export function needsPersonPrice(service: PricedService): boolean {
+  return service.tiered === true && !service.isCombo;
+}
+
+/**
+ * One row's price. Anyone, or a service that isn't tiered: the normal price. Otherwise the person's own, and
+ * null ("Price at studio") when it isn't read: another price is never shown as theirs. That includes a tiered
+ * combo (steps differ by person).
+ */
+export function rowPrice(service: PricedService, personId: string | null, personPrice?: number | null): number | null {
+  if (personId === null || service.tiered === false) return service.priceNpr;
+  return needsPersonPrice(service) ? (personPrice ?? null) : null;
+}
+
+/** The rows' sum. isFrom = a row is unknown, so this reads "From Rs X". */
+export function visitTotal(prices: readonly (number | null)[]): { totalNpr: number; isFrom: boolean } {
+  return { totalNpr: prices.reduce<number>((sum, p) => sum + (p ?? 0), 0), isFrom: prices.includes(null) };
+}
