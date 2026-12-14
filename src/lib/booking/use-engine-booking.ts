@@ -233,8 +233,12 @@ export function useEngineBooking(
   const availServiceId = availabilityFor?.serviceId ?? null;
   const availDuration = availabilityFor?.durationMinutes ?? null;
   const availabilityKey = availabilityKeyFor(selectedBranch?.id ?? null, availServiceId, availDuration);
-  // A failed headcount is a failed availability read, for the chosen service only.
-  const genderFailed = genderFailedKey !== null && genderFailedKey === `${selectedBranch?.id}:${availServiceId}`;
+  // A failed headcount is a failed availability read, for the chosen service only, and only where times are
+  // computed from it: with professionals to choose from, the slot code filters by them instead. The drawer
+  // (no withStaff) always computes from the headcount, whatever the studio's setting.
+  const chosenKey = `${selectedBranch?.id}:${availServiceId}`;
+  const byProfessional = staffOn && therapistsKey === chosenKey && therapists.length > 0;
+  const genderFailed = !byProfessional && genderFailedKey === chosenKey;
   const availabilityLoaded = !genderFailed && availabilityMatches(availabilityKey, loadedAvailabilityKey);
   useEffect(() => {
     const key = availabilityKeyFor(selectedBranch?.id ?? null, availServiceId, availDuration);

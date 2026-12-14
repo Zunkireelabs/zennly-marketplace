@@ -62,14 +62,17 @@ vi.mock("react", () => react);
 const branch = { id: "b1", advanceBookingDays: 3, onlineBookingCapacity: null };
 const hours = { weekly: [], openTime: "09:00:00", closeTime: "17:00:00" };
 const headcount = vi.fn();
+let staffChoice = false;
+let therapists: { id: string }[] = [];
 vi.mock("./engine-data", () => ({
-  fetchEngineOrg: async () => ({ id: "o", enableRooms: false, showStaffSelection: false, enableStaffRatings: false, staffLabel: "Professional" }),
+  fetchEngineOrg: async () => ({ id: "o", enableRooms: false, showStaffSelection: staffChoice, enableStaffRatings: false, staffLabel: "Professional" }),
   fetchEngineBranches: async () => [branch],
   fetchEngineOnlineBooking: async () => ({ maxServices: 1 }),
   fetchEngineBranchServices: async () => [],
   fetchEngineAvailabilityWindow: async () => ({ rooms: [], bookings: [], noStaffStarts: new Set() }),
   fetchEngineClosedRanges: async () => [],
   fetchEngineBranchHours: async () => hours,
+  fetchEngineTherapists: async () => therapists,
   fetchEngineTherapistWindow: async () => [],
   fetchEngineGenderHeadcount: (...args: unknown[]) => headcount(...args),
 }));
@@ -82,16 +85,20 @@ import { useEngineBooking } from "./use-engine-booking";
 beforeEach(() => {
   react.reset();
   headcount.mockReset();
+  staffChoice = false;
+  therapists = [];
   vi.stubEnv("NEXT_PUBLIC_ENGINE_BOOKING", "on");
 });
 
 describe("one service (the booking page and the drawer share this hook)", () => {
   const provider = { engineProviderId: "x-org" } as unknown as Provider;
   const chosen = { serviceId: "s1", durationMinutes: 60 };
-  /** What the page and drawer do: ask for the headcount once a branch is in place. */
-  const run = async () => {
-    const useSubject = () => useEngineBooking(provider, true, true, null, null, chosen);
-    await (await react.settle(useSubject)).loadGenderCounts("s1");
+  /** What the page and drawer do: ask for the headcount once a branch is in place. The drawer has no withStaff. */
+  const run = async (withStaff = true) => {
+    const useSubject = () => useEngineBooking(provider, true, withStaff, null, null, chosen);
+    const first = await react.settle(useSubject);
+    if (withStaff && staffChoice) await first.loadTherapists("s1");
+    await first.loadGenderCounts("s1");
     return { engine: await react.settle(useSubject), again: () => react.settle(useSubject) };
   };
 
@@ -108,6 +115,30 @@ describe("one service (the booking page and the drawer share this hook)", () => 
     expect(after.availabilityFailed).toBe(false);
     expect(after.availabilityLoaded).toBe(true);
     expect(after.genderCounts).toEqual({ male: 1, female: 0 });
+  });
+
+  it("staff choice on, professionals to choose from: a failed headcount doesn't stop the times", async () => {
+    staffChoice = true;
+    therapists = [{ id: "t1" }];
+    headcount.mockResolvedValue(null);
+    const { engine } = await run();
+    expect(engine.availabilityFailed).toBe(false);
+    expect(engine.availabilityLoaded).toBe(true);
+  });
+
+  it("staff choice on but nobody listed: the headcount decides, so its failure counts", async () => {
+    staffChoice = true;
+    headcount.mockResolvedValue(null);
+    const { engine } = await run();
+    expect(engine.availabilityFailed).toBe(true);
+  });
+
+  it("the drawer on a staff-choice studio computes from the headcount, so its failure counts", async () => {
+    staffChoice = true;
+    therapists = [{ id: "t1" }];
+    headcount.mockResolvedValue(null);
+    const { engine } = await run(false);
+    expect(engine.availabilityFailed).toBe(true);
   });
 
   it("a real 0/0 is an answer: loaded, not failed", async () => {
