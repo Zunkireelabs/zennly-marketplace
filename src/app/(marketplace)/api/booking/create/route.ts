@@ -6,6 +6,7 @@ import { prisma } from "@/lib/prisma";
 import { engineId } from "@/lib/booking/engine-id";
 import { getStudioStatus } from "@/lib/booking/studio-status";
 import { sendBookingConfirmation } from "@/lib/booking/confirmation-email";
+import { bookingErrorMessage } from "@/lib/booking/engine-errors";
 import { buildPhone, countryByCode, DEFAULT_COUNTRY, PHONE_ERROR } from "@/lib/auth/normalize";
 import { COUNTRIES } from "@/lib/auth/countries";
 import { markFirstBooking } from "@/lib/referral/service";
@@ -183,11 +184,21 @@ export async function POST(request: NextRequest) {
       visit_id?: string;
       total?: number;
       rows?: unknown[];
+      status?: unknown;
       row_index?: number | null;
     };
     if (data.success) {
       // One shape for the page and the email: a booking, or a visit with its rows.
       const booking = visit ? { visit_id: data.visit_id, total: data.total, rows: data.rows } : data.booking;
+      // ZMKT-93: a repeated request id replays the original booking, which the studio may have cancelled since.
+      // A visit's status is top-level (its first row's).
+      const status = visit ? data.status : data.booking?.status;
+      if (status === "Cancelled" || status === "No Show") {
+        return NextResponse.json(
+          { ok: false, errorCode: "BOOKING_CANCELLED", message: bookingErrorMessage("BOOKING_CANCELLED") },
+          { status: 200, headers: noStore }
+        );
+      }
       // A referred friend's first booking earns their referrer a reward. Never allowed to affect the booking.
       await markFirstBooking(prisma, user.id).catch(() => {});
       // ZMKT-73: remember the phone the customer typed, so the next booking is pre-filled. Only for their

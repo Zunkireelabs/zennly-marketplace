@@ -70,6 +70,9 @@ const MESSAGES: Record<string, string> = {
   // A rare clash inside bookX that the server already retried once. Nothing was booked.
   RETRY: "We couldn't book that just now. Please try again.",
 
+  // Ours (ZMKT-93): the request replayed a booking that is now Cancelled or No Show.
+  BOOKING_CANCELLED: "This booking was cancelled by the studio. Please book again.",
+
   // Sign-in and request problems (nothing was booked).
   // The request id belongs to a different booking. The attempt drops the id on any refusal, so the
   // next press of Confirm is a brand-new request; never retried with the same id.
