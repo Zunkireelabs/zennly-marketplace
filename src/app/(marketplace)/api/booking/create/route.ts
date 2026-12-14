@@ -44,6 +44,7 @@ const Body = z.object({
 }).refine((b) => Boolean(b.serviceId || b.rows));
 
 const CREATE_TIMEOUT_MS = 10000;
+const RETRY_WAIT_MS = 300;
 
 export async function POST(request: NextRequest) {
   if (!isSameOriginJson(request)) return NextResponse.json({ ok: false, errorCode: "FORBIDDEN" }, { status: 403, headers: noStore });
@@ -144,9 +145,11 @@ export async function POST(request: NextRequest) {
           idempotency_key: body.clientRequestId,
         }
   );
+  // One time budget for the call, both tries included.
+  const deadline = Date.now() + CREATE_TIMEOUT_MS;
   const send = async (): Promise<unknown> => {
     const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), CREATE_TIMEOUT_MS);
+    const timeout = setTimeout(() => controller.abort(), deadline - Date.now());
     const res = await fetch(`${functionsUrl}/${visit ? "marketplace-create-visit" : "marketplace-create-booking"}`, {
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${secret}` },
@@ -158,8 +161,12 @@ export async function POST(request: NextRequest) {
 
   try {
     let json = await send();
-    // A rare deadlock inside bookX: nothing was booked, and the same key makes one more try safe.
-    if (visit && (json as { error_code?: unknown } | null)?.error_code === "RETRY") json = await send();
+    // A rare clash inside bookX (deadlock or same-key race): nothing was booked, and the same key makes one more
+    // try safe, after a short wait.
+    if (visit && (json as { error_code?: unknown } | null)?.error_code === "RETRY") {
+      await new Promise((r) => setTimeout(r, RETRY_WAIT_MS));
+      json = await send();
+    }
 
     if (!json || typeof json !== "object" || !("success" in json)) {
       return NextResponse.json(

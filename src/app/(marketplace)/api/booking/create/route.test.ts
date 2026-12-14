@@ -466,6 +466,33 @@ describe("ZMKT-87 several services are one visit", () => {
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
+  it("waits about 300 ms before the second try", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
+    fetchMock.mockImplementationOnce(async () => deadlock());
+    const done = POST(req(visitBody));
+    await vi.advanceTimersByTimeAsync(299);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect((await (await done).json()).ok).toBe(true);
+    vi.useRealTimers();
+  });
+
+  it("both tries share one 10 s budget: a hanging second try ends as outcome unknown", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
+    fetchMock
+      .mockImplementationOnce(() => new Promise((resolve) => setTimeout(() => resolve(deadlock()), 9000)))
+      .mockImplementationOnce((_url: string, init: RequestInit) => new Promise((_, reject) => init.signal!.addEventListener("abort", () => reject(new Error("aborted")))));
+    let json: unknown;
+    const done = POST(req(visitBody)).then(async (r) => (json = await r.json()));
+    await vi.advanceTimersByTimeAsync(9999);
+    expect(json).toBeUndefined();
+    await vi.advanceTimersByTimeAsync(1);
+    await done;
+    expect(json).toMatchObject({ ok: false, errorCode: "UNREACHABLE" });
+    vi.useRealTimers();
+  });
+
   it("a single booking never retries", async () => {
     fetchMock.mockImplementation(async () => deadlock());
     await POST(req(goodBody));
