@@ -131,6 +131,9 @@ export function useEngineBooking(
   const [genderCounts, setGenderCounts] = useState({ male: 0, female: 0 });
   // "branchId:serviceId" the headcount above was loaded for, so a caller can wait for the RIGHT one.
   const [genderCountsKey, setGenderCountsKey] = useState<string | null>(null);
+  // "branchId:serviceId" whose headcount could not be read. Cleared only by a later answer, so a retry never
+  // computes times from a headcount that isn't there.
+  const [genderFailedKey, setGenderFailedKey] = useState<string | null>(null);
 
   // Which branches can take online bookings at all, so the location step can disable the ones that
   // can't (all days off, no hours set, no rooms) instead of leading to empty days. Only read when
@@ -230,7 +233,9 @@ export function useEngineBooking(
   const availServiceId = availabilityFor?.serviceId ?? null;
   const availDuration = availabilityFor?.durationMinutes ?? null;
   const availabilityKey = availabilityKeyFor(selectedBranch?.id ?? null, availServiceId, availDuration);
-  const availabilityLoaded = availabilityMatches(availabilityKey, loadedAvailabilityKey);
+  // A failed headcount is a failed availability read, for the chosen service only.
+  const genderFailed = genderFailedKey !== null && genderFailedKey === `${selectedBranch?.id}:${availServiceId}`;
+  const availabilityLoaded = !genderFailed && availabilityMatches(availabilityKey, loadedAvailabilityKey);
   useEffect(() => {
     const key = availabilityKeyFor(selectedBranch?.id ?? null, availServiceId, availDuration);
     if (!active || !selectedBranch || !key) return;
@@ -267,11 +272,6 @@ export function useEngineBooking(
     };
     // refreshTick: asked to load again (a booking was refused, so the times shown may be stale).
   }, [active, selectedBranch, availServiceId, availDuration, advanceBookingDays, staffOn, orgSlug, refreshTick]);
-
-  const refreshAvailability = useCallback(() => {
-    setAvailabilityFailed(false);
-    setRefreshTick((t) => t + 1);
-  }, []);
 
   /** Who can do this service at the selected branch, in the studio's own order. Loaded early (while still on Services). */
   const therapistRequests = useRef(createLatestRequest());
@@ -314,11 +314,23 @@ export function useEngineBooking(
       const counts = await fetchEngineGenderHeadcount(orgSlug, selectedBranch.id, serviceId);
       // Last request wins, as for the staff list: a slow answer for an earlier service is dropped.
       if (!genderRequests.current.isLatest(token)) return;
+      const key = `${selectedBranch.id}:${serviceId}`;
+      if (counts === null) {
+        setGenderFailedKey(key);
+        return;
+      }
+      setGenderFailedKey(null);
       setGenderCounts(counts);
-      setGenderCountsKey(`${selectedBranch.id}:${serviceId}`);
+      setGenderCountsKey(key);
     },
     [orgSlug, selectedBranch]
   );
+
+  const refreshAvailability = useCallback(() => {
+    setAvailabilityFailed(false);
+    setRefreshTick((t) => t + 1);
+    if (genderFailed && availServiceId) loadGenderCounts(availServiceId);
+  }, [genderFailed, availServiceId, loadGenderCounts]);
 
   const needsLocationStep = active && shouldAskForLocation(branchesLoaded, branches.length, Boolean(selectedBranch));
 
@@ -351,7 +363,7 @@ export function useEngineBooking(
       closedRanges,
       hours,
       availabilityLoaded,
-      availabilityFailed,
+      availabilityFailed: availabilityFailed || genderFailed,
       advanceBookingDays,
       genderCounts,
       genderCountsKey,
@@ -388,6 +400,7 @@ export function useEngineBooking(
       hours,
       availabilityLoaded,
       availabilityFailed,
+      genderFailed,
       advanceBookingDays,
       genderCounts,
       genderCountsKey,

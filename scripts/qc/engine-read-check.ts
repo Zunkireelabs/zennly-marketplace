@@ -105,6 +105,10 @@ async function checkStudio(slug: string, minutes: number, now: Date) {
       continue;
     }
     const counts = service ? await fetchEngineGenderHeadcount(slug, branch.id, service.id) : { male: 0, female: 0 };
+    if (!counts) {
+      console.log("    ! eligible staff could not be read: the drawer would offer NO times");
+      continue;
+    }
     console.log(
       `    capacity inputs: ${window.rooms.length} active room(s), ${window.bookings.length} booking row(s) in window, ` +
         `eligible staff male ${counts.male} / female ${counts.female}, online cap ${branch.onlineBookingCapacity ?? "none"}`
