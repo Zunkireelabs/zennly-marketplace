@@ -7,6 +7,8 @@ import { isOutcomeUnknown } from "./engine-errors";
  *    already seen instead of creating a second booking, so a retry can never double-book.
  *  - A definite refusal (book-spa said no) means nothing was booked: the id is dropped, so the
  *    customer's next try (maybe another time) is a fresh request.
+ *  - Booked: the id is kept while the customer is still on the Confirm screen (a second tap there
+ *    replays the same booking), and dropped once they leave it, so the next booking is a new one.
  *  - No answer at all (timeout, dropped connection, garbled reply) means the booking may exist.
  *    One retry is allowed (same id). A second silent failure is final: stop, and tell the
  *    customer to phone the studio. No further automatic or blind retries.
@@ -30,6 +32,8 @@ export type BookingAttempt = {
    * so changed inputs would no longer match what was booked.
    */
   locked(): boolean;
+  /** The customer left the Confirm screen: if the last send booked, start over. Otherwise nothing changes. */
+  release(): void;
   /** Start over (new booking flow). */
   reset(): void;
 };
@@ -37,6 +41,7 @@ export type BookingAttempt = {
 export function createBookingAttempt(newId: () => string = () => crypto.randomUUID()): BookingAttempt {
   let key: string | null = null;
   let noAnswers = 0;
+  let booked = false;
 
   return {
     key() {
@@ -46,6 +51,7 @@ export function createBookingAttempt(newId: () => string = () => crypto.randomUU
     settle(reply) {
       if (reply?.ok) {
         noAnswers = 0;
+        booked = true;
         return { kind: "booked", booking: reply.booking };
       }
       if (isOutcomeUnknown(reply?.errorCode)) {
@@ -60,9 +66,13 @@ export function createBookingAttempt(newId: () => string = () => crypto.randomUU
     locked() {
       return noAnswers > 0;
     },
+    release() {
+      if (booked) this.reset();
+    },
     reset() {
       key = null;
       noAnswers = 0;
+      booked = false;
     },
   };
 }
