@@ -78,7 +78,8 @@ export function ServicesStep() {
     held.current = { id, top: el.getBoundingClientRect().top };
     const value = visit.choose(nextPicks);
     // Staff goes in the URL only once the Professional step has put it there.
-    go("services", { branch: branch.id, service: picksToParams(nextPicks).service, staff: params.staff ? value : undefined }, "replace");
+    const staffValue = params.staff ? value : undefined;
+    go("services", { branch: branch.id, service: picksToParams(nextPicks).service, staff: staffValue, date: params.date, time: params.time }, "replace");
   };
   // The max note appearing above the list must not move the card from under the finger (A4).
   useLayoutEffect(() => {
@@ -95,7 +96,7 @@ export function ServicesStep() {
     if (visit.on) {
       if (!branch || ids.length === 0) return;
       const choose = hasProfessionalStep(staff.on, ids.length, visit.lists[ids[0]]?.map((t) => t.id));
-      go(choose ? "professional" : "time", { branch: branch.id, service: params.service, staff: choose ? params.staff : undefined, date: params.date });
+      go(choose ? "professional" : "time", { branch: branch.id, service: params.service, staff: choose ? params.staff : undefined, date: params.date, time: params.time });
       return;
     }
     if (!branch || !selectedId) return;

@@ -2,16 +2,14 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { formatDuration } from "@/lib/providers";
 import { ANY_STAFF, bookUrl, earliestMissingStep } from "@/lib/booking/booking-route";
 import { chooseEach, chooseFor, chooseForAll, doesAll, EACH, type PickState } from "@/lib/booking/booking-picks";
 import type { EngineTherapist } from "@/lib/booking/engine-data";
-import { ChevronRightIcon, UsersIcon } from "@/components/provider/icons";
 import { Notice, StepHeader, SummaryPanel } from "./ui";
 import { useBookFlow } from "./flow";
 import { Sheet, SheetHeader } from "./sheet";
-import { Avatar, avatarClass, ProfileSheet } from "./staff-bits";
-import { linkButtonClass, PersonCard, ServicePeople } from "./visit-parts";
+import { ProfileSheet } from "./staff-bits";
+import { linkButtonClass, PersonCard, ServicePeople, ServiceRows } from "./visit-parts";
 import type { RowPrice } from "./visit";
 
 /**
@@ -45,16 +43,16 @@ export function VisitProfessionalStep() {
   useEffect(() => {
     if (!nothing || !branch || !params.service) return;
     const notice = params.notice === "staff" ? "staff" : undefined;
-    go("time", { branch: branch.id, service: params.service, date: params.date, notice }, "replace");
-  }, [nothing, branch, params.service, params.date, params.notice, go]);
+    go("time", { branch: branch.id, service: params.service, date: params.date, time: params.time, notice }, "replace");
+  }, [nothing, branch, params.service, params.date, params.time, params.notice, go]);
 
   // A card is marked only once something was chosen.
   const selected = params.staff || params.view ? picks.mode : null;
   const toTime = (next: PickState) => {
-    if (branch) go("time", { branch: branch.id, service: params.service, staff: visit.choose(next), date: params.date });
+    if (branch) go("time", { branch: branch.id, service: params.service, staff: visit.choose(next), date: params.date, time: params.time });
   };
   const toEach = () => {
-    if (branch) go("professional", { branch: branch.id, service: params.service, staff: visit.choose(chooseEach(picks)), date: params.date, view: "each" });
+    if (branch) go("professional", { branch: branch.id, service: params.service, staff: visit.choose(chooseEach(picks)), date: params.date, time: params.time, view: "each" });
   };
   const next = () => {
     if (each) toTime(picks);
@@ -109,31 +107,7 @@ export function VisitProfessionalStep() {
               ))}
             </ul>
           ) : each ? (
-            <ul className="mt-4 flex flex-col gap-2">
-              {rows.map((r) => (
-                <li key={r.serviceId} className="rounded-[var(--radius-md)] border border-border bg-card p-4">
-                  <p className="text-sm font-semibold">{r.name}</p>
-                  <p className="text-xs text-muted-foreground">{formatDuration([r.minutes])}</p>
-                  <button
-                    type="button"
-                    aria-haspopup="dialog"
-                    aria-label={`${r.name}: ${r.person?.name ?? "Any professional"}. Change`}
-                    onClick={() => setOpen(r.serviceId)}
-                    className="mt-3 inline-flex min-h-11 max-w-full items-center gap-2 rounded-[var(--radius-full)] border border-border py-1 pl-1.5 pr-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-                  >
-                    {r.person ? (
-                      <Avatar person={r.person} size="h-8 w-8 text-sm" />
-                    ) : (
-                      <span aria-hidden="true" className={`${avatarClass} h-8 w-8`}>
-                        <UsersIcon width={16} height={16} />
-                      </span>
-                    )}
-                    <span className="truncate">{r.person?.name ?? "Any professional"}</span>
-                    <ChevronRightIcon width={14} height={14} className="shrink-0 rotate-90" />
-                  </button>
-                </li>
-              ))}
-            </ul>
+            <ServiceRows onOpen={setOpen} className="mt-4" />
           ) : (
             <ul role="radiogroup" aria-label="Professional" className="mt-4 flex flex-col gap-2">
               <PersonCard
@@ -174,7 +148,7 @@ export function VisitProfessionalStep() {
           {!loading && branch && (
             <p className="mt-2 text-xs text-muted-foreground">
               <Link
-                href={bookUrl(provider.slug, "services", { branch: branch.id, service: params.service, staff: params.staff })}
+                href={bookUrl(provider.slug, "services", { branch: branch.id, service: params.service, staff: params.staff, date: params.date, time: params.time })}
                 className="inline-flex min-h-11 items-center underline-offset-4 hover:underline"
               >
                 Change service

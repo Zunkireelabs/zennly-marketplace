@@ -2,7 +2,8 @@
 
 import type { EngineTherapist } from "@/lib/booking/engine-data";
 import { Price } from "@/components/ui/price";
-import { UsersIcon } from "@/components/provider/icons";
+import { formatDuration } from "@/lib/providers";
+import { ChevronRightIcon, UsersIcon } from "@/components/provider/icons";
 import { useBookFlow } from "./flow";
 import { Avatar, avatarClass, Rating } from "./staff-bits";
 import type { RowPrice } from "./visit";
@@ -27,6 +28,7 @@ export function PersonCard({
   title,
   subtitle,
   cost,
+  note,
   showRating = false,
   children,
 }: {
@@ -38,6 +40,8 @@ export function PersonCard({
   subtitle?: string | null;
   /** Shown only when this person's price differs from the normal one (A13). */
   cost?: RowPrice;
+  /** A warning about this person; they can still be picked. */
+  note?: string | null;
   showRating?: boolean;
   children?: React.ReactNode;
 }) {
@@ -63,6 +67,7 @@ export function PersonCard({
         <span className="min-w-0 flex-1">
           <span className="block truncate text-sm font-semibold">{title}</span>
           {subtitle && <span className="mt-0.5 block text-xs text-muted-foreground">{subtitle}</span>}
+          {note && <span className="mt-0.5 block text-xs text-error">{note}</span>}
           {showRating && person && person.rating !== null && (
             <span className="mt-1 block">
               <Rating value={person.rating} />
@@ -113,9 +118,42 @@ export function ServicePeople({ serviceId, onChoose }: { serviceId: string; onCh
             subtitle={t.position}
             showRating={staff.ratings}
             cost={price === normal ? undefined : price}
+            note={visit.times.busyNote(serviceId, t.id)}
           />
         );
       })}
+    </ul>
+  );
+}
+
+/** Every picked service with who does it; the person opens that service's list (A9, A10). */
+export function ServiceRows({ onOpen, className = "" }: { onOpen: (serviceId: string) => void; className?: string }) {
+  const { visit } = useBookFlow();
+  return (
+    <ul className={`flex flex-col gap-2 ${className}`}>
+      {visit.rows.map((r) => (
+        <li key={r.serviceId} className="rounded-[var(--radius-md)] border border-border bg-card p-4">
+          <p className="text-sm font-semibold">{r.name}</p>
+          <p className="text-xs text-muted-foreground">{formatDuration([r.minutes])}</p>
+          <button
+            type="button"
+            aria-haspopup="dialog"
+            aria-label={`${r.name}: ${r.person?.name ?? "Any professional"}. Change`}
+            onClick={() => onOpen(r.serviceId)}
+            className="mt-3 inline-flex min-h-11 max-w-full items-center gap-2 rounded-[var(--radius-full)] border border-border py-1 pl-1.5 pr-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+          >
+            {r.person ? (
+              <Avatar person={r.person} size="h-8 w-8 text-sm" />
+            ) : (
+              <span aria-hidden="true" className={`${avatarClass} h-8 w-8`}>
+                <UsersIcon width={16} height={16} />
+              </span>
+            )}
+            <span className="truncate">{r.person?.name ?? "Any professional"}</span>
+            <ChevronRightIcon width={14} height={14} className="shrink-0 rotate-90" />
+          </button>
+        </li>
+      ))}
     </ul>
   );
 }

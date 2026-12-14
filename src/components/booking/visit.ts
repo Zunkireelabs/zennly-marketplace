@@ -11,6 +11,7 @@ import {
   fetchEngineTieredServiceIds,
   type EngineTherapist,
 } from "@/lib/booking/engine-data";
+import { useVisitTimes } from "./visit-times";
 import type { useEngineBooking } from "@/lib/booking/use-engine-booking";
 
 /**
@@ -60,14 +61,16 @@ export function useVisit({
   const asked = useRef(new Set<string>());
   const [attempt, setAttempt] = useState(0);
   const idsKey = ids.join(",");
+  const { orgLoaded } = engine;
   useEffect(() => {
-    if (!on || !staffOn || !branchReady || !orgSlug || !branchId) return;
+    if (!on || !orgLoaded || !branchReady || !orgSlug || !branchId) return;
     const need = (idsKey ? idsKey.split(",") : []).filter((id) => !asked.current.has(id));
     if (need.length === 0) return;
     need.forEach((id) => asked.current.add(id));
     // Keyed by service, and this mount has one branch (BookFlow is keyed on it): a late answer is still right.
-    fetchEngineStaffByService(orgSlug, branchId, need).then((got) => setLists((l) => ({ ...l, ...got })));
-  }, [on, staffOn, branchReady, orgSlug, branchId, idsKey, attempt]);
+    // Staff choice off (A18): the ids only, for the times. Nobody is shown.
+    fetchEngineStaffByService(orgSlug, branchId, need, !staffOn).then((got) => setLists((l) => ({ ...l, ...got })));
+  }, [on, orgLoaded, staffOn, branchReady, orgSlug, branchId, idsKey, attempt]);
 
   const retry = useCallback(() => {
     const failed = Object.keys(lists).filter((id) => lists[id] === null);
@@ -119,7 +122,7 @@ export function useVisit({
     },
     [service, tiered]
   );
-  const pairs = on && tiered !== undefined ? ids.flatMap((id) => (lists[id] ?? []).map((t) => [id, t.id] as const)) : [];
+  const pairs = on && staffOn && tiered !== undefined ? ids.flatMap((id) => (lists[id] ?? []).map((t) => [id, t.id] as const)) : [];
   const pairsKey = pairs.map((p) => p.join(":")).join(",");
   useEffect(() => {
     for (const [serviceId, personId] of pairs) {
@@ -154,8 +157,12 @@ export function useVisit({
     };
   });
 
+  const times = useVisitTimes({ engine, orgSlug, on, branchReady, rows, lists, date: params.date, time: params.time });
+
   return {
     on,
+    /** Free days and times for these rows. */
+    times,
     /** A URL with several services, before the studio's max is read: the steps wait rather than drop any. */
     pending: max === null && ids.length > 1,
     max: max ?? 1,

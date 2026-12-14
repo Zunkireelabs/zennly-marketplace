@@ -8,20 +8,19 @@ import { nextFreeDay } from "@/lib/booking/nearest-times";
 import { closedDayMessage, dateLabel } from "@/components/provider/booking-drawer";
 import { Notice, StepHeader, SummaryPanel } from "./ui";
 import { useBookFlow } from "./flow";
-
-const WEEKDAY = new Intl.DateTimeFormat("en-US", { weekday: "short", timeZone: "UTC" });
-const MONTH = new Intl.DateTimeFormat("en-US", { month: "short", timeZone: "UTC" });
-const parts = (iso: string) => {
-  const [y, m, d] = iso.split("-").map(Number);
-  const date = new Date(Date.UTC(y, m - 1, d));
-  return { weekday: WEEKDAY.format(date), month: MONTH.format(date), day: d };
-};
+import { DayStrip, TimeGrid } from "./time-parts";
+import { VisitTimeStep } from "./visit-time";
 
 const linkClass =
   "text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:underline";
 
 /** ③ Pick a day (a strip, today to the studio's booking window) and a time. */
 export function TimeStep() {
+  const { visit } = useBookFlow();
+  return visit.on ? <VisitTimeStep /> : <SingleTimeStep />;
+}
+
+function SingleTimeStep() {
   const { engine, params, branchReady, service, totalMinutes, days, minISO, studioPhone, staff, go } = useBookFlow();
   const gone = params.notice === "gone";
   const staffRefused = params.notice === "staff";
@@ -90,35 +89,12 @@ export function TimeStep() {
             {engine.availabilityFailed ? null : !branchReady || !days ? (
               <p className="mt-4 text-sm text-muted-foreground">Loading days…</p>
             ) : (
-              <ol className="mt-4 flex gap-2 overflow-x-auto pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-                {days.map((d) => {
-                  const p = parts(d.date);
-                  const selected = d.date === activeISO;
-                  const full = !d.isClosed && !d.slots.some((s) => s.isAvailable);
-                  const mark = d.isClosed ? "Closed" : full ? "Full" : null;
-                  return (
-                    <li key={d.date} className="shrink-0">
-                      <button
-                        type="button"
-                        aria-pressed={selected}
-                        aria-label={`${dateLabel(d.date)}${mark ? `, ${mark.toLowerCase()}` : ""}`}
-                        onClick={() => choose(d.date)}
-                        className={`flex w-16 flex-col items-center gap-0.5 rounded-[var(--radius-md)] border px-2 py-2.5 transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
-                          selected
-                            ? "border-primary bg-primary text-primary-foreground"
-                            : mark
-                              ? "border-border bg-muted text-muted-foreground"
-                              : "border-border bg-card hover:border-foreground/40"
-                        }`}
-                      >
-                        <span className="font-[family-name:var(--font-inter)] text-[11px] font-semibold uppercase tracking-[0.06em]">{p.weekday}</span>
-                        <span className="text-lg font-semibold tabular-nums">{p.day}</span>
-                        <span className="text-[11px]">{mark ?? p.month}</span>
-                      </button>
-                    </li>
-                  );
-                })}
-              </ol>
+              <DayStrip
+                days={days}
+                activeISO={activeISO}
+                markFor={(d) => (d.isClosed ? "Closed" : !d.slots.some((x) => x.isAvailable) ? "Full" : null)}
+                onChoose={(date) => choose(date)}
+              />
             )}
           </section>
 
@@ -156,29 +132,7 @@ export function TimeStep() {
               ) : slots.length === 0 || !anyFree ? (
                 <Notice>{activeISO === minISO ? "No times left today. Try another day." : "No times left on this day. Try another date."}</Notice>
               ) : (
-                <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
-                  {slots.map((s) => {
-                    const active = Boolean(params.time) && timeToMinutes(params.time!) === timeToMinutes(s.time24);
-                    return (
-                      <button
-                        key={s.time24}
-                        type="button"
-                        disabled={!s.isAvailable}
-                        aria-pressed={active}
-                        onClick={() => choose(activeISO, s.time24.slice(0, 5))}
-                        className={`rounded-[var(--radius-sm)] border px-2 py-2.5 text-sm tabular-nums transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
-                          active
-                            ? "border-primary bg-primary text-primary-foreground"
-                            : s.isAvailable
-                              ? "border-border bg-card hover:border-foreground/40"
-                              : "cursor-not-allowed border-transparent bg-muted text-muted-foreground/60 line-through"
-                        }`}
-                      >
-                        {s.time12}
-                      </button>
-                    );
-                  })}
-                </div>
+                <TimeGrid slots={slots} time={params.time} onChoose={(time) => choose(activeISO, time)} />
               )}
             </div>
           </section>
