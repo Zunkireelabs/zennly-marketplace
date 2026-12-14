@@ -38,7 +38,7 @@ async function readWindow(orgSlug: string, branchId: string, start: string, end:
     // A16: the gender headcount only matters where the customer can't choose.
     staffOn ? null : Promise.all(services.map((s) => fetchEngineGenderHeadcount(orgSlug, branchId, s.id))),
   ]);
-  if (!closedRanges || !hours || !busy || windows.some((w) => !w)) return null;
+  if (!closedRanges || !hours || !busy || windows.some((w) => !w) || headcounts?.some((c) => !c)) return null;
   return {
     rooms: windows[0]!.rooms,
     bookings: windows[0]!.bookings,
@@ -46,7 +46,7 @@ async function readWindow(orgSlug: string, branchId: string, start: string, end:
     hours,
     busy,
     noStaff: Object.fromEntries(services.map((s, i) => [s.id, windows[i]!.noStaffStarts])),
-    genderCounts: headcounts && Object.fromEntries(services.map((s, i) => [s.id, headcounts[i]])),
+    genderCounts: headcounts && Object.fromEntries(services.map((s, i) => [s.id, headcounts[i]!])),
   };
 }
 

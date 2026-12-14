@@ -294,15 +294,16 @@ export async function fetchEngineGenderHeadcount(
   orgSlug: string,
   branchId: string,
   serviceId: string
-): Promise<{ male: number; female: number }> {
+): Promise<{ male: number; female: number } | null> {
   const client = getEngineClient();
-  if (!client) return { male: 0, female: 0 };
+  if (!client) return null;
   const { data, error } = await client.rpc("public_get_service_eligible_gender_headcount", {
     p_org_slug: orgSlug,
     p_branch_id: branchId,
     p_service_id: serviceId,
   });
-  if (error || !data) return { male: 0, female: 0 };
+  // null = couldn't be read: "unknown" must never look like "no staff" (every day Fully booked).
+  if (error || !data) return null;
   const row = (data as { male_count?: number; female_count?: number }[])[0] ?? {};
   return { male: row.male_count || 0, female: row.female_count || 0 };
 }
