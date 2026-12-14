@@ -19,6 +19,7 @@ import {
   fetchEngineBranchHours,
   fetchEngineClosedRanges,
   fetchEngineGenderHeadcount,
+  fetchEngineOpenAnyTimes,
   fetchEngineTherapistWindow,
   type EngineTherapist,
 } from "@/lib/booking/engine-data";
@@ -49,6 +50,30 @@ async function readWindow(orgSlug: string, branchId: string, start: string, end:
   };
 }
 
+/**
+ * ZMKT-87 (B14): what to ask bookX about one day, or null when there is nothing to ask: every row is named,
+ * or we offer no start that day. An answer only counts for the question it was asked (date, rows, refresh).
+ */
+export function openTimesKey(
+  orgSlug: string,
+  branchId: string,
+  day: SoloDay | undefined,
+  rows: readonly { serviceId: string; personId: string | null }[],
+  tick: number
+): string | null {
+  if (!day?.slots.some((s) => s.isAvailable) || rows.every((r) => r.personId !== null)) return null;
+  // Our starts run every 30 minutes from opening, so they are on :15 or :45 only when the branch opens then.
+  const step = day.slots.some((s) => timeToMinutes(s.time24) % 30 !== 0) ? 15 : 30;
+  return JSON.stringify([orgSlug, branchId, day.date, rows.map((r) => ({ serviceId: r.serviceId, therapistId: r.personId })), step, tick]);
+}
+
+/** A start on `date` stays free only if bookX lists it too. Other days are left as they are. */
+export function onlyOpen(days: SoloDay[], date: string, open: readonly string[]): SoloDay[] {
+  return days.map((d) =>
+    d.date !== date ? d : { ...d, slots: d.slots.map((s) => (s.isAvailable && !open.includes(s.time24) ? { ...s, isAvailable: false } : s)) }
+  );
+}
+
 export function useVisitTimes({
   engine,
   orgSlug,
@@ -58,6 +83,7 @@ export function useVisitTimes({
   lists,
   date,
   time,
+  picking,
 }: {
   engine: ReturnType<typeof useEngineBooking>;
   orgSlug: string | undefined;
@@ -68,6 +94,8 @@ export function useVisitTimes({
   /** The day and time in the URL. */
   date: string | undefined;
   time: string | undefined;
+  /** The Time step is showing. */
+  picking: boolean;
 }) {
   const staffOn = engine.showStaffSelection;
   const branch = engine.selectedBranch;
@@ -127,10 +155,27 @@ export function useVisitTimes({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [data, rowsKey, lists, engine.enableRooms, capacity, minISO, maxISO]);
 
+  const dayISO = date && date >= minISO ? date : minISO;
+  const openKey = picking && days && orgSlug && branchId ? openTimesKey(orgSlug, branchId, days.find((d) => d.date === dayISO), rows, tick) : null;
+  const [open, setOpen] = useState<{ key: string; times: string[] | null } | null>(null);
+  useEffect(() => {
+    if (!openKey) return;
+    let cancelled = false;
+    const [org, branch, day, asked, step] = JSON.parse(openKey) as [string, string, string, { serviceId: string; therapistId: string | null }[], 15 | 30];
+    fetchEngineOpenAnyTimes(org, branch, day, asked, step).then((times) => !cancelled && setOpen({ key: openKey, times }));
+    return () => {
+      cancelled = true;
+    };
+  }, [openKey]);
+  const answer = open && open.key === openKey ? open : null;
+  const offered = useMemo(() => (days && answer?.times ? onlyOpen(days, dayISO, answer.times) : days), [days, answer, dayISO]);
+
   const busy = useMemo(() => (data ? buildTherapistOccupancy(data.busy) : null), [data]);
 
   return {
-    days,
+    days: offered,
+    /** bookX hasn't answered for the day shown: its times are not offered yet. */
+    checking: openKey !== null && !answer,
     tips,
     minISO,
     failed: data === null,
@@ -140,8 +185,7 @@ export function useVisitTimes({
       const i = rows.findIndex((r) => r.serviceId === serviceId);
       if (!time || !busy || i < 0) return null;
       const start = rows.slice(0, i).reduce((sum, r) => sum + r.minutes, timeToMinutes(time));
-      const day = date && date >= minISO ? date : minISO;
-      return isTherapistFree(busy, personId, day, start, rows[i].minutes) ? null : `Not free at ${minutesToTime12(start)}`;
+      return isTherapistFree(busy, personId, dayISO, start, rows[i].minutes) ? null : `Not free at ${minutesToTime12(start)}`;
     },
   };
 }

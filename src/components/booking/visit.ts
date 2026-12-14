@@ -174,11 +174,12 @@ export function useVisit({
     };
   });
 
-  const times = useVisitTimes({ engine, orgSlug, on, branchReady, rows: own, lists, date: params.date, time: params.time });
+  const pathname = usePathname();
+  const times = useVisitTimes({ engine, orgSlug, on, branchReady, rows: own, lists, date: params.date, time: params.time, picking: pathname.endsWith("/time") });
 
   // ZMKT-87 (B3): on Confirm, with 2+ services, prices and total are bookX's quote, never our own sum.
   const multi = on && picks.ids.length > 1;
-  const confirming = usePathname().endsWith("/confirm");
+  const confirming = pathname.endsWith("/confirm");
   const [quoteTick, setQuoteTick] = useState(0);
   const quoteKey =
     multi && confirming && branchReady && branchId && params.date && params.time

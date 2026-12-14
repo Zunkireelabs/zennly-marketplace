@@ -427,3 +427,44 @@ export async function fetchEngineQuote(
   });
   return error ? null : toVisitQuote(data, rows.length);
 }
+
+/** bookX's public_get_open_any_times reply. null = a refusal, or nothing we can read. */
+export function toOpenAnyTimes(data: unknown): string[] | null {
+  const d = data as { success?: unknown; times?: unknown } | null;
+  return d?.success === true && Array.isArray(d.times) && d.times.every((t) => typeof t === "string" && /^\d\d:\d\d$/.test(t)) ? d.times : null;
+}
+
+let openTimesWarned = false;
+
+/**
+ * ZMKT-87 (B14): the visit starts on this day where bookX's create still has someone for every "Any" row.
+ * Named rows are not searched. null (an error, no such function yet, an odd reply): the caller keeps its own starts.
+ */
+export async function fetchEngineOpenAnyTimes(
+  orgSlug: string,
+  branchId: string,
+  date: string,
+  rows: readonly { serviceId: string; therapistId: string | null }[],
+  stepMinutes: 15 | 30
+): Promise<string[] | null> {
+  const client = getEngineClient();
+  if (!client) return null;
+  const reply = await Promise.race([
+    client.rpc("public_get_open_any_times", {
+      p_org_slug: orgSlug,
+      p_branch_id: branchId,
+      p_date: date,
+      // One gender preference for the whole visit: our create sends none.
+      p_rows: rows.map((r) => ({ service_id: r.serviceId, therapist_id: r.therapistId, gender_preference: null })),
+      p_step_min: stepMinutes,
+    }),
+    // A reply that never comes must not leave the Time step loading.
+    new Promise<never>((_, reject) => setTimeout(() => reject(new Error("timed out")), 4000)),
+  ]).catch((error: Error) => ({ data: null, error }));
+  const times = reply.error ? null : toOpenAnyTimes(reply.data);
+  if (!times && !openTimesWarned) {
+    openTimesWarned = true;
+    console.warn("[booking] bookX's open Any times couldn't be read; showing our own", reply.error?.message ?? (reply.data as { error_code?: unknown } | null)?.error_code);
+  }
+  return times;
+}

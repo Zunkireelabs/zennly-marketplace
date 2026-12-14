@@ -22,6 +22,7 @@ let time: string | undefined;
 let days = [day("2099-01-01", true), day("2099-01-02", false)];
 let tips = new Map<string, SmartTip | null>();
 let staffOn = true;
+let checking = false;
 const flow = () => {
   const rows = ["mani", "pedi"].map((id, i) => ({
     serviceId: id,
@@ -52,7 +53,7 @@ const flow = () => {
       ready: true,
       failed: false,
       retry: () => {},
-      times: { days, tips, minISO: "2099-01-01", failed: false, refresh: () => {}, busyNote: () => null },
+      times: { days, tips, checking, minISO: "2099-01-01", failed: false, refresh: () => {}, busyNote: () => null },
     },
   };
 };
@@ -69,6 +70,7 @@ beforeEach(() => {
   days = [day("2099-01-01", true), day("2099-01-02", false)];
   tips = new Map();
   staffOn = true;
+  checking = false;
 });
 
 describe("Time step, several services (ZMKT-83)", () => {
@@ -118,5 +120,14 @@ describe("Time step, several services (ZMKT-83)", () => {
     expect(html).toContain("with Rina Tamang");
     expect(html).toContain("studio assigns");
     expect(html).not.toMatch(/disabled=""[^>]*>Continue/);
+  });
+
+  it("ZMKT-87 B14: while bookX is being asked, no time is offered and Continue waits", () => {
+    time = "16:00";
+    checking = true;
+    const html = render();
+    expect(html).toContain("Loading times…");
+    expect(html).not.toMatch(/<button[^>]*>16:00<\/button>/);
+    expect(renderToStaticMarkup(<VisitTimeStep />)).toMatch(/disabled=""[^>]*>Continue/);
   });
 });
