@@ -42,6 +42,7 @@ export function useVisit({
   params,
   branchReady,
   max,
+  refused,
 }: {
   provider: Provider;
   engine: ReturnType<typeof useEngineBooking>;
@@ -49,6 +50,8 @@ export function useVisit({
   branchReady: boolean;
   /** The studio's max; null until read. */
   max: number | null;
+  /** The date of a booking just refused on Confirm. */
+  refused?: string;
 }) {
   const on = (max ?? 1) > 1;
   const staffOn = engine.showStaffSelection;
@@ -175,7 +178,7 @@ export function useVisit({
   });
 
   const pathname = usePathname();
-  const times = useVisitTimes({ engine, orgSlug, on, branchReady, rows: own, lists, date: params.date, time: params.time, picking: pathname.endsWith("/time") });
+  const times = useVisitTimes({ engine, orgSlug, on, branchReady, rows: own, lists, date: params.date, time: params.time, picking: pathname.endsWith("/time"), refused });
 
   // ZMKT-87 (B3): on Confirm, with 2+ services, prices and total are bookX's quote, never our own sum.
   const multi = on && picks.ids.length > 1;

@@ -27,6 +27,7 @@ import {
 } from "@/lib/booking/booking-route";
 import { hasProfessionalStep, limitPicks } from "@/lib/booking/booking-picks";
 import { useVisit, type Visit } from "./visit";
+import { refusalDays } from "./visit-times";
 
 /**
  * State shared by the booking pages of one connected studio. It lives in the booking layout, so
@@ -191,7 +192,9 @@ function Inner({ provider, seed, children }: { provider: Provider; seed: EngineS
   const branchReady = Boolean(params.branch && selectedBranch?.id === params.branch);
 
   const max = engine.maxServices ?? null;
-  const visit = useVisit({ provider, engine, params, branchReady, max });
+  // A refused time's nearest-times offer belongs to Confirm only: leaving Confirm drops it.
+  const [recoveryFor, setRecoveryFor] = useState<{ date: string; time: string; version: number; visit?: boolean } | null>(null);
+  const visit = useVisit({ provider, engine, params, branchReady, max, refused: recoveryFor?.date });
   // Booked on their own: combos, and couple services (ZMKT-87).
   const combos = [...engine.services.filter((s) => s.isCombo).map((s) => s.id), ...visit.couples].join(",");
   if (rules.max !== max || rules.combos !== combos) setRules({ max, combos });
@@ -262,8 +265,6 @@ function Inner({ provider, seed, children }: { provider: Provider; seed: EngineS
           : null,
   };
 
-  // A refused time's nearest-times offer belongs to Confirm only: leaving Confirm drops it.
-  const [recoveryFor, setRecoveryFor] = useState<{ date: string; time: string; version: number; visit?: boolean } | null>(null);
   const go = useCallback<Flow["go"]>(
     (step, p, mode = "push") => {
       if (step !== "confirm") setRecoveryFor(null);
@@ -327,15 +328,18 @@ function Inner({ provider, seed, children }: { provider: Provider; seed: EngineS
   const availabilityVersion = engine.availabilityVersion;
   const { refreshAvailability } = engine;
   const { multi } = visit;
-  const { days: visitDays, failed: visitFailed, refresh: refreshVisit } = visit.times;
+  const { days: visitDays, failed: visitFailed, refresh: refreshVisit, refusedOpen } = visit.times;
   const recovery = useMemo(() => {
     if (!recoveryFor) return null;
     const want = { date: recoveryFor.date, time24: recoveryFor.time };
+    // ZMKT-87 (B14b): with an Any row, only starts bookX lists.
+    const near = (from: SoloDay[]) => nearestFreeTimes(refusalDays(from, want.date, refusedOpen), want);
+    const asking = refusedOpen === undefined;
     // A visit's days are dropped while they are read again, so any days here are fresh ones.
-    if (recoveryFor.visit) return { loading: !visitDays && !visitFailed, times: visitDays ? nearestFreeTimes(visitDays, want) : [] };
+    if (recoveryFor.visit) return { loading: (!visitDays && !visitFailed) || asking, times: visitDays ? near(visitDays) : [] };
     const fresh = engine.availabilityVersion > recoveryFor.version && days;
-    return { loading: !fresh, times: fresh ? nearestFreeTimes(days, { date: recoveryFor.date, time24: recoveryFor.time }) : [] };
-  }, [recoveryFor, engine.availabilityVersion, days, visitDays, visitFailed]);
+    return { loading: !fresh || asking, times: fresh ? near(days) : [] };
+  }, [recoveryFor, engine.availabilityVersion, days, visitDays, visitFailed, refusedOpen]);
 
   const chooseNearTime = useCallback(
     (t: NearTime) => {
@@ -435,6 +439,7 @@ function Inner({ provider, seed, children }: { provider: Provider; seed: EngineS
         if (!multi && isTimeGoneCode(settled.errorCode)) {
           setRecoveryFor({ date: params.date, time: params.time, version: availabilityVersion });
           refreshAvailability();
+          refreshVisit(); // so bookX's open times are asked again too
         } else setRecoveryFor(null);
       } else if (settled.kind === "retry") {
         setConfirmError(noAnswerRetryMessage(studioPhone));

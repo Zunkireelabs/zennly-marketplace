@@ -9,7 +9,12 @@ const day = (date: string, ...slots: ReturnType<typeof slot>[]): SoloDay => ({ d
 const anyRows = [{ serviceId: "mani", personId: null }, { serviceId: "pedi", personId: "rina" }];
 
 // A fresh module each time: the "log once" flag is module state.
-const load = async () => ({ ...(await import("./visit-times")), ...(await import("@/lib/booking/engine-data")) });
+const load = async () => ({
+  ...(await import("./visit-times")),
+  ...(await import("@/lib/booking/engine-data")),
+  ...(await import("@/lib/booking/engine-availability")),
+  ...(await import("@/lib/booking/nearest-times")),
+});
 beforeEach(() => {
   vi.resetModules();
   rpc.mockReset();
@@ -104,5 +109,61 @@ describe("Open Any times (ZMKT-87 B14)", () => {
     expect(ask("2099-01-02")).not.toBe(first);
     expect(ask("2099-01-01", [anyRows[1], anyRows[0]])).not.toBe(first);
     expect(ask("2099-01-01", anyRows, 1)).not.toBe(first);
+  });
+
+  it("AC7: after a refusal the nearest times are all on bookX's list; a failed read keeps today's", async () => {
+    const { fetchEngineOpenAnyTimes, nearestFreeTimes, refusalDays } = await load();
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    const days = [day("2099-01-01", slot("09:30"), slot("10:00"), slot("10:30"), slot("11:00")), day("2099-01-02", slot("10:00"))];
+    const want = { date: "2099-01-01", time24: "10:00" };
+    const ask = () => fetchEngineOpenAnyTimes("x", "b1", want.date, [{ serviceId: "mani", therapistId: null }], 30);
+    const offer = (open: readonly string[] | null | undefined) => nearestFreeTimes(refusalDays(days, want.date, open), want).map((t) => `${t.date} ${t.time24}`);
+
+    rpc.mockResolvedValueOnce({ data: { success: true, times: ["10:00", "11:00"] }, error: null });
+    expect(offer(await ask())).toEqual(["2099-01-01 11:00"]);
+    rpc.mockResolvedValueOnce({ data: null, error: { message: "offline" } });
+    expect(offer(await ask())).toEqual(nearestFreeTimes(days, want).map((t) => `${t.date} ${t.time24}`));
+    expect(offer([])).toEqual([]);
+    expect(offer(undefined)).toEqual([]);
+  });
+
+  it("AC8: the Smart tip never offers a start bookX doesn't list", async () => {
+    const { findSmartTip } = await load();
+    // Rina is taken 09:00-11:00 and from 11:30; Maya is free. Named Rina then Asha: our engine's tip is 09:00.
+    const input = {
+      rooms: [],
+      bookings: [],
+      therapistWindowRows: [
+        { therapist_id: "rina", busy_date: "2099-01-01", start_time: "09:00:00", duration_minutes: 120 },
+        { therapist_id: "rina", busy_date: "2099-01-01", start_time: "11:30:00", duration_minutes: 60 },
+      ],
+      therapistWindowError: false,
+      therapistFilter: null,
+      durationMinutes: 0,
+      genderPreference: "no-preference" as const,
+      enableRooms: false,
+      therapistCounts: { male: 0, female: 0 },
+      closedRanges: [],
+      hours: { openTime: "09:00", closeTime: "13:00", weekly: [] },
+      onlineCapacity: null,
+    };
+    const segment = (therapistId: string) => ({ durationMinutes: 30, therapistId, eligibleIds: ["rina", "asha", "maya"] });
+    const tip = (open?: string[] | null) => findSmartTip(input, "2099-01-01", [segment("rina"), segment("asha")], open)?.time24 ?? null;
+
+    expect(tip()).toBe("09:00");
+    expect(tip(null)).toBe("09:00");
+    expect(tip(["09:30", "11:30"])).toBe("09:30");
+    expect(tip([])).toBeNull();
+    // 11:00 is where the current choices fit for us, so a later start is no tip...
+    expect(tip(["11:00", "11:30"])).toBeNull();
+    // ...unless bookX doesn't list 11:00: then it is no fit, and 11:30 (Rina switched) can be offered.
+    expect(tip(["11:30"])).toBe("11:30");
+  });
+
+  it("asks about a day with no start of ours when it has a Smart tip, never when every row is named", async () => {
+    const { openTimesKey } = await load();
+    const none = day("2099-01-01", slot("10:00", false));
+    expect(openTimesKey("x", "b1", none, anyRows, 0, true)).not.toBeNull();
+    expect(openTimesKey("x", "b1", none, [{ serviceId: "mani", personId: "rina" }], 0, true)).toBeNull();
   });
 });
