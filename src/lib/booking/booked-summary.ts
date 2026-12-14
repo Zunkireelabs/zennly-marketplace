@@ -15,6 +15,8 @@ export type BookedSummary = {
   amount: number | null; // NPR
   /** "Any professional" or the person's name, as chosen. Not from bookX's reply; absent when the studio has no choice. */
   withLabel?: string | null;
+  /** ZMKT-87: an "Any" row on a staff-priced service was booked. Ours, not from the reply. */
+  priceMayChange?: boolean;
   /** ZMKT-87: a visit's services in order. Absent for a single booking. */
   lines?: BookedLine[];
   /** ZMKT-87: when the last service ends. */

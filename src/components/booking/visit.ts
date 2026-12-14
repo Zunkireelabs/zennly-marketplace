@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import type { Provider } from "@/lib/providers";
 import { ANY_STAFF, type BookParams } from "@/lib/booking/booking-route";
 import { dropIneligible, EACH, picksFromParams, picksToParams, type PickState } from "@/lib/booking/booking-picks";
-import { needsPersonPrice, rowPrice, visitTotal, type PricedService } from "@/lib/booking/engine-price";
+import { needsPersonPrice, priceMayChange, rowPrice, visitTotal, type PricedService } from "@/lib/booking/engine-price";
 import {
   fetchEngineCoupleServiceIds,
   fetchEnginePersonPrice,
@@ -224,6 +224,8 @@ export function useVisit({
         ? null
         : visitTotal(rows.map((r) => r.price as number | null)),
     multi,
+    /** Says under the total that the price may change. */
+    priceNote: on && priceMayChange(rows, tiered),
     quote,
     requote: () => setQuoteTick((n) => n + 1),
     reload,

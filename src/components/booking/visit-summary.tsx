@@ -10,7 +10,7 @@ import { ChevronRightIcon, StarIcon } from "@/components/provider/icons";
 import { Price } from "@/components/ui/price";
 import { useBookFlow } from "./flow";
 import { Sheet, SheetHeader } from "./sheet";
-import { Amount, ServicePeople } from "./visit-parts";
+import { Amount, PriceNote, ServicePeople } from "./visit-parts";
 
 /**
  * ZMKT-83 (A5): the booking so far with several services. One block, used in the side panel from `lg` and in
@@ -86,6 +86,7 @@ function VisitSummary({
               <TotalPrice />
             </span>
           </p>
+          {step === "confirm" && visit.priceNote && <PriceNote />}
         </>
       )}
     </div>
@@ -172,6 +173,7 @@ export function VisitPanel({ when, button, note, children }: { when: string | nu
           )}
           <div className="w-40 shrink-0">{button}</div>
         </div>
+        {step === "confirm" && visit.priceNote && <PriceNote />}
       </div>
       {sheet && (
         <Sheet label={row ? row.name : "Your booking"} onClose={close} backDepth={sheet.summary && row ? 2 : 1} className={`px-5 pt-5 ${row ? "pb-[max(1.25rem,env(safe-area-inset-bottom))]" : ""}`}>

@@ -16,6 +16,7 @@ vi.mock("./ui", () => ({
 
 let recovery: { loading: boolean; times: { date: string; time24: string; time12: string }[] } | null = null;
 let quote: unknown;
+let priceNote = false;
 const rows = [
   { serviceId: "m", name: "Manicure", minutes: 45, personId: "p", person: { name: "Sita Gurung" }, price: 1200 },
   { serviceId: "t", name: "Threading", minutes: 15, personId: null, person: null, price: 150 },
@@ -34,6 +35,9 @@ vi.mock("./flow", () => ({
       multi: true,
       rows,
       totalMinutes: 60,
+      total: { totalNpr: 1350, isFrom: false },
+      max: 3,
+      priceNote,
       quote,
       requote: () => {},
       times: { days: [{ date: "2099-01-01", isClosed: false, closedReason: null, slots: [{ time24: "11:00", time12: "11:00 am", isAvailable: true }] }] },
@@ -43,12 +47,15 @@ vi.mock("./flow", () => ({
 
 import { ConfirmStep } from "./confirm-step";
 import { VisitBooked } from "./done-step";
+import { VisitPanel } from "./visit-summary";
+import { priceMayChange } from "@/lib/booking/engine-price";
 
 const render = () => renderToStaticMarkup(<ConfirmStep />);
 const main = (html: string) => html.match(/<button( data-note="[^"]*")?( disabled="")?>([^<]*)<\/button>$/m)?.[0] ?? html.slice(html.lastIndexOf("<button"));
 
 beforeEach(() => {
   recovery = null;
+  priceNote = false;
   quote = { ok: true, total: 1350, rows: [] };
 });
 
@@ -92,5 +99,33 @@ describe("Done, a visit (ZMKT-87, B7)", () => {
     for (const part of ["Lotus", "Main", "11:00 AM – 12:00 PM", "11:45 AM · Threading", "with Sita Gurung", "The studio will assign someone", "Total · 1 hr", "1,350"]) {
       expect(html).toContain(part);
     }
+  });
+});
+
+describe("the price-may-change note (ZMKT-87)", () => {
+  const NOTE = "Final price may change depending on who the studio assigns.";
+  const any = [{ serviceId: "m", personId: null }];
+
+  it("AC5/AC6: only for an Any row on a service known to be priced by staff level", () => {
+    expect(priceMayChange(any, new Set(["m"]))).toBe(true);
+    expect(priceMayChange([{ serviceId: "m", personId: "p" }, { serviceId: "t", personId: null }], new Set(["m"]))).toBe(false);
+    expect(priceMayChange(any, new Set())).toBe(false);
+    expect(priceMayChange(any, null)).toBe(false);
+    expect(priceMayChange(any, undefined)).toBe(false);
+  });
+
+  it("Confirm: under the total in the side panel and in the phone bar, else absent", () => {
+    const panel = () => renderToStaticMarkup(<VisitPanel when={null} button={<button />} />);
+    expect(panel()).not.toContain(NOTE);
+    priceNote = true;
+    expect(panel().split(NOTE)).toHaveLength(3);
+  });
+
+  it("Done: under the total when the booking carried it, else absent", () => {
+    const booked = readBookedSummary({ total: 1350, rows: [{ row_index: 0, service_name_snapshot: "Manicure", final_amount: 1350 }] });
+    const done = () => renderToStaticMarkup(<VisitBooked booked={booked} provider="Lotus" branch={null} />);
+    expect(done()).not.toContain(NOTE);
+    booked.priceMayChange = true;
+    expect(done().split(NOTE)).toHaveLength(2);
   });
 });

@@ -406,9 +406,12 @@ function Inner({ provider, seed, children }: { provider: Provider; seed: EngineS
         const read = readBookedSummary(settled.booking);
         // bookX's visit reply carries ids only: the names come from the lists the customer chose from.
         const people = Object.values(visit.lists).flatMap((l) => l ?? []);
-        const summary = read.lines
-          ? { ...read, lines: read.lines.map((l) => ({ ...l, who: people.find((t) => t.id === l.therapistId)?.name ?? null })) }
-          : { ...read, withLabel: staff.withLabel };
+        const summary = {
+          ...(read.lines
+            ? { ...read, lines: read.lines.map((l) => ({ ...l, who: people.find((t) => t.id === l.therapistId)?.name ?? null })) }
+            : { ...read, withLabel: staff.withLabel }),
+          priceMayChange: visit.priceNote,
+        };
         // The times just taken must not be offered to this customer's next booking (ZMKT-84).
         refreshAvailability();
         refreshVisit();

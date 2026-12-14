@@ -10,6 +10,7 @@ import { formatDuration } from "@/lib/providers";
 import { dateLabel, SummaryBlock } from "@/components/provider/booking-drawer";
 import { primaryButtonClass } from "./ui";
 import { useBookFlow, useStoredBooked } from "./flow";
+import { PriceNote } from "./visit-parts";
 
 /** The booked screen. What it shows is what the studio's system replied with, never the form. */
 export function DoneStep() {
@@ -46,6 +47,7 @@ export function DoneStep() {
             engineProviderId={provider.engineProviderId}
             branch={engine.selectedBranch?.name ?? null}
           />
+          {booked.priceMayChange && <PriceNote />}
         </div>
       )}
       <p className="text-sm text-muted-foreground">{changeOrCancelText(studioPhone)}</p>
@@ -93,12 +95,15 @@ export function VisitBooked({ booked, provider, branch }: { booked: BookedSummar
         ))}
       </ul>
       {booked.amount !== null && (
-        <p className="mt-3 flex items-baseline justify-between gap-3 border-t border-border pt-3">
-          <span className="text-muted-foreground">Total{minutes > 0 ? ` · ${formatDuration([minutes])}` : ""}</span>
-          <span className="font-mono text-base font-semibold tabular-nums">
-            <Price amount={booked.amount} />
-          </span>
-        </p>
+        <>
+          <p className="mt-3 flex items-baseline justify-between gap-3 border-t border-border pt-3">
+            <span className="text-muted-foreground">Total{minutes > 0 ? ` · ${formatDuration([minutes])}` : ""}</span>
+            <span className="font-mono text-base font-semibold tabular-nums">
+              <Price amount={booked.amount} />
+            </span>
+          </p>
+          {booked.priceMayChange && <PriceNote />}
+        </>
       )}
     </div>
   );
