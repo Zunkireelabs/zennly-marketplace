@@ -3,6 +3,7 @@ import { z } from "zod";
 import { getSessionUser } from "@/lib/account/server";
 import { maskTarget, normalizeEmail } from "@/lib/auth/normalize";
 import { fail, isSameOriginJson, noStore, notConfigured, ok } from "@/lib/supabase/api";
+import { supabaseConfig } from "@/lib/supabase/config";
 import { createSupabaseServer } from "@/lib/supabase/server";
 
 const Body = z.object({ email: z.string().max(254) });
@@ -23,6 +24,10 @@ const Body = z.object({ email: z.string().max(254) });
  * Verifying the NEW address is separately non-negotiable and is not a security measure: it's typo
  * protection. "@zenly.io" for "@zennly.io" moves the login to an address nobody owns, with no way
  * back.
+ *
+ * Why a raw fetch and not `supabase.auth.updateUser`: @supabase/ssr forces PKCE, and for a PKCE
+ * change request GoTrue does not consume the first code it accepts — typing that same code again
+ * completed the change from ONE inbox (ZMKT-77). Without a code_challenge the code is single-use.
  */
 export async function POST(request: NextRequest) {
   if (!isSameOriginJson(request)) return NextResponse.json({ ok: false }, { status: 403, headers: noStore });
@@ -31,7 +36,8 @@ export async function POST(request: NextRequest) {
   if (!user) return NextResponse.json({ ok: false }, { status: 401, headers: noStore });
 
   const supabase = await createSupabaseServer();
-  if (!supabase) return notConfigured();
+  const config = supabaseConfig();
+  if (!supabase || !config) return notConfigured();
 
   const body = Body.safeParse(await request.json().catch(() => null));
   const email = body.success ? normalizeEmail(body.data.email) : null;
@@ -41,13 +47,28 @@ export async function POST(request: NextRequest) {
     return fail({ code: "invalid_input", message: "That's already your email address." }, 400);
   }
 
-  const { error } = await supabase.auth.updateUser({ email });
-  if (error) {
+  // getSessionUser() above has already checked this session with the auth server.
+  const { data } = await supabase.auth.getSession();
+  if (!data.session) return NextResponse.json({ ok: false }, { status: 401, headers: noStore });
+
+  // null on a network failure, so it lands in the same handling as any other refusal.
+  const res = await fetch(`${config.url}/auth/v1/user`, {
+    method: "PUT",
+    headers: {
+      apikey: config.key,
+      Authorization: `Bearer ${data.session.access_token}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ email }),
+    cache: "no-store",
+  }).catch(() => null);
+  if (!res?.ok) {
     // Supabase rate-limits outbound auth email per project. We lean on that rather than keeping
     // our own counter: an app-level throttle would need shared state to be worth anything (a
     // per-instance Map is defeated by a second instance), and GoTrue's limit is the one that
     // actually governs whether a mail is sent.
-    if (error.status === 429 || error.code === "over_email_send_rate_limit") {
+    const code = (await res?.json().catch(() => null))?.error_code;
+    if (res?.status === 429 || code === "over_email_send_rate_limit") {
       return fail(
         { code: "cooldown", message: "Too many attempts. Try again in a minute.", retryAfterMs: 60_000 },
         429
