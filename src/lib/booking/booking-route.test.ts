@@ -53,6 +53,42 @@ describe("URLs carry the choices (refresh and Back are safe)", () => {
   });
 });
 
+describe("several services in the URL (ZMKT-83, A21)", () => {
+  const A = "11111111-1111-4111-8111-111111111111";
+  const B = "22222222-2222-4222-8222-222222222222";
+
+  it("keeps pick order, one staff value or one per service", () => {
+    expect(parseBookParams(sp(`service=s2,s1&staff=${A}`))).toMatchObject({ service: "s2,s1", staff: A });
+    const url = bookUrl("nuad", "time", { branch: "b1", service: "s2,s1", staff: `any,${B}` });
+    expect(url).toBe(`/providers/nuad/book/time?branch=b1&service=s2,s1&staff=any,${B}`);
+    expect(parseBookParams(sp(url.split("?")[1]))).toMatchObject({ service: "s2,s1", staff: `any,${B}` });
+  });
+
+  it("drops repeats and bad ids, each with its own staff value", () => {
+    expect(parseBookParams(sp(`service=s1,s1,,${"x".repeat(65)},s2&staff=${A},any,any,any,${B}`))).toMatchObject({
+      service: "s1,s2",
+      staff: `${A},${B}`,
+    });
+  });
+
+  it("stops at 10", () => {
+    const ids = Array.from({ length: 14 }, (_, i) => `s${i}`);
+    expect(parseBookParams(sp(`service=${ids.join(",")}`)).service).toBe(ids.slice(0, 10).join(","));
+  });
+
+  it("drops a staff list that doesn't match the services or has a bad value", () => {
+    expect(parseBookParams(sp(`service=s1,s2,s3&staff=${A},${B}`)).staff).toBeUndefined();
+    expect(parseBookParams(sp(`service=s1,s2&staff=${A},nope`)).staff).toBeUndefined();
+    expect(parseBookParams(sp("staff=nope")).staff).toBeUndefined();
+  });
+
+  it("one service is exactly today's URL and values", () => {
+    expect(bookUrl("nuad", "time", { branch: "b1", service: "s1", staff: "any" })).toBe("/providers/nuad/book/time?branch=b1&service=s1&staff=any");
+    expect(parseBookParams(sp(`service=s1&staff=${A}`))).toMatchObject({ service: "s1", staff: A });
+    expect(parseBookParams(sp(`staff=${A}`))).toMatchObject({ service: undefined, staff: A });
+  });
+});
+
 describe("steps", () => {
   it("skips Location for a one-branch studio", () => {
     expect(stepsFor(false).map((s) => s.id)).toEqual(["services", "time", "confirm"]);

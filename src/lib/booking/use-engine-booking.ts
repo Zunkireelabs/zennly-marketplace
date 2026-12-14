@@ -8,6 +8,7 @@ import { isEngineActive } from "./engine-flag";
 import { createLatestRequest } from "./latest-request";
 import {
   fetchEngineOrg,
+  fetchEngineOnlineBooking,
   fetchEngineBranches,
   fetchEngineBranchServices,
   fetchEngineAvailabilityWindow,
@@ -86,6 +87,8 @@ export function useEngineBooking(
   const [enableStaffRatings, setEnableStaffRatings] = useState(() => seed?.org.enableStaffRatings ?? false);
   // (The studio's word for staff is kept but not used in headings, as with a fetched org.)
   const [staffLabel, setStaffLabel] = useState(() => seed?.org.staffLabel ?? "Professional");
+  // ZMKT-83: the most services one booking can take (1 = several services is off).
+  const [maxServices, setMaxServices] = useState(1);
   const [branches, setBranches] = useState<EngineBranch[]>(() => seed?.branches ?? []);
   const [branchesLoaded, setBranchesLoaded] = useState(seed !== null);
   const [selectedBranch, setSelectedBranch] = useState<EngineBranch | null>(() =>
@@ -174,6 +177,19 @@ export function useEngineBooking(
       cancelled = true;
     };
   }, [active, open, orgSlug, seed]);
+
+  // Its own read: the server's seed skips the org read above. Only the booking pages ask (withStaff); off on any error.
+  useEffect(() => {
+    if (!active || !open || !orgSlug || !withStaff) return;
+    let cancelled = false;
+    fetchEngineOnlineBooking(orgSlug).then(
+      (v) => !cancelled && setMaxServices(v.maxServices),
+      () => !cancelled && setMaxServices(1)
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, [active, open, orgSlug, withStaff]);
 
   useEffect(() => {
     if (!active || !open || branches.length < 2 || seededBranchInfo) return;
@@ -309,6 +325,7 @@ export function useEngineBooking(
   return useMemo(
     () => ({
       active,
+      maxServices,
       enableRooms,
       orgLoaded,
       showStaffSelection,
@@ -344,6 +361,7 @@ export function useEngineBooking(
     }),
     [
       active,
+      maxServices,
       enableRooms,
       orgLoaded,
       showStaffSelection,
