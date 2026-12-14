@@ -224,7 +224,7 @@ export function VisitTimeStep() {
         <SummaryPanel when={chosen ? `${dateLabel(activeISO)} · ${chosen.time12}` : null} actionLabel="Continue" onAction={next} disabled={!chosen} />
       </div>
       {sheet && (
-        <Sheet label={row ? row.name : "Select professional"} onClose={closeSheet} className="px-5 pt-5 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
+        <Sheet label={row ? row.name : "Select professional"} onClose={closeSheet} backDepth={row ? 2 : 1} className="px-5 pt-5 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
           {/* Keyed so focus moves to the new view's close button. */}
           <div key={row ? row.serviceId : "all"} className="flex flex-col gap-4">
             <SheetHeader title={row ? row.name : "Select professional"} onClose={closeSheet} />
@@ -232,7 +232,7 @@ export function VisitTimeStep() {
               <ServicePeople
                 serviceId={row.serviceId}
                 onChoose={(personId) => {
-                  if (branch) go("time", { ...params, staff: visit.choose(chooseFor(picks, row.serviceId, personId)) }, "replace");
+                  if (branch) go("time", { ...params, staff: visit.choose(chooseFor(picks, row.serviceId, personId)) }, "shallow");
                   setSheet({ serviceId: null });
                 }}
               />

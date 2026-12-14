@@ -78,7 +78,8 @@ type Flow = {
   /** After a refused booking whose time went: the nearest free times, once the fresh availability is in. */
   recovery: { loading: boolean; times: NearTime[] } | null;
   chooseNearTime: (t: NearTime) => void;
-  go: (step: BookStep, params?: BookParams, mode?: "push" | "replace") => void;
+  /** "shallow": edit this step's URL at once, without a navigation (choices made in a sheet). */
+  go: (step: BookStep, params?: BookParams, mode?: "push" | "replace" | "shallow") => void;
   /** Real availability for the whole window; null until everything it needs has loaded. */
   days: SoloDay[] | null;
   minISO: string;
@@ -267,7 +268,8 @@ function Inner({ provider, seed, children }: { provider: Provider; seed: EngineS
     (step, p, mode = "push") => {
       if (step !== "confirm") setRecoveryFor(null);
       const url = bookUrl(provider.slug, step, p ?? {});
-      if (mode === "replace") router.replace(url, { scroll: false }); // a replace edits the URL in place: never jump the page
+      if (mode === "shallow") window.history.replaceState(null, "", url);
+      else if (mode === "replace") router.replace(url, { scroll: false }); // a replace edits the URL in place: never jump the page
       else router.push(url);
     },
     [provider.slug, router]

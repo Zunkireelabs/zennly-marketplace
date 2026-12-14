@@ -137,7 +137,7 @@ export function VisitPanel({ when, button, note, children }: { when: string | nu
   const close = () => setSheet((s) => (s?.summary && s.serviceId ? { summary: true, serviceId: null } : null));
   const openPerson = (serviceId: string) => setSheet((s) => ({ summary: Boolean(s), serviceId }));
   const choose = (serviceId: string, personId: string | null) => {
-    go(step, { ...params, staff: visit.choose(chooseFor(visit.picks, serviceId, personId)) }, "replace");
+    go(step, { ...params, staff: visit.choose(chooseFor(visit.picks, serviceId, personId)) }, "shallow");
     close();
   };
   const row = sheet?.serviceId ? visit.rows.find((r) => r.serviceId === sheet.serviceId) : null;
@@ -174,7 +174,7 @@ export function VisitPanel({ when, button, note, children }: { when: string | nu
         </div>
       </div>
       {sheet && (
-        <Sheet label={row ? row.name : "Your booking"} onClose={close} className={`px-5 pt-5 ${row ? "pb-[max(1.25rem,env(safe-area-inset-bottom))]" : ""}`}>
+        <Sheet label={row ? row.name : "Your booking"} onClose={close} backDepth={sheet.summary && row ? 2 : 1} className={`px-5 pt-5 ${row ? "pb-[max(1.25rem,env(safe-area-inset-bottom))]" : ""}`}>
           {/* Keyed so focus moves to the new view's close button. */}
           <div key={row ? row.serviceId : "summary"} className="flex flex-col gap-4">
             <SheetHeader title={row ? row.name : "Your booking"} onClose={close} />
