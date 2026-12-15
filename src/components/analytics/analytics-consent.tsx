@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import Script from "next/script";
 
 /**
@@ -15,6 +16,9 @@ const KEY = "zennly-analytics-consent";
 
 type Choice = "granted" | "denied" | null;
 
+/** ZMKT-100: on a phone the banner sits over the slots and cards; booking steps hide it below lg (the choice and GA are unaffected). */
+export const isBookingStep = (path: string | null) => /^\/providers\/[^/]+\/book(\/|$)/.test(path ?? "");
+
 function readChoice(): Choice {
   try {
     const v = window.localStorage.getItem(KEY);
@@ -27,6 +31,7 @@ function readChoice(): Choice {
 export function AnalyticsConsent() {
   // null until mounted, so server and first client render match (nothing shown, nothing loaded).
   const [choice, setChoice] = useState<Choice | undefined>(undefined);
+  const onBooking = isBookingStep(usePathname());
 
   useEffect(() => {
     // Deliberate: localStorage only exists in the browser, so the choice can only be read after mount.
@@ -63,26 +68,31 @@ gtag('config', '${GA_ID}');`}
           role="region"
           aria-label="Cookies"
           data-consent-banner
-          className="fixed inset-x-4 bottom-4 z-50 mx-auto flex max-w-xl flex-col gap-3 rounded-[var(--radius-lg)] border border-border bg-card p-4 text-sm shadow-[var(--shadow-modal)] sm:flex-row sm:items-center"
+          className={`fixed inset-x-4 bottom-4 z-50 mx-auto flex max-w-xl items-center gap-2.5 rounded-[var(--radius-lg)] border border-border bg-card p-2.5 text-xs shadow-[var(--shadow-modal)] sm:gap-3 sm:p-4 sm:text-sm${onBooking ? " max-lg:hidden" : ""}`}
         >
-          <p className="text-muted-foreground">
-            We use Google Analytics cookies to see how Zennly is used. Nothing loads unless you accept.{" "}
+          {/* ZMKT-100: below sm one slim row (short text), so it covers less of the booking page on a phone. */}
+          <p className="text-muted-foreground max-sm:min-w-0 max-sm:flex-1">
+            <span className="sm:hidden">We use analytics cookies.</span>
+            <span className="hidden sm:inline">
+              We use Google Analytics cookies to see how Zennly is used. Nothing loads unless you accept.
+            </span>{" "}
             <Link href="/privacy" className="underline underline-offset-2 hover:text-foreground">
-              Privacy Policy
+              <span className="sm:hidden">Privacy</span>
+              <span className="hidden sm:inline">Privacy Policy</span>
             </Link>
           </p>
           <div className="flex shrink-0 gap-2">
             <button
               type="button"
               onClick={() => decide("denied")}
-              className="h-10 rounded-full border border-border px-4 font-semibold hover:border-foreground/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+              className="h-11 rounded-full border border-border px-3 text-sm font-semibold sm:h-10 sm:px-4 hover:border-foreground/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
             >
               Decline
             </button>
             <button
               type="button"
               onClick={() => decide("granted")}
-              className="h-10 rounded-full bg-foreground px-4 font-semibold text-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+              className="h-11 rounded-full bg-foreground px-3 text-sm font-semibold sm:h-10 sm:px-4 text-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
             >
               Accept
             </button>
