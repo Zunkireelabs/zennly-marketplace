@@ -1,5 +1,7 @@
 "use client";
 
+import type { SupabaseClient } from "@supabase/supabase-js";
+
 import { MAX_PICKS } from "./booking-route";
 import { timeToMinutes, type BranchHours, type WeeklyHoursRow } from "./engine-availability";
 import { getEngineClient } from "./engine-client";
@@ -170,10 +172,78 @@ export async function fetchEngineRoomCount(branchId: string): Promise<number | n
   return data.length;
 }
 
-/** Adds one day to a YYYY-MM-DD string (UTC-safe, no timezone drift). */
-function nextDay(date: string): string {
+/** Adds n days to a YYYY-MM-DD string (UTC-safe, no timezone drift). */
+function addDays(date: string, n: number): string {
   const [y, m, d] = date.split("-").map(Number);
-  return new Date(Date.UTC(y, m - 1, d + 1)).toISOString().slice(0, 10);
+  return new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10);
+}
+const nextDay = (date: string) => addDays(date, 1);
+
+const CHUNK_DAYS = 30;
+const MAX_IN_FLIGHT = 4;
+
+/**
+ * bookX's PostgREST sends at most 1,000 rows per call and says nothing when it stops early (ZMKT-101).
+ * count: "exact" tells us the real total; when it is more than we got, read the two halves of the dates
+ * (in parallel) and join them. A single day still cut short, or any error, is null: unknown must never look free (ZMKT-55).
+ */
+async function rpcRange<T>(
+  client: SupabaseClient,
+  fn: string,
+  args: Record<string, unknown>,
+  startKey: string,
+  endKey: string,
+  start: string,
+  end: string
+): Promise<T[] | null> {
+  const { data, error, count } = await client.rpc(fn, { ...args, [startKey]: start, [endKey]: end }, { count: "exact" });
+  if (error || !data) return null;
+  const rows = data as T[];
+  if (count == null || count <= rows.length) return rows;
+  const days = Math.round((Date.parse(end) - Date.parse(start)) / 864e5);
+  if (days < 1) return null;
+  const mid = addDays(start, Math.floor(days / 2));
+  const [a, b] = await Promise.all([
+    rpcRange<T>(client, fn, args, startKey, endKey, start, mid),
+    rpcRange<T>(client, fn, args, startKey, endKey, nextDay(mid), end),
+  ]);
+  return a && b ? [...a, ...b] : null;
+}
+
+/**
+ * bookX works out the whole window before it cuts, so one long call costs full price: read fixed
+ * chunks of at most 30 days instead (n = ceil(days / 30), sized evenly), at most 4 at a time.
+ * Any chunk null → the whole read is null.
+ */
+async function rpcOverDates<T>(
+  client: SupabaseClient,
+  fn: string,
+  args: Record<string, unknown>,
+  startKey: string,
+  endKey: string,
+  start: string,
+  end: string
+): Promise<T[] | null> {
+  const days = Math.round((Date.parse(end) - Date.parse(start)) / 864e5) + 1;
+  const n = Math.max(1, Math.ceil(days / CHUNK_DAYS));
+  const chunks: [string, string][] = [];
+  for (let i = 0, from = start; i < n; i++) {
+    const size = Math.floor(days / n) + (i < days % n ? 1 : 0); // the first (days % n) chunks take one extra day
+    chunks.push([from, addDays(from, size - 1)]);
+    from = addDays(from, size);
+  }
+  const out: (T[] | null)[] = [];
+  let next = 0;
+  let failed = false;
+  const worker = async () => {
+    while (!failed && next < chunks.length) {
+      const i = next++;
+      out[i] = await rpcRange<T>(client, fn, args, startKey, endKey, ...chunks[i]);
+      if (!out[i]) failed = true;
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(MAX_IN_FLIGHT, chunks.length) }, worker));
+  return failed ? null : out.flat() as T[];
 }
 
 /** Collapses a sorted list of closed dates into inclusive ranges. */
@@ -248,23 +318,26 @@ export async function fetchEngineAvailabilityWindow(
 ): Promise<{ rooms: EngineRoom[]; bookings: EngineBooking[]; noStaffStarts: NoStaffStarts } | null> {
   const client = getEngineClient();
   if (!client) return null;
-  const [rooms, bookingsRes] = await Promise.all([
+  const [rooms, bookingRows] = await Promise.all([
     fetchEngineRooms(branchId),
-    client.rpc("public_check_branch_bookings_range", {
-      p_branch_id: branchId,
-      p_start_date: startDate,
-      p_end_date: endDate,
+    rpcOverDates<EngineBooking & { source?: string }>(
+      client,
+      "public_check_branch_bookings_range",
       // bookX's rule: both or neither.
-      ...(serviceId && durationMinutes ? { p_service_id: serviceId, p_duration_minutes: durationMinutes } : {}),
-    }),
+      { p_branch_id: branchId, ...(serviceId && durationMinutes ? { p_service_id: serviceId, p_duration_minutes: durationMinutes } : {}) },
+      "p_start_date",
+      "p_end_date",
+      startDate,
+      endDate
+    ),
   ]);
   // null = couldn't be read (ZMKT-55): a failed bookings read must never look like "no bookings",
   // which would offer times that are already taken.
-  if (rooms === null || bookingsRes.error || !bookingsRes.data) return null;
+  if (rooms === null || bookingRows === null) return null;
   // 'no_staff' rows are start times, not busy intervals: keep them out of the occupancy maps.
   const noStaffStarts: NoStaffStarts = new Set();
   const bookings: EngineBooking[] = [];
-  for (const row of bookingsRes.data as (EngineBooking & { source?: string })[]) {
+  for (const row of bookingRows) {
     if (row.source === "no_staff") noStaffStarts.add(`${row.booking_date}|${String(row.start_time).slice(0, 5)}`);
     else bookings.push(row);
   }
@@ -279,15 +352,16 @@ export async function fetchEngineTherapistWindow(
 ): Promise<EngineTherapistBusyRow[] | null> {
   const client = getEngineClient();
   if (!client) return null;
-  const { data, error } = await client.rpc("public_check_therapist_bookings_range", {
-    p_org_slug: orgSlug,
-    p_branch_id: branchId,
-    p_start_date: startDate,
-    p_end_date: endDate,
-  });
   // null = couldn't be read: "unknown" must never look like "everyone is free".
-  if (error || !data) return null;
-  return data as EngineTherapistBusyRow[];
+  return rpcOverDates<EngineTherapistBusyRow>(
+    client,
+    "public_check_therapist_bookings_range",
+    { p_org_slug: orgSlug, p_branch_id: branchId },
+    "p_start_date",
+    "p_end_date",
+    startDate,
+    endDate
+  );
 }
 
 export async function fetchEngineGenderHeadcount(
