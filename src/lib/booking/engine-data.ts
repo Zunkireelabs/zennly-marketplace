@@ -172,18 +172,22 @@ export async function fetchEngineRoomCount(branchId: string): Promise<number | n
   return data.length;
 }
 
-/** Adds one day to a YYYY-MM-DD string (UTC-safe, no timezone drift). */
-function nextDay(date: string): string {
+/** Adds n days to a YYYY-MM-DD string (UTC-safe, no timezone drift). */
+function addDays(date: string, n: number): string {
   const [y, m, d] = date.split("-").map(Number);
-  return new Date(Date.UTC(y, m - 1, d + 1)).toISOString().slice(0, 10);
+  return new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10);
 }
+const nextDay = (date: string) => addDays(date, 1);
+
+const CHUNK_DAYS = 30;
+const MAX_IN_FLIGHT = 3;
 
 /**
  * bookX's PostgREST sends at most 1,000 rows per call and says nothing when it stops early (ZMKT-101).
  * count: "exact" tells us the real total; when it is more than we got, read the two halves of the dates
- * and join them. A single day still cut short, or any error, is null: unknown must never look free (ZMKT-55).
+ * (in parallel) and join them. A single day still cut short, or any error, is null: unknown must never look free (ZMKT-55).
  */
-async function rpcOverDates<T>(
+async function rpcRange<T>(
   client: SupabaseClient,
   fn: string,
   args: Record<string, unknown>,
@@ -198,11 +202,41 @@ async function rpcOverDates<T>(
   if (count == null || count <= rows.length) return rows;
   const days = Math.round((Date.parse(end) - Date.parse(start)) / 864e5);
   if (days < 1) return null;
-  const mid = new Date(Date.parse(start) + Math.floor(days / 2) * 864e5).toISOString().slice(0, 10);
-  // One half at a time: bookX has dropped reads when many arrive at once.
-  const a = await rpcOverDates<T>(client, fn, args, startKey, endKey, start, mid);
-  const b = a && (await rpcOverDates<T>(client, fn, args, startKey, endKey, nextDay(mid), end));
+  const mid = addDays(start, Math.floor(days / 2));
+  const [a, b] = await Promise.all([
+    rpcRange<T>(client, fn, args, startKey, endKey, start, mid),
+    rpcRange<T>(client, fn, args, startKey, endKey, nextDay(mid), end),
+  ]);
   return a && b ? [...a, ...b] : null;
+}
+
+/**
+ * bookX works out the whole window before it cuts, so one long call costs full price: read fixed
+ * 30-day chunks instead, at most 3 at a time. Any chunk null → the whole read is null.
+ */
+async function rpcOverDates<T>(
+  client: SupabaseClient,
+  fn: string,
+  args: Record<string, unknown>,
+  startKey: string,
+  endKey: string,
+  start: string,
+  end: string
+): Promise<T[] | null> {
+  const chunks: [string, string][] = [];
+  for (let s = start; s <= end; s = addDays(s, CHUNK_DAYS)) chunks.push([s, addDays(s, CHUNK_DAYS - 1) < end ? addDays(s, CHUNK_DAYS - 1) : end]);
+  const out: (T[] | null)[] = [];
+  let next = 0;
+  let failed = false;
+  const worker = async () => {
+    while (!failed && next < chunks.length) {
+      const i = next++;
+      out[i] = await rpcRange<T>(client, fn, args, startKey, endKey, ...chunks[i]);
+      if (!out[i]) failed = true;
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(MAX_IN_FLIGHT, chunks.length) }, worker));
+  return failed ? null : out.flat() as T[];
 }
 
 /** Collapses a sorted list of closed dates into inclusive ranges. */

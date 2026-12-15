@@ -128,7 +128,7 @@ describe("a failed availability read is never 'no bookings' (ZMKT-55)", () => {
     from.mockReturnValue(q);
   };
   const ROOMS = { data: [{ id: "r1", capacity: 2 }], error: null };
-  const window = () => fetchEngineAvailabilityWindow("b", "2026-12-07", "2027-01-06");
+  const window = () => fetchEngineAvailabilityWindow("b", "2026-12-07", "2027-01-05");
 
   it("both reads ok: rooms and bookings", async () => {
     roomsAnswer(ROOMS);
@@ -163,7 +163,7 @@ describe("staff availability: service + duration (ZMKT-52, bookX's own rule)", (
     const q = { select: () => q, eq: () => q, then: (ok: (v: unknown) => unknown) => Promise.resolve({ data: [], error: null }).then(ok) };
     from.mockReturnValue(q);
   };
-  const BASE = { p_branch_id: "b", p_start_date: "2026-12-08", p_end_date: "2027-01-07" };
+  const BASE = { p_branch_id: "b", p_start_date: "2026-12-08", p_end_date: "2027-01-06" };
 
   it.each([
     ["both set → both sent", { serviceId: "s1", durationMinutes: 45 }, { ...BASE, p_service_id: "s1", p_duration_minutes: 45 }],
@@ -173,7 +173,7 @@ describe("staff availability: service + duration (ZMKT-52, bookX's own rule)", (
   ])("%s", async (_n, opts, expected) => {
     roomsOk();
     rpc.mockResolvedValue({ data: [], error: null });
-    await fetchEngineAvailabilityWindow("b", "2026-12-08", "2027-01-07", opts);
+    await fetchEngineAvailabilityWindow("b", "2026-12-08", "2027-01-06", opts);
     expect(rpc).toHaveBeenLastCalledWith("public_check_branch_bookings_range", expected, { count: "exact" });
   });
 
@@ -190,7 +190,7 @@ describe("staff availability: service + duration (ZMKT-52, bookX's own rule)", (
       ],
       error: null,
     });
-    const w = await fetchEngineAvailabilityWindow("b", "2026-12-08", "2027-01-07", { serviceId: "s1", durationMinutes: 45 });
+    const w = await fetchEngineAvailabilityWindow("b", "2026-12-08", "2027-01-06", { serviceId: "s1", durationMinutes: 45 });
     expect(w?.bookings).toEqual([booking, block]);
     expect([...(w?.noStaffStarts ?? [])].sort()).toEqual(["2026-12-08|18:30", "2026-12-09|09:15"]);
   });
@@ -216,6 +216,53 @@ describe("bookX cuts a reply at 1,000 rows without saying so (ZMKT-101)", () => 
     const out = await read(10);
     expect(out).toHaveLength(all.length);
     expect(out?.map((r) => r.therapist_id).sort()).toEqual(all.map((r) => r.therapist_id).sort());
+  });
+
+  it("a 91-day window is read as 4 chunks, at most 3 in flight, and the merged set is the full set", async () => {
+    const all = table(Array.from({ length: 91 }, (_, i) => (i % 30 === 0 ? 1 : 0))); // 4 rows, none over the cap
+    let live = 0;
+    let peak = 0;
+    rpc.mockImplementation(async (_fn: string, args: { p_start_date: string; p_end_date: string }) => {
+      live++;
+      peak = Math.max(peak, live);
+      await new Promise((r) => setTimeout(r, 5));
+      live--;
+      const hit = all.filter((r) => r.busy_date >= args.p_start_date && r.busy_date <= args.p_end_date);
+      return { data: hit, error: null, count: hit.length };
+    });
+    const out = await read(91);
+    expect(rpc).toHaveBeenCalledTimes(4);
+    expect(peak).toBe(3);
+    expect(rpc.mock.calls.map((c) => [c[1].p_start_date, c[1].p_end_date])).toEqual([
+      [day(0), day(29)], [day(30), day(59)], [day(60), day(89)], [day(90), day(90)],
+    ]);
+    expect(out?.map((r) => r.therapist_id).sort()).toEqual(all.map((r) => r.therapist_id).sort());
+  });
+
+  it("a chunk cut at the cap is halved and the halves joined; the other chunks are one call each", async () => {
+    const all = table(Array.from({ length: 60 }, (_, i) => (i === 40 || i === 45 ? 3 : 0))); // chunk 2 has 6 > 5
+    fakeBookX(all);
+    const out = await read(60);
+    expect(out).toHaveLength(6);
+    expect(rpc.mock.calls.length).toBeGreaterThan(2);
+    expect(rpc.mock.calls.filter((c) => c[1].p_start_date === day(0))).toHaveLength(1);
+  });
+
+  it("an error in any chunk → null", async () => {
+    rpc.mockImplementation(async (_fn: string, args: { p_start_date: string }) =>
+      args.p_start_date === day(30) ? { data: null, error: { message: "timed out" }, count: null } : { data: [], error: null, count: 0 });
+    expect(await read(91)).toBeNull();
+  });
+
+  it("one day over the cap inside a later chunk → null", async () => {
+    fakeBookX(table(Array.from({ length: 60 }, (_, i) => (i === 35 ? 7 : 0))));
+    expect(await read(60)).toBeNull();
+  });
+
+  it("a window of exactly 30 days is one call", async () => {
+    fakeBookX(table([1, 1, 1]));
+    expect(await read(30)).toHaveLength(3);
+    expect(rpc).toHaveBeenCalledTimes(1);
   });
 
   it("a range under the cap is one call", async () => {
