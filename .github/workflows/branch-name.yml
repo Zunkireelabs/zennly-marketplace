@@ -16,8 +16,8 @@ jobs:
         env:
           HEAD_REF: ${{ github.head_ref }}
         run: |
-          # Dependency bots carry no ticket. (No stage or promote/* here: PRs go straight to main.)
-          if [[ "$HEAD_REF" == dependabot/* ]]; then
+          # Dependency and Action Center bots carry no ticket. (No stage or promote/* here: PRs go straight to main.)
+          if [[ "$HEAD_REF" == dependabot/* || "$HEAD_REF" == action-center/* ]]; then
             echo "Exempt branch '$HEAD_REF'."
             exit 0
           fi
