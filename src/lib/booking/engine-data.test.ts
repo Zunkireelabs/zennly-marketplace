@@ -7,7 +7,7 @@ const from = vi.fn();
 let client: { rpc: typeof rpc; from: typeof from } | null = null;
 vi.mock("./engine-client", () => ({ getEngineClient: () => client }));
 
-import { closedDatesToRanges, fetchEngineAvailabilityWindow, fetchEngineBranchHours, fetchEngineClosedRanges } from "./engine-data";
+import { closedDatesToRanges, fetchEngineAvailabilityWindow, fetchEngineBranchHours, fetchEngineClosedRanges, fetchEngineTherapistWindow } from "./engine-data";
 
 beforeEach(() => {
   rpc.mockReset();
@@ -174,7 +174,7 @@ describe("staff availability: service + duration (ZMKT-52, bookX's own rule)", (
     roomsOk();
     rpc.mockResolvedValue({ data: [], error: null });
     await fetchEngineAvailabilityWindow("b", "2026-12-08", "2027-01-07", opts);
-    expect(rpc).toHaveBeenLastCalledWith("public_check_branch_bookings_range", expected);
+    expect(rpc).toHaveBeenLastCalledWith("public_check_branch_bookings_range", expected, { count: "exact" });
   });
 
   it("'no_staff' rows become date|HH:MM starts and never reach the bookings", async () => {
@@ -193,5 +193,66 @@ describe("staff availability: service + duration (ZMKT-52, bookX's own rule)", (
     const w = await fetchEngineAvailabilityWindow("b", "2026-12-08", "2027-01-07", { serviceId: "s1", durationMinutes: 45 });
     expect(w?.bookings).toEqual([booking, block]);
     expect([...(w?.noStaffStarts ?? [])].sort()).toEqual(["2026-12-08|18:30", "2026-12-09|09:15"]);
+  });
+});
+
+describe("bookX cuts a reply at 1,000 rows without saying so (ZMKT-101)", () => {
+  const CAP = 5;
+  const day = (i: number) => new Date(Date.UTC(2026, 11, 1 + i)).toISOString().slice(0, 10);
+  /** n rows on each of `days` days from 2026-12-01 (row j of day i is "i-j"), already ordered. */
+  const table = (perDay: number[]) => perDay.flatMap((n, i) => Array.from({ length: n }, (_, j) => ({ therapist_id: `${i}-${j}`, busy_date: day(i), start_time: "10:00:00", duration_minutes: 60 })));
+  /** A fake bookX: answers any date range, but sends only the first CAP rows and the true total in `count`. */
+  function fakeBookX(rows: ReturnType<typeof table>) {
+    rpc.mockImplementation(async (_fn: string, args: { p_start_date: string; p_end_date: string }, opts?: { count?: string }) => {
+      const hit = rows.filter((r) => r.busy_date >= args.p_start_date && r.busy_date <= args.p_end_date);
+      return { data: hit.slice(0, CAP), error: null, count: opts?.count === "exact" ? hit.length : null };
+    });
+  }
+  const read = (days: number) => fetchEngineTherapistWindow("o", "b", day(0), day(days - 1));
+
+  it("joins the halves: the merged rows are the full set", async () => {
+    const all = table([3, 4, 2, 5, 1, 3, 4, 2, 3, 1]); // 28 rows over 10 days, cap 5
+    fakeBookX(all);
+    const out = await read(10);
+    expect(out).toHaveLength(all.length);
+    expect(out?.map((r) => r.therapist_id).sort()).toEqual(all.map((r) => r.therapist_id).sort());
+  });
+
+  it("a range under the cap is one call", async () => {
+    fakeBookX(table([1, 1, 1]));
+    expect(await read(10)).toHaveLength(3);
+    expect(rpc).toHaveBeenCalledTimes(1);
+  });
+
+  it("a range over the cap still gets the same answer as per-day reads", async () => {
+    const all = table([2, 2, 2, 2, 2, 2]);
+    fakeBookX(all);
+    expect(await read(6)).toHaveLength(12);
+  });
+
+  it("one day over the cap → null, never a partial list", async () => {
+    fakeBookX(table([2, 7, 2])); // day 1 alone has 7 > 5
+    expect(await read(3)).toBeNull();
+  });
+
+  it("an error on any piece → null", async () => {
+    fakeBookX(table([4, 4, 4, 4]));
+    const real = rpc.getMockImplementation()!;
+    rpc.mockImplementation(async (fn: string, args: { p_start_date: string }, opts?: { count?: string }) =>
+      args.p_start_date > day(0) ? { data: null, error: { message: "timed out" }, count: null } : real(fn, args, opts));
+    expect(await read(4)).toBeNull();
+  });
+
+  it("the bookings read (with a service) is split the same way and keeps its no_staff starts", async () => {
+    const rows = Array.from({ length: 12 }, (_, i) => ({ booking_date: day(i % 4), start_time: "10:00:00", duration_minutes: 30, source: i % 3 === 0 ? "no_staff" : "booking" }));
+    rpc.mockImplementation(async (_fn: string, args: { p_start_date: string; p_end_date: string }) => {
+      const hit = rows.filter((r) => r.booking_date >= args.p_start_date && r.booking_date <= args.p_end_date);
+      return { data: hit.slice(0, CAP), error: null, count: hit.length };
+    });
+    const q = { select: () => q, eq: () => q, then: (ok: (v: unknown) => unknown) => Promise.resolve({ data: [], error: null }).then(ok) };
+    from.mockReturnValue(q);
+    const w = await fetchEngineAvailabilityWindow("b", day(0), day(3), { serviceId: "s1", durationMinutes: 45 });
+    expect(w?.bookings).toHaveLength(rows.filter((r) => r.source === "booking").length);
+    expect(w?.noStaffStarts.size).toBe(new Set(rows.filter((r) => r.source === "no_staff").map((r) => `${r.booking_date}|10:00`)).size);
   });
 });
