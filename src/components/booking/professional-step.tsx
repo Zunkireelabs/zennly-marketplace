@@ -1,38 +1,22 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ANY_STAFF, bookUrl, earliestMissingStep } from "@/lib/booking/booking-route";
 import type { EngineTherapist } from "@/lib/booking/engine-data";
-import { CloseIcon, StarIcon, UsersIcon } from "@/components/provider/icons";
+import { UsersIcon } from "@/components/provider/icons";
 import { Notice, StepHeader, SummaryPanel } from "./ui";
 import { useBookFlow } from "./flow";
-
-const avatarClass =
-  "flex shrink-0 items-center justify-center overflow-hidden rounded-[var(--radius-full)] bg-muted text-base font-semibold text-muted-foreground";
-
-function Avatar({ person, size = "h-12 w-12" }: { person: EngineTherapist; size?: string }) {
-  // A plain img: staff photos come from the studio's own storage, which is not in the image allowlist.
-  // eslint-disable-next-line @next/next/no-img-element
-  if (person.photoUrl) return <img src={person.photoUrl} alt="" className={`${avatarClass} ${size} object-cover`} />;
-  return (
-    <span aria-hidden="true" className={`${avatarClass} ${size}`}>
-      {(person.name.trim()[0] ?? "?").toUpperCase()}
-    </span>
-  );
-}
-
-function Rating({ value }: { value: number }) {
-  return (
-    <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
-      <StarIcon width={12} height={12} className="text-warning" />
-      <span className="tabular-nums">{value.toFixed(1)}</span>
-    </span>
-  );
-}
+import { Avatar, avatarClass, ProfileSheet, Rating } from "./staff-bits";
+import { VisitProfessionalStep } from "./professional-visit";
 
 /** ③ Choose who does the service, or "Any professional" for the most free times. */
 export function ProfessionalStep() {
+  const { visit } = useBookFlow();
+  return visit.on ? <VisitProfessionalStep /> : <SingleProfessionalStep />;
+}
+
+function SingleProfessionalStep() {
   const { provider, engine, params, branchReady, staff, go } = useBookFlow();
   const [profile, setProfile] = useState<EngineTherapist | null>(null);
   const branch = engine.selectedBranch;
@@ -179,91 +163,6 @@ export function ProfessionalStep() {
           setProfile(null);
           pick(profile.id);
         }} />}
-    </div>
-  );
-}
-
-/** A professional's profile: a bottom sheet on a phone, a centred card from `sm` up. */
-function ProfileSheet({ person, showRating, onClose, onChoose }: { person: EngineTherapist; showRating: boolean; onClose: () => void; onChoose: () => void }) {
-  const dialogRef = useRef<HTMLDivElement>(null);
-  // The latest onClose, without making the focus handling below start over on every render.
-  const closeRef = useRef(onClose);
-  useEffect(() => {
-    closeRef.current = onClose;
-  }, [onClose]);
-  useEffect(() => {
-    // Opened from the "View profile" button: give focus back to it on close.
-    const opener = document.activeElement as HTMLElement | null;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") return closeRef.current();
-      if (e.key !== "Tab" || !dialogRef.current) return;
-      // Keep Tab inside the dialog: the controls behind it are not reachable while it is open.
-      const items = [...dialogRef.current.querySelectorAll<HTMLElement>("button:not([tabindex='-1']), a[href]")];
-      if (items.length === 0) return;
-      const first = items[0];
-      const last = items[items.length - 1];
-      const active = document.activeElement;
-      if (e.shiftKey && (active === first || !dialogRef.current.contains(active))) {
-        e.preventDefault();
-        last.focus();
-      } else if (!e.shiftKey && (active === last || !dialogRef.current.contains(active))) {
-        e.preventDefault();
-        first.focus();
-      }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => {
-      window.removeEventListener("keydown", onKey);
-      opener?.focus();
-    };
-  }, []);
-
-  return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center" role="presentation">
-      <button type="button" aria-label="Close profile" tabIndex={-1} onClick={onClose} className="absolute inset-0 cursor-default bg-foreground/40" />
-      <div
-        ref={dialogRef}
-        role="dialog"
-        aria-modal="true"
-        aria-label={`${person.name}, profile`}
-        className="relative flex max-h-[85dvh] w-full max-w-md flex-col gap-4 overflow-y-auto rounded-t-[var(--radius-lg)] border border-border bg-card p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] text-card-foreground shadow-[var(--shadow-floating)] sm:rounded-[var(--radius-lg)]"
-      >
-        <div className="flex items-start gap-4">
-          <Avatar person={person} size="h-16 w-16 text-xl" />
-          <div className="min-w-0 flex-1">
-            <h3 className="text-lg font-semibold">{person.name}</h3>
-            {person.position && <p className="text-sm text-muted-foreground">{person.position}</p>}
-            {showRating && person.rating !== null && (
-              <p className="mt-1">
-                <Rating value={person.rating} />
-              </p>
-            )}
-          </div>
-          <button
-            type="button"
-            autoFocus
-            aria-label="Close"
-            onClick={onClose}
-            className="-mr-2 -mt-2 flex h-9 w-9 shrink-0 items-center justify-center rounded-[var(--radius-full)] hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-          >
-            <CloseIcon />
-          </button>
-        </div>
-        {person.experienceYears ? (
-          <p className="text-sm">
-            <span className="font-semibold">Experience: </span>
-            {person.experienceYears} {person.experienceYears === 1 ? "year" : "years"}
-          </p>
-        ) : null}
-        {person.bio && <p className="whitespace-pre-line text-sm text-muted-foreground">{person.bio}</p>}
-        <button
-          type="button"
-          onClick={onChoose}
-          className="h-12 w-full rounded-[var(--radius-md)] bg-primary px-6 text-sm font-semibold text-primary-foreground transition-colors duration-150 hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
-        >
-          Choose {person.name.split(" ")[0]}
-        </button>
-      </div>
     </div>
   );
 }

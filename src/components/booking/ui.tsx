@@ -3,10 +3,12 @@
 import Link from "next/link";
 import { formatDuration } from "@/lib/providers";
 import { previousStep, stepsFor, type BookStep } from "@/lib/booking/booking-route";
+import { EACH } from "@/lib/booking/booking-picks";
 import { SummaryBlock } from "@/components/provider/booking-drawer";
 import { ChevronLeftIcon } from "@/components/provider/icons";
 import { Price } from "@/components/ui/price";
 import { useBookFlow } from "./flow";
+import { VisitPanel } from "./visit-summary";
 
 /* Marketplace tokens only (same classes as the studio page and the drawer's pieces). */
 export const primaryButtonClass =
@@ -25,14 +27,19 @@ export function Notice({ children, tone = "muted", role = "status" }: { children
 
 /** "Step n of N" micro-label, the segmented bar, and Back — the same look as the drawer's header. */
 export function StepHeader({ step }: { step: Exclude<BookStep, "done"> }) {
-  const { provider, multiBranch, params, go, locked, staff } = useBookFlow();
+  const { provider, multiBranch, params, go, locked, staff, visit } = useBookFlow();
   const steps = stepsFor(multiBranch, staff.headerShown);
   const index = Math.max(0, steps.findIndex((s) => s.id === step));
   const prev = previousStep(step, multiBranch, staff.stepShown);
   const backHref = prev ? null : `/providers/${provider.slug}`;
 
-  const backClass =
-    "-ml-2 flex h-9 w-9 shrink-0 items-center justify-center rounded-[var(--radius-full)] transition-colors duration-150 hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent";
+  // ZMKT-83 (A22): the several-services screens use 44px targets.
+  const backClass = `-ml-2 flex ${visit.on ? "h-11 w-11" : "h-9 w-9"} shrink-0 items-center justify-center rounded-[var(--radius-full)] transition-colors duration-150 hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent`;
+  // "A person for each service" is a screen of its own: Back leaves it for the cards, and returns to it from Time.
+  const back = () => {
+    if (step === "professional" && params.view) return go("professional", { ...params, view: undefined });
+    if (prev) go(prev, { ...params, view: prev === "professional" && visit.on && visit.picks.mode === EACH ? "each" : undefined });
+  };
   return (
     <div>
       <div className="flex items-center gap-3">
@@ -43,7 +50,7 @@ export function StepHeader({ step }: { step: Exclude<BookStep, "done"> }) {
               <ChevronLeftIcon />
             </Link>
           ) : (
-            <button type="button" aria-label="Back" onClick={() => prev && go(prev, params)} className={backClass}>
+            <button type="button" aria-label="Back" onClick={back} className={backClass}>
               <ChevronLeftIcon />
             </button>
           ))}
@@ -84,7 +91,7 @@ export function SummaryPanel({
   disabled?: boolean;
   children?: React.ReactNode;
 }) {
-  const { provider, service, totalMinutes, engine, staff } = useBookFlow();
+  const { provider, service, totalMinutes, engine, staff, visit } = useBookFlow();
   const branch = engine.selectedBranch;
   const total = service?.price ?? 0;
   const button = (
@@ -98,6 +105,13 @@ export function SummaryPanel({
       {actionLabel}
     </button>
   );
+  if (visit.on) {
+    return (
+      <VisitPanel when={when ?? null} button={button}>
+        {children}
+      </VisitPanel>
+    );
+  }
   return (
     <>
       <aside className="hidden lg:block" aria-label="Your booking">

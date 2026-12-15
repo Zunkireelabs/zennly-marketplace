@@ -59,6 +59,9 @@ const MESSAGES: Record<string, string> = {
   OVERRIDE_NOT_ALLOWED: "That time isn't available. Please pick another time.",
   INVALID_GENDER_PREFERENCE: "That staff preference isn't available. Please pick another option or time.",
 
+  // Ours (ZMKT-93): the request replayed a booking that is now Cancelled or No Show.
+  BOOKING_CANCELLED: "This booking was cancelled by the studio. Please book again.",
+
   // Sign-in and request problems (nothing was booked).
   // The request id belongs to a different booking. The attempt drops the id on any refusal, so the
   // next press of Confirm is a brand-new request; never retried with the same id.

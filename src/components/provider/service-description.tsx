@@ -40,7 +40,8 @@ export function ServiceDescription({ text }: { text: string }) {
           aria-expanded={expanded}
           aria-controls={id}
           onClick={() => setExpanded((v) => !v)}
-          className="mt-1 text-sm font-medium text-primary underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
+          // The ::after gives a 44px tap area without changing how it looks (ZMKT-83).
+          className="relative mt-1 after:absolute after:inset-x-0 after:-inset-y-3 text-sm font-medium text-primary underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
         >
           {expanded ? "View less" : "View more"}
         </button>

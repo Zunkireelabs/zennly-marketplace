@@ -16,8 +16,9 @@ export type BookStep = "location" | "services" | "professional" | "time" | "conf
 
 export type BookParams = {
   branch?: string;
+  /** One service id, or several in pick order joined with "," (ZMKT-83). */
   service?: string;
-  /** A professional's id, or "any" for the most free times. Only used when the studio shows staff. */
+  /** A professional's id, or "any" for the most free times; or one per service, "," joined, in service order. */
   staff?: string;
   /** YYYY-MM-DD */
   date?: string;
@@ -25,9 +26,13 @@ export type BookParams = {
   time?: string;
   /** One-off message for the next page (not a choice): the saved time was taken meanwhile. */
   notice?: "gone" | "staff";
+  /** ZMKT-83: the Professional step's "a person for each service" screen, so Back and refresh stay on it. */
+  view?: "each";
 };
 
 export const ANY_STAFF = "any";
+/** The most services a URL can carry. The studio's own max is lower; this only bounds a hand-typed URL. */
+export const MAX_PICKS = 10;
 
 const PATH: Record<BookStep, string> = { location: "", services: "/services", professional: "/professional", time: "/time", confirm: "/confirm", done: "/done" };
 
@@ -48,32 +53,58 @@ export function bookUrl(slug: string, step: BookStep, params: BookParams = {}): 
   // YYYY-MM-DD / HH:MM and stay readable (a ":" is fine in a query string).
   const q: string[] = [];
   if (params.branch) q.push(`branch=${encodeURIComponent(params.branch)}`);
-  if (params.service) q.push(`service=${encodeURIComponent(params.service)}`);
-  if (params.staff) q.push(`staff=${encodeURIComponent(params.staff)}`);
+  if (params.service) q.push(`service=${encodeList(params.service)}`);
+  if (params.staff) q.push(`staff=${encodeList(params.staff)}`);
   if (params.date) q.push(`date=${params.date}`);
   if (params.time) q.push(`time=${params.time}`);
   if (params.notice) q.push(`notice=${params.notice}`);
+  if (params.view) q.push(`view=${params.view}`);
   const qs = q.join("&");
   return `/providers/${slug}/book${PATH[step]}${qs ? `?${qs}` : ""}`;
 }
 
+/** Each value encoded, the "," between them left readable. */
+const encodeList = (v: string) => v.split(",").map(encodeURIComponent).join(",");
+
 type SearchParamsLike = { get(name: string): string | null };
 
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * The picks in a URL: service ids in pick order (no repeats), each row's staff moving with it. A combo is booked
+ * on its own (A25): picked first it is kept alone, picked later it is dropped. A staff value that isn't shaped
+ * right, or a list that doesn't match the services one to one, is dropped whole: the customer chooses again.
+ */
+function parsePicks(service: string | null, staff: string | null, isCombo: (id: string) => boolean): Pick<BookParams, "service" | "staff"> {
+  const ids = service ? service.split(",") : [];
+  const people = staff ? staff.split(",") : [];
+  const shaped = people.length > 0 && people.every((v) => v === ANY_STAFF || UUID.test(v));
+  const perRow = shaped && people.length > 1 && people.length === ids.length;
+  const seen = new Set<string>();
+  let rows = ids
+    .map((id, i) => ({ id, staff: perRow ? people[i] : undefined }))
+    .filter((r) => r.id.length >= 1 && r.id.length <= 64 && !seen.has(r.id) && Boolean(seen.add(r.id)));
+  if (rows.length > 0) rows = isCombo(rows[0].id) ? rows.slice(0, 1) : rows.filter((r) => !isCombo(r.id));
+  rows = rows.slice(0, MAX_PICKS);
+  return {
+    service: rows.map((r) => r.id).join(",") || undefined,
+    staff: shaped && people.length === 1 ? people[0] : perRow ? rows.map((r) => r.staff).join(",") || undefined : undefined,
+  };
+}
+
 /** Reads the choices out of a URL, throwing away anything that isn't shaped right. */
-export function parseBookParams(sp: SearchParamsLike): BookParams {
+export function parseBookParams(sp: SearchParamsLike, isCombo: (serviceId: string) => boolean = () => false): BookParams {
   const date = sp.get("date");
   const time = sp.get("time");
   const branch = sp.get("branch");
-  const service = sp.get("service");
-  const staff = sp.get("staff");
   const notice = sp.get("notice");
   return {
     branch: branch && branch.length <= 64 ? branch : undefined,
-    service: service && service.length <= 64 ? service : undefined,
-    staff: staff && (staff === ANY_STAFF || /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(staff)) ? staff : undefined,
+    ...parsePicks(sp.get("service"), sp.get("staff"), isCombo),
     date: date && /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : undefined,
     time: time && /^([01]\d|2[0-3]):[0-5]\d$/.test(time) ? time : undefined,
     notice: notice === "gone" || notice === "staff" ? notice : undefined,
+    view: sp.get("view") === "each" ? "each" : undefined,
   };
 }
 

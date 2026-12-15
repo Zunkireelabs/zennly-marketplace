@@ -19,7 +19,7 @@ that blocked all migration work until it was rolled back. Before any session
 starts editing, confirm with `ListAgents` + `SendMessage` that no peer session is
 mid-task here. Parallel work goes in a git worktree, never in this tree.
 
-## The 9/10 gate
+## The 9.5/10 gate
 
 Before any plan, migration, schema change, auth change or non-trivial refactor is
 executed, the lead reviews it **itself** and rates it out of 10 against:
@@ -32,10 +32,10 @@ executed, the lead reviews it **itself** and rates it out of 10 against:
    over-engineering, and has been right to.)
 5. Is it verifiable, and how will we know it worked?
 
-**Below 9: do not execute.** Name the weakest criterion, fix it, re-rate. State
+**Below 9.5: do not execute.** Name the weakest criterion, fix it, re-rate. State
 the rating and the reasoning to the owner before proceeding, not after.
 
-A rating is a judgement the lead owns. Do not hand out a 9 to clear the gate.
+A rating is a judgement the lead owns. Do not hand out a 9.5 to clear the gate.
 
 ## Reporting to the owner
 
@@ -105,13 +105,14 @@ authenticate.
 ## Tooling
 
 - The Claude-in-Chrome extension has failed in every session here. Use Python
-  Playwright with system Chrome: `/usr/local/opt/python@3.14/bin/python3.14`,
+  Playwright with system Chrome: `/opt/homebrew/opt/python@3.14/bin/python3.14`,
   `p.chromium.launch(channel="chrome")`. Pillow is available.
-- `psql` is at `/usr/local/opt/libpq/bin/psql`. `DIRECT_URL` in `.env` reaches the
+- `psql` is at `/opt/homebrew/opt/libpq/bin/psql`. `DIRECT_URL` in `.env` reaches the
   marketplace database directly, including the `auth` schema.
 - Turbopack has hung compiling a route with no error anywhere. `rm -rf .next/dev`
   and restart before investigating a "slow" route.
 - The owner tests on a real Android phone over the LAN, so check mobile.
+- In a fresh worktree, run `npx next typegen` before `tsc`.
 
 
 <!-- BEGIN:nextjs-agent-rules -->
