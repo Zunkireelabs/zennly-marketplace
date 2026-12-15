@@ -218,7 +218,7 @@ describe("bookX cuts a reply at 1,000 rows without saying so (ZMKT-101)", () => 
     expect(out?.map((r) => r.therapist_id).sort()).toEqual(all.map((r) => r.therapist_id).sort());
   });
 
-  it("a 91-day window is read as 4 chunks, at most 3 in flight, and the merged set is the full set", async () => {
+  it("a 91-day window is read as 4 even chunks, all in flight at once, and the merged set is the full set", async () => {
     const all = table(Array.from({ length: 91 }, (_, i) => (i % 30 === 0 ? 1 : 0))); // 4 rows, none over the cap
     let live = 0;
     let peak = 0;
@@ -232,11 +232,17 @@ describe("bookX cuts a reply at 1,000 rows without saying so (ZMKT-101)", () => 
     });
     const out = await read(91);
     expect(rpc).toHaveBeenCalledTimes(4);
-    expect(peak).toBe(3);
+    expect(peak).toBe(4);
     expect(rpc.mock.calls.map((c) => [c[1].p_start_date, c[1].p_end_date])).toEqual([
-      [day(0), day(29)], [day(30), day(59)], [day(60), day(89)], [day(90), day(90)],
+      [day(0), day(22)], [day(23), day(45)], [day(46), day(68)], [day(69), day(90)], // 23 / 23 / 23 / 22 days
     ]);
     expect(out?.map((r) => r.therapist_id).sort()).toEqual(all.map((r) => r.therapist_id).sort());
+  });
+
+  it("31 days is 2 calls (16 + 15 days)", async () => {
+    fakeBookX(table([1]));
+    await read(31);
+    expect(rpc.mock.calls.map((c) => [c[1].p_start_date, c[1].p_end_date])).toEqual([[day(0), day(15)], [day(16), day(30)]]);
   });
 
   it("a chunk cut at the cap is halved and the halves joined; the other chunks are one call each", async () => {
@@ -250,7 +256,7 @@ describe("bookX cuts a reply at 1,000 rows without saying so (ZMKT-101)", () => 
 
   it("an error in any chunk → null", async () => {
     rpc.mockImplementation(async (_fn: string, args: { p_start_date: string }) =>
-      args.p_start_date === day(30) ? { data: null, error: { message: "timed out" }, count: null } : { data: [], error: null, count: 0 });
+      args.p_start_date === day(23) ? { data: null, error: { message: "timed out" }, count: null } : { data: [], error: null, count: 0 });
     expect(await read(91)).toBeNull();
   });
 

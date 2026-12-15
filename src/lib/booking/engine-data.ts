@@ -180,7 +180,7 @@ function addDays(date: string, n: number): string {
 const nextDay = (date: string) => addDays(date, 1);
 
 const CHUNK_DAYS = 30;
-const MAX_IN_FLIGHT = 3;
+const MAX_IN_FLIGHT = 4;
 
 /**
  * bookX's PostgREST sends at most 1,000 rows per call and says nothing when it stops early (ZMKT-101).
@@ -212,7 +212,8 @@ async function rpcRange<T>(
 
 /**
  * bookX works out the whole window before it cuts, so one long call costs full price: read fixed
- * 30-day chunks instead, at most 3 at a time. Any chunk null → the whole read is null.
+ * chunks of at most 30 days instead (n = ceil(days / 30), sized evenly), at most 4 at a time.
+ * Any chunk null → the whole read is null.
  */
 async function rpcOverDates<T>(
   client: SupabaseClient,
@@ -223,8 +224,14 @@ async function rpcOverDates<T>(
   start: string,
   end: string
 ): Promise<T[] | null> {
+  const days = Math.round((Date.parse(end) - Date.parse(start)) / 864e5) + 1;
+  const n = Math.max(1, Math.ceil(days / CHUNK_DAYS));
   const chunks: [string, string][] = [];
-  for (let s = start; s <= end; s = addDays(s, CHUNK_DAYS)) chunks.push([s, addDays(s, CHUNK_DAYS - 1) < end ? addDays(s, CHUNK_DAYS - 1) : end]);
+  for (let i = 0, from = start; i < n; i++) {
+    const size = Math.floor(days / n) + (i < days % n ? 1 : 0); // the first (days % n) chunks take one extra day
+    chunks.push([from, addDays(from, size - 1)]);
+    from = addDays(from, size);
+  }
   const out: (T[] | null)[] = [];
   let next = 0;
   let failed = false;
