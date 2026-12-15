@@ -68,3 +68,29 @@ describe("success screen is built from the bookX response, never the form", () =
     expect(readBookedSummary({ ...RESPONSE, final_amount: 0 }).amount).toBe(0);
   });
 });
+
+describe("ZMKT-87 a visit, from the create reply (B7)", () => {
+  const row = (row_index: number, booking_number: string, start: string, end: string, therapist_id: string | null) => ({
+    row_index,
+    booking_number,
+    service_name_snapshot: `s${row_index}`,
+    therapist_id,
+    date: "2026-12-20",
+    start_time: start,
+    end_time: end,
+    final_amount: 100,
+  });
+
+  it("reads every line in order, the numbers, the span and bookX's total", () => {
+    const got = readBookedSummary({ total: 900, rows: [row(1, "BK-2", "11:45:00", "12:00:00", null), row(0, "BK-1", "11:00:00", "11:45:00", "p1")] });
+    expect(got).toMatchObject({ number: "BK-1, BK-2", date: "2026-12-20", startTime: "11:00:00", endTime: "12:00:00", amount: 900 });
+    expect(got.lines).toEqual([
+      { serviceName: "s0", startTime: "11:00:00", minutes: 45, amount: 100, therapistId: "p1" },
+      { serviceName: "s1", startTime: "11:45:00", minutes: 15, amount: 100, therapistId: null },
+    ]);
+  });
+
+  it("one shared booking number is shown once", () => {
+    expect(readBookedSummary({ total: 1, rows: [row(0, "BK-1", "11:00", "11:30", null), row(1, "BK-1", "11:30", "12:00", null)] }).number).toBe("BK-1");
+  });
+});

@@ -484,11 +484,19 @@ export type SmartTip = {
  * is switched and one still named. A14-A17 apply to the whole visit. Keeping a free person is never harder
  * than Any for that row, so no other combination finds an earlier start (brute-force tested).
  */
-export function findSmartTip(params: Omit<Parameters<typeof computeSoloSlots>[0], "dates" | "segments">, date: string, segments: readonly Segment[]): SmartTip | null {
+export function findSmartTip(
+  params: Omit<Parameters<typeof computeSoloSlots>[0], "dates" | "segments">,
+  date: string,
+  segments: readonly Segment[],
+  /** ZMKT-87 (B14b): the starts bookX lists that day for the Any rows, when it has answered. */
+  open?: readonly string[] | null
+): SmartTip | null {
   if (segments.length < 2 || segments.every((s) => s.therapistId === null)) return null;
   const slotsFor = (rows: readonly Segment[]) => computeSoloSlots({ ...params, dates: [date], segments: rows })[0].slots;
   const busy = buildTherapistOccupancy(params.therapistWindowRows || []);
   for (const slot of slotsFor(segments)) {
+    // A start bookX doesn't list neither fits nor can be offered.
+    if (open && !open.includes(slot.time24)) continue;
     if (slot.isAvailable) return null;
     let at = timeToMinutes(slot.time24);
     const switched: number[] = [];

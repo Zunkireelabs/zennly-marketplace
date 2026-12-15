@@ -48,8 +48,8 @@ export function VisitProfessionalStep() {
 
   // A card is marked only once something was chosen.
   const selected = params.staff || params.view ? picks.mode : null;
-  const toTime = (next: PickState) => {
-    if (branch) go("time", { branch: branch.id, service: params.service, staff: visit.choose(next), date: params.date, time: params.time });
+  const toTime = (next: PickState, mode?: "replace") => {
+    if (branch) go("time", { branch: branch.id, service: params.service, staff: visit.choose(next), date: params.date, time: params.time }, mode);
   };
   const toEach = () => {
     if (branch) go("professional", { branch: branch.id, service: params.service, staff: visit.choose(chooseEach(picks)), date: params.date, time: params.time, view: "each" });
@@ -159,14 +159,14 @@ export function VisitProfessionalStep() {
         <SummaryPanel actionLabel="Continue" onAction={next} disabled={loading || visit.failed || (!each && !selected)} />
       </div>
       {row && (
-        <Sheet label={row.name} onClose={() => setOpen(null)} className="gap-4 px-5 pt-5 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
+        <Sheet label={row.name} onClose={() => setOpen(null)} backDepth={1} className="gap-4 px-5 pt-5 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
           <SheetHeader title={row.name} onClose={() => setOpen(null)} />
           <ServicePeople
             serviceId={row.serviceId}
             onChoose={(personId) => {
               if (branch) {
                 const value = visit.choose(chooseFor(picks, row.serviceId, personId));
-                go("professional", { ...params, staff: value }, "replace");
+                go("professional", { ...params, staff: value }, "shallow");
               }
               setOpen(null);
             }}
@@ -178,10 +178,9 @@ export function VisitProfessionalStep() {
           person={profile}
           showRating={staff.ratings}
           onClose={() => setProfile(null)}
-          onChoose={() => {
-            setProfile(null);
-            toTime(chooseForAll(picks, profile.id));
-          }}
+          backDepth={1}
+          // The next step takes the sheet's history entry, and leaving this page closes the sheet.
+          onChoose={() => toTime(chooseForAll(picks, profile.id), "replace")}
         />
       )}
     </div>

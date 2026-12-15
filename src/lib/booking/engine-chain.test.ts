@@ -167,3 +167,53 @@ describe("Smart tip (A24)", () => {
     expect(tips).toBeGreaterThan(50);
   });
 });
+
+// ZMKT-87 (B12): bookX's B2 (bookx-6e's final wording), for one row's span [start, end):
+//   free = eligible (public_get_bookable_therapists, p_for_group_booking true) minus everyone with any
+//          public_check_therapist_bookings_range row in the span whose source isn't 'unassigned';
+//   unassigned = that read's therapist_id-null rows in the span;
+//   Any is allowed only if free > unassigned. Earlier rows of the same visit end before a later one starts.
+// Known difference, on purpose: we floor to the half-hour grid and bookX compares exact [start, end), so we can
+// hide a time it would accept, never offer one it refuses.
+describe("Any rows against bookX's B2 (ZMKT-87)", () => {
+  const visit = [seg(60, null), seg(30, null)];
+  const at11 = (rows: Busy[]) => free(base({ therapistWindowRows: rows }), visit).includes("11:00");
+  /** A row as bookX sends it: a person's own (booking, block, absence…), or an unassigned booking. */
+  const from = (source: string, therapist_id: string | null, start: string, minutes = 30): Busy => {
+    const row = { ...busy(therapist_id, start, minutes), source };
+    return row;
+  };
+
+  it("a person with any row of theirs in the span is not free, whatever its source", () => {
+    for (const source of ["booking", "block", "absence", "shift"]) {
+      expect(at11([from(source, "a", "11:00")])).toBe(true);
+      expect(at11([from(source, "a", "11:00"), from(source, "b", "11:00")])).toBe(false);
+    }
+  });
+
+  it("free must be MORE than unassigned: equal is refused", () => {
+    expect(at11([from("unassigned", null, "11:00")])).toBe(true);
+    expect(at11([from("unassigned", null, "11:00"), from("unassigned", null, "11:00")])).toBe(false);
+    expect(at11([from("booking", "a", "11:00"), from("unassigned", null, "11:00")])).toBe(false);
+  });
+
+  it("only eligible people count", () => {
+    expect(at11([from("booking", "a", "11:00"), from("booking", "zz", "11:00")])).toBe(true);
+  });
+
+  it("the span is [start, end): what ends at the start, or starts at the end, doesn't count", () => {
+    const around = (start: string) => [from("booking", "a", start), from("booking", "b", start)];
+    expect(at11(around("10:30"))).toBe(true);
+    expect(at11(around("12:30"))).toBe(true);
+    expect(at11(around("12:00"))).toBe(false);
+  });
+
+  it("each row counts the unassigned bookings over its own span", () => {
+    expect(at11([from("unassigned", null, "12:00"), from("unassigned", null, "12:00")])).toBe(false);
+    expect(at11([from("unassigned", null, "11:00"), from("unassigned", null, "12:00")])).toBe(true);
+  });
+
+  it("an earlier Any row of the same visit ends before the next begins, so one person can take both", () => {
+    expect(free(base(), [seg(60, null, ["a"]), seg(30, null, ["a"])])).toContain("11:00");
+  });
+});

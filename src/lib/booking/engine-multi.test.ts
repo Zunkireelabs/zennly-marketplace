@@ -4,11 +4,14 @@ const rpc = vi.fn();
 vi.mock("./engine-client", () => ({ getEngineClient: () => ({ rpc }) }));
 
 import {
+  fetchEngineCoupleServiceIds,
   fetchEngineOnlineBooking,
+  fetchEngineQuote,
   fetchEnginePersonPrice,
   fetchEngineStaffByService,
   fetchEngineTieredServiceIds,
   toOnlineBooking,
+  toVisitQuote,
 } from "./engine-data";
 import { rowPrice, visitTotal, type PricedService } from "./engine-price";
 
@@ -25,9 +28,23 @@ describe("the switch (A1)", () => {
     }
   });
 
-  it("the stub is off for every studio and reads nothing", async () => {
-    await expect(fetchEngineOnlineBooking("any-studio")).resolves.toEqual({ maxServices: 1 });
-    expect(rpc).not.toHaveBeenCalled();
+  it("B9: reads the studio's own setting", async () => {
+    rpc.mockResolvedValue({ data: { multi_service_bookings: true, max_online_services: 4 }, error: null });
+    await expect(fetchEngineOnlineBooking("o")).resolves.toEqual({ maxServices: 4 });
+    expect(rpc).toHaveBeenCalledWith("public_get_online_booking_settings", { p_org_slug: "o" });
+  });
+
+  it("B9: off, a failed read, a missing function or an odd reply all read as off", async () => {
+    for (const reply of [
+      { data: { multi_service_bookings: false, max_online_services: 1 }, error: null },
+      { data: { multi_service_bookings: true, max_online_services: 4 }, error: { message: "boom" } },
+      { data: null, error: { code: "PGRST202" } },
+      { data: "yes", error: null },
+      { data: null, error: null },
+    ]) {
+      rpc.mockResolvedValueOnce(reply);
+      await expect(fetchEngineOnlineBooking("o")).resolves.toEqual({ maxServices: 1 });
+    }
   });
 });
 
@@ -101,5 +118,54 @@ describe("staff lists per service (A8, A18)", () => {
       [["a"], true],
       [["bad"], true],
     ]);
+  });
+});
+
+describe("ZMKT-87 couple services are booked alone", () => {
+  it("lists the ids bookX marks is_couple", async () => {
+    rpc.mockResolvedValue({ data: [{ id: "a", is_couple: true }, { id: "b", is_couple: false }], error: null });
+    await expect(fetchEngineCoupleServiceIds("o")).resolves.toEqual(["a"]);
+  });
+
+  it("before migration 514 (no column), or on a failed read, none are couple", async () => {
+    rpc.mockResolvedValueOnce({ data: [{ id: "a", is_combo: false }], error: null });
+    await expect(fetchEngineCoupleServiceIds("o")).resolves.toEqual([]);
+    rpc.mockResolvedValueOnce({ data: null, error: { message: "boom" } });
+    await expect(fetchEngineCoupleServiceIds("o")).resolves.toEqual([]);
+  });
+});
+
+describe("ZMKT-87 the quote (B3)", () => {
+  const row = (row_index: number, start_time: string, end_time: string, final_amount: number) => ({ row_index, service_name: `s${row_index}`, start_time, end_time, final_amount });
+  const reply = { success: true, total: 1350, rows: [row(1, "11:45:00", "12:00:00", 150), row(0, "11:00:00", "11:45:00", 1200)] };
+
+  it("sends the rows and reads prices, lengths and total in row order", async () => {
+    rpc.mockResolvedValue({ data: reply, error: null });
+    await expect(fetchEngineQuote("o", "br", "2026-12-20", "11:00", [{ serviceId: "a", therapistId: "p" }, { serviceId: "b", therapistId: null }])).resolves.toEqual({
+      ok: true,
+      total: 1350,
+      rows: [{ name: "s0", minutes: 45, price: 1200 }, { name: "s1", minutes: 15, price: 150 }],
+    });
+    expect(rpc).toHaveBeenCalledWith("public_quote_visit", {
+      p_org_slug: "o",
+      p_branch_id: "br",
+      p_date: "2026-12-20",
+      p_start_time: "11:00:00",
+      p_rows: [{ service_id: "a", therapist_id: "p" }, { service_id: "b", therapist_id: null }],
+    });
+  });
+
+  it("a refusal keeps its code and row", () => {
+    expect(toVisitQuote({ success: false, error_code: "COMBO_NOT_ALONE", row_index: 1 }, 2)).toEqual({ ok: false, errorCode: "COMBO_NOT_ALONE", rowIndex: 1 });
+    expect(toVisitQuote({ success: false, error_code: "ORG_NOT_ENABLED", row_index: null }, 2)).toEqual({ ok: false, errorCode: "ORG_NOT_ENABLED", rowIndex: null });
+  });
+
+  it("anything it can't read is null, never a price", async () => {
+    expect(toVisitQuote(null, 2)).toBeNull();
+    expect(toVisitQuote(reply, 3)).toBeNull();
+    expect(toVisitQuote({ ...reply, total: null }, 2)).toBeNull();
+    expect(toVisitQuote({ ...reply, rows: [row(0, "11:00:00", "11:45:00", 1), { row_index: 1 }] }, 2)).toBeNull();
+    rpc.mockResolvedValue({ data: null, error: { code: "PGRST202" } });
+    await expect(fetchEngineQuote("o", "br", "2026-12-20", "11:00", [{ serviceId: "a", therapistId: null }])).resolves.toBeNull();
   });
 });

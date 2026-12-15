@@ -8,7 +8,7 @@ import type { Provider, Service } from "@/lib/providers";
 import { useEngineBooking } from "@/lib/booking/use-engine-booking";
 import type { EngineTherapist } from "@/lib/booking/engine-data";
 import { seedFor, type EngineSeed } from "@/lib/booking/engine-shapes";
-import { isStaffProblemCode, isTimeGoneCode, nearestFreeTimes, type NearTime } from "@/lib/booking/nearest-times";
+import { isStaffProblemCode, isTimeGoneCode, isVisitSlotCode, nearestFreeTimes, type NearTime } from "@/lib/booking/nearest-times";
 import { computeSoloSlots, getNepalToday, minutesToTime24, timeToMinutes, type SoloDay } from "@/lib/booking/engine-availability";
 import { createBookingAttempt } from "@/lib/booking/booking-attempt";
 import { readBookedSummary, type BookedSummary } from "@/lib/booking/booked-summary";
@@ -27,6 +27,7 @@ import {
 } from "@/lib/booking/booking-route";
 import { hasProfessionalStep, limitPicks } from "@/lib/booking/booking-picks";
 import { useVisit, type Visit } from "./visit";
+import { refusalDays } from "./visit-times";
 
 /**
  * State shared by the booking pages of one connected studio. It lives in the booking layout, so
@@ -78,7 +79,8 @@ type Flow = {
   /** After a refused booking whose time went: the nearest free times, once the fresh availability is in. */
   recovery: { loading: boolean; times: NearTime[] } | null;
   chooseNearTime: (t: NearTime) => void;
-  go: (step: BookStep, params?: BookParams, mode?: "push" | "replace") => void;
+  /** "shallow": edit this step's URL at once, without a navigation (choices made in a sheet). */
+  go: (step: BookStep, params?: BookParams, mode?: "push" | "replace" | "shallow") => void;
   /** Real availability for the whole window; null until everything it needs has loaded. */
   days: SoloDay[] | null;
   minISO: string;
@@ -190,9 +192,12 @@ function Inner({ provider, seed, children }: { provider: Provider; seed: EngineS
   const branchReady = Boolean(params.branch && selectedBranch?.id === params.branch);
 
   const max = engine.maxServices ?? null;
-  const combos = engine.services.filter((s) => s.isCombo).map((s) => s.id).join(",");
+  // A refused time's nearest-times offer belongs to Confirm only: leaving Confirm drops it.
+  const [recoveryFor, setRecoveryFor] = useState<{ date: string; time: string; version: number; visit?: boolean } | null>(null);
+  const visit = useVisit({ provider, engine, params, branchReady, max, refused: recoveryFor?.date });
+  // Booked on their own: combos, and couple services (ZMKT-87).
+  const combos = [...engine.services.filter((s) => s.isCombo).map((s) => s.id), ...visit.couples].join(",");
   if (rules.max !== max || rules.combos !== combos) setRules({ max, combos });
-  const visit = useVisit({ provider, engine, params, branchReady, max });
 
   // Who can do this service here: asked as soon as a service is in the URL, so the Professional step is
   // instant. Only for a studio that lets customers choose.
@@ -260,13 +265,12 @@ function Inner({ provider, seed, children }: { provider: Provider; seed: EngineS
           : null,
   };
 
-  // A refused time's nearest-times offer belongs to Confirm only: leaving Confirm drops it.
-  const [recoveryFor, setRecoveryFor] = useState<{ date: string; time: string; version: number } | null>(null);
   const go = useCallback<Flow["go"]>(
     (step, p, mode = "push") => {
       if (step !== "confirm") setRecoveryFor(null);
       const url = bookUrl(provider.slug, step, p ?? {});
-      if (mode === "replace") router.replace(url, { scroll: false }); // a replace edits the URL in place: never jump the page
+      if (mode === "shallow") window.history.replaceState(null, "", url);
+      else if (mode === "replace") router.replace(url, { scroll: false }); // a replace edits the URL in place: never jump the page
       else router.push(url);
     },
     [provider.slug, router]
@@ -306,8 +310,14 @@ function Inner({ provider, seed, children }: { provider: Provider; seed: EngineS
   const [outcomeUnknown, setOutcomeUnknown] = useState(false);
   const [locked, setLocked] = useState(false);
   const [booked, setBooked] = useState<BookedSummary | null>(null);
-  // ZMKT-82: this flow stays mounted after a booking (Back from the done screen), so the next one needs its own id.
+  // ZMKT-84: once the done screen is left, the next booking is a new one and gets Confirm's checks again.
   const pathname = usePathname();
+  const [seenPath, setSeenPath] = useState(pathname);
+  if (seenPath !== pathname) {
+    setSeenPath(pathname);
+    if (!pathname.endsWith("/done")) setBooked(null);
+  }
+  // ZMKT-82: this flow stays mounted after a booking (Back from the done screen), so the next one needs its own id.
   useEffect(() => {
     if (!pathname.endsWith("/confirm")) attemptRef.current.release();
   }, [pathname]);
@@ -317,11 +327,19 @@ function Inner({ provider, seed, children }: { provider: Provider; seed: EngineS
   // same choices, once fresh availability has landed. Never raw error text.
   const availabilityVersion = engine.availabilityVersion;
   const { refreshAvailability } = engine;
+  const { multi } = visit;
+  const { days: visitDays, failed: visitFailed, refresh: refreshVisit, refusedOpen } = visit.times;
   const recovery = useMemo(() => {
     if (!recoveryFor) return null;
+    const want = { date: recoveryFor.date, time24: recoveryFor.time };
+    // ZMKT-87 (B14b): with an Any row, only starts bookX lists.
+    const near = (from: SoloDay[]) => nearestFreeTimes(refusalDays(from, want.date, refusedOpen), want);
+    const asking = refusedOpen === undefined;
+    // A visit's days are dropped while they are read again, so any days here are fresh ones.
+    if (recoveryFor.visit) return { loading: (!visitDays && !visitFailed) || asking, times: visitDays ? near(visitDays) : [] };
     const fresh = engine.availabilityVersion > recoveryFor.version && days;
-    return { loading: !fresh, times: fresh ? nearestFreeTimes(days, { date: recoveryFor.date, time24: recoveryFor.time }) : [] };
-  }, [recoveryFor, engine.availabilityVersion, days]);
+    return { loading: !fresh || asking, times: fresh ? near(days) : [] };
+  }, [recoveryFor, engine.availabilityVersion, days, visitDays, visitFailed, refusedOpen]);
 
   const chooseNearTime = useCallback(
     (t: NearTime) => {
@@ -351,10 +369,10 @@ function Inner({ provider, seed, children }: { provider: Provider; seed: EngineS
         openLogin("booking");
         return;
       }
-      if (!selectedBranch || !service || !params.date || !params.time) return;
+      if (!selectedBranch || (!service && !multi) || !params.date || !params.time) return;
       setConfirmError(null);
       setSubmitting(true);
-      let reply: { ok?: boolean; booking?: unknown; errorCode?: string } | null = null;
+      let reply: { ok?: boolean; booking?: unknown; errorCode?: string; rowIndex?: number } | null = null;
       try {
         const res = await fetch("/api/booking/create", {
           method: "POST",
@@ -362,7 +380,8 @@ function Inner({ provider, seed, children }: { provider: Provider; seed: EngineS
           body: JSON.stringify({
             providerSlug: provider.slug,
             branchId: selectedBranch.id,
-            serviceId: service.id,
+            // ZMKT-87: several services go as rows, in pick order. One service is today's request.
+            ...(multi ? { rows: visit.rows.map((r) => ({ serviceId: r.serviceId, therapistId: r.personId })) } : { serviceId: service!.id }),
             date: params.date,
             startTime: `${params.time}:00`,
             customerName: forName ?? c.name.trim(),
@@ -371,7 +390,7 @@ function Inner({ provider, seed, children }: { provider: Provider; seed: EngineS
             forSomeoneElse: forName !== null,
             specialRequests: c.notes || null,
             // A named professional only; "any" (or no choice) sends nothing and the studio assigns.
-            therapistIds: staffMember ? [staffMember.id] : null,
+            therapistIds: !multi && staffMember ? [staffMember.id] : null,
             // Same id on every retry of this attempt: the studio's system replays it rather than booking twice.
             clientRequestId: attemptRef.current.key(),
           }),
@@ -388,21 +407,39 @@ function Inner({ provider, seed, children }: { provider: Provider; seed: EngineS
         // The studio accepted the phone and the server saved it: reload the cached account so the next
         // booking in this visit is pre-filled with it (ZMKT-74). Fire and forget; never affects the booking.
         void auth.refresh().catch(() => {});
-        const summary = { ...readBookedSummary(settled.booking), withLabel: staff.withLabel };
+        const read = readBookedSummary(settled.booking);
+        // bookX's visit reply carries ids only: the names come from the lists the customer chose from.
+        const people = Object.values(visit.lists).flatMap((l) => l ?? []);
+        const summary = {
+          ...(read.lines
+            ? { ...read, lines: read.lines.map((l) => ({ ...l, who: people.find((t) => t.id === l.therapistId)?.name ?? null })) }
+            : { ...read, withLabel: staff.withLabel }),
+          priceMayChange: visit.priceNote,
+        };
+        // The times just taken must not be offered to this customer's next booking (ZMKT-84).
+        refreshAvailability();
+        refreshVisit();
         setRecoveryFor(null);
         setBooked(summary);
         storeBooked(provider.slug, summary);
         router.replace(bookUrl(provider.slug, "done", { branch: selectedBranch.id }));
-      } else if (settled.kind === "refused" && isStaffProblemCode(settled.errorCode)) {
+      } else if (settled.kind === "refused" && multi && isVisitSlotCode(settled.errorCode)) {
+        // B6: nothing was booked; offer other starts that fit every service.
+        setRecoveryFor({ date: params.date, time: params.time, version: 0, visit: true });
+        if (isStaffProblemCode(settled.errorCode)) visit.reload();
+        refreshVisit();
+      } else if (settled.kind === "refused" && !multi && isStaffProblemCode(settled.errorCode)) {
         // The professional can't take it: back to choosing one, with a plain message there. Ask for the list
         // again first, so someone just switched off (or no longer eligible) drops out of it.
-        loadTherapists(service.id);
-        go("professional", { branch: selectedBranch.id, service: service.id, notice: "staff" }, "replace");
+        loadTherapists(service!.id);
+        go("professional", { branch: selectedBranch.id, service: service!.id, notice: "staff" }, "replace");
       } else if (settled.kind === "refused") {
-        setConfirmError(bookingErrorMessage(settled.errorCode));
-        if (isTimeGoneCode(settled.errorCode)) {
+        const row = multi && typeof reply?.rowIndex === "number" ? visit.rows[reply.rowIndex] : undefined;
+        setConfirmError(`${row ? `${row.name}: ` : ""}${bookingErrorMessage(settled.errorCode)}`);
+        if (!multi && isTimeGoneCode(settled.errorCode)) {
           setRecoveryFor({ date: params.date, time: params.time, version: availabilityVersion });
           refreshAvailability();
+          refreshVisit(); // so bookX's open times are asked again too
         } else setRecoveryFor(null);
       } else if (settled.kind === "retry") {
         setConfirmError(noAnswerRetryMessage(studioPhone));
@@ -410,7 +447,7 @@ function Inner({ provider, seed, children }: { provider: Provider; seed: EngineS
         setOutcomeUnknown(true);
       }
     },
-    [user, rememberForLogin, openLogin, selectedBranch, service, params, provider.slug, router, studioPhone, staffMember, staff.withLabel, go, refreshAvailability, availabilityVersion, loadTherapists]
+    [user, rememberForLogin, openLogin, selectedBranch, service, params, provider.slug, router, studioPhone, staffMember, staff.withLabel, go, refreshAvailability, availabilityVersion, loadTherapists, multi, visit, refreshVisit]
   );
 
   const value: Flow = {

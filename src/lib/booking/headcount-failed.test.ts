@@ -158,7 +158,7 @@ describe("several services", () => {
   ];
   const lists = { s1: [], s2: [] };
   const useSubject = () =>
-    useVisitTimes({ engine, orgSlug: "x-org", on: true, branchReady: true, rows, lists, date: getNepalToday(), time: undefined });
+    useVisitTimes({ engine, orgSlug: "x-org", on: true, branchReady: true, rows, lists, date: getNepalToday(), time: undefined, picking: false, refused: undefined });
 
   it("one failed read: the failed-load state, and no days; Try again reads them again", async () => {
     headcount.mockImplementation(async (_org, _branch, serviceId) => (serviceId === "s2" ? null : { male: 1, female: 0 }));

@@ -3,6 +3,75 @@
 import { useEffect, useRef, useState } from "react";
 import { CloseIcon } from "@/components/provider/icons";
 
+// True while the popstate on its way is one we asked for, not the customer pressing Back.
+let ownBack = false;
+
+/** Leaving a sheet's history entry must not undo what was chosen in it: put that URL back on the step. */
+function keepUrl(url: string, at: { url: string }) {
+  at.url = url;
+  if (new URL(url).pathname === window.location.pathname && url !== window.location.href) window.history.replaceState(null, "", url);
+}
+
+/**
+ * ZMKT-92: each open view of a sheet owns one history entry, so the phone's Back closes it (one view at a
+ * time, like Esc) instead of leaving the step. Closing any other way takes the entry out again.
+ * `depth` is the number of views open; 0 leaves history alone.
+ */
+function useBackCloses(depth: number, onBack: () => void, nodeRef: React.RefObject<HTMLElement | null>) {
+  const pushed = useRef(0);
+  const at = useRef({ path: "", url: "" });
+  const backRef = useRef(onBack);
+
+  const pop = (entries: number) => {
+    const url = window.location.href;
+    ownBack = true;
+    window.addEventListener(
+      "popstate",
+      () => {
+        ownBack = false;
+        // Out of this tick, so Next's own popstate handling is done first.
+        setTimeout(() => keepUrl(url, at.current));
+      },
+      { once: true }
+    );
+    pushed.current -= entries;
+    window.history.go(-entries);
+  };
+
+  useEffect(() => {
+    backRef.current = onBack;
+    if (!depth) return;
+    if (!pushed.current) at.current.path = window.location.pathname;
+    while (pushed.current < depth) {
+      window.history.pushState(null, "");
+      pushed.current++;
+    }
+    if (pushed.current > depth) pop(pushed.current - depth);
+    // A tick later: on Back, Next's popstate listener can run first and re-render us on the step's old URL.
+    setTimeout(() => (at.current.url = window.location.href));
+  });
+
+  useEffect(() => {
+    const node = nodeRef.current;
+    const where = at.current;
+    const onPop = () => {
+      if (ownBack || !pushed.current) return;
+      pushed.current--;
+      const url = where.url;
+      setTimeout(() => keepUrl(url, where));
+      backRef.current();
+    };
+    // Chrome calls window's popstate listeners in the order added, capture or not: don't count on running before Next.
+    window.addEventListener("popstate", onPop);
+    return () => {
+      window.removeEventListener("popstate", onPop);
+      // Still on screen: React's dev double-run. Another path: a navigation already replaced our entry.
+      if (!node?.isConnected && pushed.current && window.location.pathname === where.path) pop(pushed.current);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+}
+
 /**
  * The booking pages' one dialog: a bottom sheet on a phone, a centred card from `sm` up. Tab stays inside,
  * Esc and the backdrop close it, and focus goes back to what opened it.
@@ -12,6 +81,7 @@ export function Sheet({
   closeLabel = "Close",
   onClose,
   className,
+  backDepth = 0,
   children,
 }: {
   label: string;
@@ -19,6 +89,8 @@ export function Sheet({
   onClose: () => void;
   /** The panel's padding and spacing. */
   className: string;
+  /** Views open in this sheet, for sheets the phone's Back should close. 0: Back is left alone. */
+  backDepth?: number;
   children: React.ReactNode;
 }) {
   const dialogRef = useRef<HTMLDivElement>(null);
@@ -29,6 +101,7 @@ export function Sheet({
   }, [onClose]);
   // Read while rendering: by effect time, the autofocused close button already has the focus.
   const [opener] = useState(() => (typeof document === "undefined" ? null : (document.activeElement as HTMLElement | null)));
+  useBackCloses(backDepth, onClose, dialogRef);
   useEffect(() => {
     const node = dialogRef.current;
     const onKey = (e: KeyboardEvent) => {

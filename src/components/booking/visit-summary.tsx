@@ -10,7 +10,7 @@ import { ChevronRightIcon, StarIcon } from "@/components/provider/icons";
 import { Price } from "@/components/ui/price";
 import { useBookFlow } from "./flow";
 import { Sheet, SheetHeader } from "./sheet";
-import { Amount, ServicePeople } from "./visit-parts";
+import { Amount, PriceNote, ServicePeople } from "./visit-parts";
 
 /**
  * ZMKT-83 (A5): the booking so far with several services. One block, used in the side panel from `lg` and in
@@ -55,6 +55,8 @@ function VisitSummary({
                   <span className="block text-xs text-muted-foreground">
                     {start !== null && `${minutesToTime12(start + offsets[i])} · `}
                     {formatDuration([r.minutes])}
+                    {/* B4: also where the customer can't choose, Confirm says who. */}
+                    {!people && step === "confirm" && " · The studio will assign someone"}
                     {people && (
                       <>
                         {" · "}
@@ -84,6 +86,7 @@ function VisitSummary({
               <TotalPrice />
             </span>
           </p>
+          {step === "confirm" && visit.priceNote && <PriceNote />}
         </>
       )}
     </div>
@@ -127,7 +130,7 @@ function SummaryToggle({ open, onClick }: { open: boolean; onClick: () => void }
 }
 
 /** The several-services version of the summary card and the phone bar. */
-export function VisitPanel({ when, button, children }: { when: string | null; button: React.ReactNode; children?: React.ReactNode }) {
+export function VisitPanel({ when, button, note, children }: { when: string | null; button: React.ReactNode; note?: string; children?: React.ReactNode }) {
   const { params, visit, go } = useBookFlow();
   const step = usePathname().split("/").pop() as BookStep;
   // The open sheet: the summary, one service's people, or that list reached from the summary.
@@ -135,7 +138,7 @@ export function VisitPanel({ when, button, children }: { when: string | null; bu
   const close = () => setSheet((s) => (s?.summary && s.serviceId ? { summary: true, serviceId: null } : null));
   const openPerson = (serviceId: string) => setSheet((s) => ({ summary: Boolean(s), serviceId }));
   const choose = (serviceId: string, personId: string | null) => {
-    go(step, { ...params, staff: visit.choose(chooseFor(visit.picks, serviceId, personId)) }, "replace");
+    go(step, { ...params, staff: visit.choose(chooseFor(visit.picks, serviceId, personId)) }, "shallow");
     close();
   };
   const row = sheet?.serviceId ? visit.rows.find((r) => r.serviceId === sheet.serviceId) : null;
@@ -156,6 +159,7 @@ export function VisitPanel({ when, button, children }: { when: string | null; bu
       </aside>
       <div data-bottom-bar className="fixed inset-x-0 bottom-0 z-30 flex min-h-[var(--bottom-bar-h)] flex-col justify-center border-t border-border bg-background/95 px-5 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur lg:hidden">
         {atMax && <p className="mb-1.5 text-xs font-semibold">Up to {visit.max} services per booking</p>}
+        {note && <p className="mb-1.5 text-xs font-semibold">{note}</p>}
         <div className="flex items-center justify-between gap-4">
           {visit.rows.length > 0 ? (
             <SummaryToggle open={Boolean(sheet?.summary)} onClick={() => setSheet({ summary: true, serviceId: null })} />
@@ -171,7 +175,7 @@ export function VisitPanel({ when, button, children }: { when: string | null; bu
         </div>
       </div>
       {sheet && (
-        <Sheet label={row ? row.name : "Your booking"} onClose={close} className={`px-5 pt-5 ${row ? "pb-[max(1.25rem,env(safe-area-inset-bottom))]" : ""}`}>
+        <Sheet label={row ? row.name : "Your booking"} onClose={close} backDepth={sheet.summary && row ? 2 : 1} className={`px-5 pt-5 ${row ? "pb-[max(1.25rem,env(safe-area-inset-bottom))]" : ""}`}>
           {/* Keyed so focus moves to the new view's close button. */}
           <div key={row ? row.serviceId : "summary"} className="flex flex-col gap-4">
             <SheetHeader title={row ? row.name : "Your booking"} onClose={close} />

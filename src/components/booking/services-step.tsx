@@ -90,7 +90,8 @@ export function ServicesStep() {
     if (el) window.scrollBy({ top: el.getBoundingClientRect().top - h.top, behavior: "instant" });
   }, [params.service]);
   const atMax = visit.on && ids.length >= visit.max;
-  const comboPicked = visit.on && ids.some(visit.isCombo);
+  const soloPicked = visit.on ? ids.find(visit.isSolo) : undefined;
+  const soloWord = (id: string) => (visit.isCouple(id) ? "couple service" : "combo");
 
   const next = () => {
     if (visit.on) {
@@ -132,11 +133,11 @@ export function ServicesStep() {
             </div>
           )}
 
-          {(atMax || comboPicked) && (
+          {(atMax || soloPicked) && (
             <div className="mt-4">
               <Notice>
-                {comboPicked
-                  ? "A combo is booked on its own. Remove it to pick other services."
+                {soloPicked
+                  ? `A ${soloWord(soloPicked)} is booked on its own. Remove it to pick other services.`
                   : `Up to ${visit.max} services per booking. Remove one to pick another.`}
               </Notice>
             </div>
@@ -163,7 +164,7 @@ export function ServicesStep() {
                       {rows.map((s) => {
                         if (visit.on) {
                           const picked = ids.includes(s.id);
-                          const comboBlocked = !picked && comboBlocks(ids, s.id, visit.isCombo);
+                          const soloBlocked = !picked && comboBlocks(ids, s.id, visit.isSolo);
                           return (
                             <li
                               key={s.id}
@@ -175,7 +176,7 @@ export function ServicesStep() {
                               <button
                                 type="button"
                                 aria-pressed={picked}
-                                disabled={!picked && (atMax || comboBlocked)}
+                                disabled={!picked && (atMax || soloBlocked)}
                                 onClick={(e) => toggle(s.id, e.currentTarget)}
                                 className="group flex w-full items-end gap-3 rounded-[var(--radius-md)] p-4 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:cursor-not-allowed"
                               >
@@ -185,8 +186,8 @@ export function ServicesStep() {
                                   <span className="mt-2 block font-mono text-sm tabular-nums">
                                     <Amount value={s.price} />
                                   </span>
-                                  {comboBlocked && visit.isCombo(s.id) && !comboPicked && (
-                                    <span className="mt-1 block text-xs">A combo is booked on its own.</span>
+                                  {soloBlocked && visit.isSolo(s.id) && !soloPicked && (
+                                    <span className="mt-1 block text-xs">A {soloWord(s.id)} is booked on its own.</span>
                                   )}
                                 </span>
                                 <span

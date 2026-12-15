@@ -28,9 +28,9 @@ export function Rating({ value }: { value: number }) {
 }
 
 /** A professional's profile: a bottom sheet on a phone, a centred card from `sm` up. */
-export function ProfileSheet({ person, showRating, onClose, onChoose }: { person: EngineTherapist; showRating: boolean; onClose: () => void; onChoose: () => void }) {
+export function ProfileSheet({ person, showRating, onClose, onChoose, backDepth }: { person: EngineTherapist; showRating: boolean; onClose: () => void; onChoose: () => void; backDepth?: number }) {
   return (
-    <Sheet label={`${person.name}, profile`} closeLabel="Close profile" onClose={onClose} className="gap-4 p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
+    <Sheet label={`${person.name}, profile`} closeLabel="Close profile" onClose={onClose} backDepth={backDepth} className="gap-4 p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
       <div className="flex items-start gap-4">
         <Avatar person={person} size="h-16 w-16 text-xl" />
         <div className="min-w-0 flex-1">

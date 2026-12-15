@@ -19,6 +19,7 @@ import {
   fetchEngineBranchHours,
   fetchEngineClosedRanges,
   fetchEngineGenderHeadcount,
+  fetchEngineOpenAnyTimes,
   fetchEngineTherapistWindow,
   type EngineTherapist,
 } from "@/lib/booking/engine-data";
@@ -49,6 +50,67 @@ async function readWindow(orgSlug: string, branchId: string, start: string, end:
   };
 }
 
+/**
+ * ZMKT-87 (B14): what to ask bookX about one day, or null when there is nothing to ask: every row is named,
+ * or we offer no start that day, not even in a Smart tip (`tipped`). An answer only counts for the question
+ * it was asked (date, rows, refresh).
+ */
+export function openTimesKey(
+  orgSlug: string,
+  branchId: string,
+  day: SoloDay | undefined,
+  rows: readonly { serviceId: string; personId: string | null }[],
+  tick: number,
+  tipped = false
+): string | null {
+  if (!day || !(tipped || day.slots.some((s) => s.isAvailable)) || rows.every((r) => r.personId !== null)) return null;
+  // Our starts run every 30 minutes from opening, so they are on :15 or :45 only when the branch opens then.
+  const step = day.slots.some((s) => timeToMinutes(s.time24) % 30 !== 0) ? 15 : 30;
+  return JSON.stringify([orgSlug, branchId, day.date, rows.map((r) => ({ serviceId: r.serviceId, therapistId: r.personId })), step, tick]);
+}
+
+/** A start on `date` stays free only if bookX lists it too. Other days are left as they are. */
+export function onlyOpen(days: SoloDay[], date: string, open: readonly string[]): SoloDay[] {
+  return days.map((d) =>
+    d.date !== date ? d : { ...d, slots: d.slots.map((s) => (s.isAvailable && !open.includes(s.time24) ? { ...s, isAvailable: false } : s)) }
+  );
+}
+
+/**
+ * ZMKT-87 (B14b): the days the nearest times after a refusal may come from. null: no list to hold them to,
+ * so all of them. A list: only its starts on the refused date (we have no list for other days).
+ * undefined: still asking.
+ */
+export function refusalDays(days: SoloDay[], date: string, open: readonly string[] | null | undefined): SoloDay[] {
+  if (open === null) return days;
+  return open ? onlyOpen(days, date, open).filter((d) => d.date === date) : [];
+}
+
+/** The rows a Smart tip would book: who it keeps, and "Any" for the rows it switches. */
+export function tipRows(rows: readonly { serviceId: string }[], tip: SmartTip) {
+  return rows.map((r, i) => ({ serviceId: r.serviceId, personId: tip.therapistIds[i] }));
+}
+
+/** A tip stands unless bookX, asked about the tip's own rows, doesn't list its start. No answer: it stands. */
+export function tipStands(tip: SmartTip, open: readonly string[] | null | undefined): boolean {
+  return !open || open.includes(tip.time24);
+}
+
+/** bookX's answer to one openTimesKey question. null = couldn't be read; undefined = none yet, or nothing asked. */
+function useOpenTimes(key: string | null): string[] | null | undefined {
+  const [got, setGot] = useState<{ key: string; times: string[] | null } | null>(null);
+  useEffect(() => {
+    if (!key) return;
+    let cancelled = false;
+    const [org, branch, day, asked, step] = JSON.parse(key) as [string, string, string, { serviceId: string; therapistId: string | null }[], 15 | 30];
+    fetchEngineOpenAnyTimes(org, branch, day, asked, step).then((times) => !cancelled && setGot({ key, times }));
+    return () => {
+      cancelled = true;
+    };
+  }, [key]);
+  return got && got.key === key ? got.times : undefined;
+}
+
 export function useVisitTimes({
   engine,
   orgSlug,
@@ -58,6 +120,8 @@ export function useVisitTimes({
   lists,
   date,
   time,
+  picking,
+  refused,
 }: {
   engine: ReturnType<typeof useEngineBooking>;
   orgSlug: string | undefined;
@@ -68,6 +132,10 @@ export function useVisitTimes({
   /** The day and time in the URL. */
   date: string | undefined;
   time: string | undefined;
+  /** The Time step is showing. */
+  picking: boolean;
+  /** The date of a booking just refused on Confirm. */
+  refused: string | undefined;
 }) {
   const staffOn = engine.showStaffSelection;
   const branch = engine.selectedBranch;
@@ -97,8 +165,12 @@ export function useVisitTimes({
 
   const rowsKey = rows.map((r) => `${r.serviceId}:${r.minutes}:${r.personId ?? ""}`).join(",");
   const capacity = branch?.onlineBookingCapacity ?? null;
-  const { days, tips } = useMemo(() => {
-    const none: { days: SoloDay[] | null; tips: Map<string, SmartTip | null> } = { days: null, tips: new Map() };
+  const { days, tips, tipOn } = useMemo(() => {
+    const none: { days: SoloDay[] | null; tips: Map<string, SmartTip | null>; tipOn: (date: string, open: readonly string[]) => SmartTip | null } = {
+      days: null,
+      tips: new Map(),
+      tipOn: () => null,
+    };
     if (!data || rows.length === 0 || !rows.every((r) => lists[r.serviceId])) return none;
     const segments: Segment[] = rows.map((r) => ({
       durationMinutes: r.minutes,
@@ -122,16 +194,50 @@ export function useVisitTimes({
       onlineCapacity: capacity,
     };
     const all = computeSoloSlots({ ...input, dates: datesBetween(minISO, maxISO), segments });
-    return { days: all, tips: new Map(all.map((d) => [d.date, d.isClosed ? null : findSmartTip(input, d.date, segments)])) };
+    return {
+      days: all,
+      tips: new Map(all.map((d) => [d.date, d.isClosed ? null : findSmartTip(input, d.date, segments)])),
+      tipOn: (date: string, open: readonly string[]) => findSmartTip(input, date, segments, open),
+    };
     // `rows` is rebuilt every render; rowsKey says when it changed.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [data, rowsKey, lists, engine.enableRooms, capacity, minISO, maxISO]);
 
+  const dayISO = date && date >= minISO ? date : minISO;
+  // The day to ask bookX about: the one shown, or the one whose time was just refused.
+  const askISO = picking ? dayISO : refused;
+  const openKey =
+    askISO && days && orgSlug && branchId ? openTimesKey(orgSlug, branchId, days.find((d) => d.date === askISO), rows, tick, Boolean(tips.get(askISO))) : null;
+  const answer = useOpenTimes(openKey);
+  const asking = openKey !== null && answer === undefined;
+  const shownList = picking ? (answer ?? null) : null;
+  const offered = useMemo(() => (days && shownList ? onlyOpen(days, dayISO, shownList) : days), [days, shownList, dayISO]);
+  const listTips = useMemo(() => (shownList ? new Map(tips).set(dayISO, tipOn(dayISO, shownList)) : tips), [tips, tipOn, shownList, dayISO]);
+
+  // The shown day's tip switches someone to "Any", so bookX is asked about the tip's own rows too (B14c).
+  // Only once the current rows are answered, so there is one tip to ask about.
+  const tip = picking && !asking ? (listTips.get(dayISO) ?? null) : null;
+  const tipKey = tip && orgSlug && branchId ? openTimesKey(orgSlug, branchId, days?.find((d) => d.date === dayISO), tipRows(rows, tip), tick, true) : null;
+  const tipAnswer = useOpenTimes(tipKey);
+  const offeredTips = tip && !tipStands(tip, tipAnswer) ? new Map(listTips).set(dayISO, null) : listTips;
+  // For refusalDays. No list to hold to: no Any row, or something couldn't be read.
+  const refusedOpen =
+    !on || !refused || rows.every((r) => r.personId !== null) || data === null || rows.some((r) => lists[r.serviceId] === null)
+      ? null
+      : !days
+        ? undefined
+        : !openKey
+          ? [] // nothing of ours that day, so nothing to ask
+          : answer;
+
   const busy = useMemo(() => (data ? buildTherapistOccupancy(data.busy) : null), [data]);
 
   return {
-    days,
-    tips,
+    days: offered,
+    /** bookX hasn't answered for the day shown, or about its tip: neither is offered yet. */
+    checking: picking && (asking || (tipKey !== null && tipAnswer === undefined)),
+    refusedOpen,
+    tips: offeredTips,
     minISO,
     failed: data === null,
     refresh: () => setTick((t) => t + 1),
@@ -140,8 +246,7 @@ export function useVisitTimes({
       const i = rows.findIndex((r) => r.serviceId === serviceId);
       if (!time || !busy || i < 0) return null;
       const start = rows.slice(0, i).reduce((sum, r) => sum + r.minutes, timeToMinutes(time));
-      const day = date && date >= minISO ? date : minISO;
-      return isTherapistFree(busy, personId, day, start, rows[i].minutes) ? null : `Not free at ${minutesToTime12(start)}`;
+      return isTherapistFree(busy, personId, dayISO, start, rows[i].minutes) ? null : `Not free at ${minutesToTime12(start)}`;
     },
   };
 }

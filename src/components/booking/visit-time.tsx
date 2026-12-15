@@ -18,7 +18,7 @@ import { linkButtonClass, ServicePeople, ServiceRows } from "./visit-parts";
 /** ZMKT-83 (A10, A14-A20, A24): a day and one start that fits every picked service back to back. */
 export function VisitTimeStep() {
   const { engine, params, branchReady, studioPhone, staff, visit, go } = useBookFlow();
-  const { days, tips, minISO } = visit.times;
+  const { days, tips, minISO, checking } = visit.times;
   const { branchesLoaded, servicesLoaded } = engine;
   const branch = engine.selectedBranch;
   const { rows, picks } = visit;
@@ -36,7 +36,7 @@ export function VisitTimeStep() {
   const chosen = slots.find((s) => s.isAvailable && s.time24 === params.time) ?? null;
   const tip = tips.get(activeISO) ?? null;
 
-  const dropped = Boolean(days && params.time && !chosen);
+  const dropped = Boolean(days && !checking && params.time && !chosen);
   if (dropped && (lost?.time !== params.time || lost?.date !== activeISO)) setLost({ date: activeISO, time: params.time! });
   useEffect(() => {
     if (dropped) go("time", { ...params, date: activeISO, time: undefined, notice: undefined }, "replace");
@@ -156,7 +156,7 @@ export function VisitTimeStep() {
               <p className="text-xs text-muted-foreground">{formatDuration([visit.totalMinutes])} total</p>
             </div>
             <div className="mt-4 flex flex-col gap-4">
-              {failed ? null : !days ? (
+              {failed ? null : !days || checking ? (
                 <Notice>Loading times…</Notice>
               ) : activeDay?.isClosed ? (
                 <Notice>{closedDayMessage(activeDay.closedReason, studioPhone)}</Notice>
@@ -221,10 +221,10 @@ export function VisitTimeStep() {
             </div>
           </section>
         </div>
-        <SummaryPanel when={chosen ? `${dateLabel(activeISO)} · ${chosen.time12}` : null} actionLabel="Continue" onAction={next} disabled={!chosen} />
+        <SummaryPanel when={chosen ? `${dateLabel(activeISO)} · ${chosen.time12}` : null} actionLabel="Continue" onAction={next} disabled={!chosen || checking} />
       </div>
       {sheet && (
-        <Sheet label={row ? row.name : "Select professional"} onClose={closeSheet} className="px-5 pt-5 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
+        <Sheet label={row ? row.name : "Select professional"} onClose={closeSheet} backDepth={row ? 2 : 1} className="px-5 pt-5 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
           {/* Keyed so focus moves to the new view's close button. */}
           <div key={row ? row.serviceId : "all"} className="flex flex-col gap-4">
             <SheetHeader title={row ? row.name : "Select professional"} onClose={closeSheet} />
@@ -232,7 +232,7 @@ export function VisitTimeStep() {
               <ServicePeople
                 serviceId={row.serviceId}
                 onChoose={(personId) => {
-                  if (branch) go("time", { ...params, staff: visit.choose(chooseFor(picks, row.serviceId, personId)) }, "replace");
+                  if (branch) go("time", { ...params, staff: visit.choose(chooseFor(picks, row.serviceId, personId)) }, "shallow");
                   setSheet({ serviceId: null });
                 }}
               />

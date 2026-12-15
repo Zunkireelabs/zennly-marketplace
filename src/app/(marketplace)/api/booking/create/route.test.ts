@@ -387,6 +387,147 @@ describe("ZMKT-73 the booking phone is remembered on the profile", () => {
   });
 });
 
+describe("ZMKT-87 several services are one visit", () => {
+  const PERSON = "33333333-3333-4333-8333-333333333333";
+  const A = goodBody.serviceId;
+  const B = "44444444-4444-4444-8444-444444444444";
+  const noService = Object.fromEntries(Object.entries(goodBody).filter(([k]) => k !== "serviceId"));
+  const visitBody = { ...noService, rows: [{ serviceId: A, therapistId: PERSON }, { serviceId: B, therapistId: null }] };
+  const rows = [
+    { row_index: 0, booking_number: "BK-1", service_name_snapshot: "Manicure", therapist_id: PERSON },
+    { row_index: 1, booking_number: "BK-2", service_name_snapshot: "Threading", therapist_id: null },
+  ];
+  const reply = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
+  const booked = () => reply({ success: true, visit_id: "v1", total: 1350, status: "Pending", rows });
+  const deadlock = () => reply({ success: false, error_code: "RETRY" }, 503);
+
+  beforeEach(() => fetchMock.mockReset().mockImplementation(async () => booked()));
+
+  it("B1: posts every row in pick order to marketplace-create-visit with the request id as the key", async () => {
+    await POST(req(visitBody));
+    expect(fetchMock.mock.calls[0][0]).toBe("https://engine.example.test/functions/v1/marketplace-create-visit");
+    expect(fetchMock.mock.calls[0][1].headers.Authorization).toBe("Bearer test-secret-value");
+    expect(sentToBookx()).toEqual({
+      org_slug: "nuad-thai-spa",
+      branch_id: goodBody.branchId,
+      date: goodBody.date,
+      start_time: goodBody.startTime,
+      rows: [{ service_id: A, therapist_id: PERSON }, { service_id: B, therapist_id: null }],
+      customer: { full_name: "Asha Rai", email: "session@example.com", phone: "+9779800000000", gender: "female" },
+      special_requests: null,
+      gender_preference: null,
+      idempotency_key: REQUEST_ID,
+    });
+  });
+
+  it("B1: one row is today's create-booking call, byte for byte", async () => {
+    await POST(req({ ...goodBody, therapistIds: [PERSON] }));
+    await POST(req({ ...noService, rows: [{ serviceId: A, therapistId: PERSON }] }));
+    const [today, oneRow] = fetchMock.mock.calls;
+    expect(oneRow[0]).toBe(today[0]);
+    expect(oneRow[1].body).toBe(today[1].body);
+    expect(today[0]).toContain("/marketplace-create-booking");
+  });
+
+  it.each([
+    ["no service and no rows", noService],
+    ["empty rows", { ...noService, rows: [] }],
+    ["11 rows", { ...noService, rows: Array.from({ length: 11 }, () => ({ serviceId: A, therapistId: null })) }],
+    ["a bad service id", { ...noService, rows: [{ serviceId: "x", therapistId: null }, { serviceId: B, therapistId: null }] }],
+    ["a bad person id", { ...noService, rows: [{ serviceId: A, therapistId: "any" }, { serviceId: B, therapistId: null }] }],
+    ["a row with no therapistId", { ...noService, rows: [{ serviceId: A }, { serviceId: B, therapistId: null }] }],
+  ])("%s → 400 and nothing is sent", async (_name, body) => {
+    expect((await POST(req(body))).status).toBe(400);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("B7/B10: replies with the visit, and sends one email with its rows", async () => {
+    const json = await (await POST(req(visitBody))).json();
+    expect(json).toEqual({ ok: true, booking: { visit_id: "v1", total: 1350, rows } });
+    await new Promise((r) => setTimeout(r, 0));
+    expect(sendConfirmation).toHaveBeenCalledTimes(1);
+    expect(sendConfirmation.mock.calls[0][0]).toMatchObject({ orgSlug: "nuad-thai-spa", clientRequestId: REQUEST_ID, booking: { total: 1350, rows } });
+  });
+
+  it("B6: a refusal keeps its code and row, books nothing extra and sends no email", async () => {
+    fetchMock.mockImplementation(async () => reply({ success: false, error_code: "ANY_CAPACITY_FULL", row_index: 1 }));
+    expect(await (await POST(req(visitBody))).json()).toMatchObject({ ok: false, errorCode: "ANY_CAPACITY_FULL", rowIndex: 1 });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(sendConfirmation).not.toHaveBeenCalled();
+    expect(profileUpdateMany).not.toHaveBeenCalled();
+  });
+
+  it("RETRY is tried once more with the same key, and can then succeed", async () => {
+    fetchMock.mockImplementationOnce(async () => deadlock());
+    expect((await (await POST(req(visitBody))).json()).ok).toBe(true);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(fetchMock.mock.calls[1][1].body).toBe(fetchMock.mock.calls[0][1].body);
+  });
+
+  it("RETRY twice stops there and says RETRY", async () => {
+    fetchMock.mockImplementation(async () => deadlock());
+    expect(await (await POST(req(visitBody))).json()).toMatchObject({ ok: false, errorCode: "RETRY" });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it("waits about 300 ms before the second try", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
+    fetchMock.mockImplementationOnce(async () => deadlock());
+    const done = POST(req(visitBody));
+    await vi.advanceTimersByTimeAsync(299);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect((await (await done).json()).ok).toBe(true);
+    vi.useRealTimers();
+  });
+
+  it("both tries share one 10 s budget: a hanging second try ends as outcome unknown", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
+    fetchMock
+      .mockImplementationOnce(() => new Promise((resolve) => setTimeout(() => resolve(deadlock()), 9000)))
+      .mockImplementationOnce((_url: string, init: RequestInit) => new Promise((_, reject) => init.signal!.addEventListener("abort", () => reject(new Error("aborted")))));
+    let json: unknown;
+    const done = POST(req(visitBody)).then(async (r) => (json = await r.json()));
+    await vi.advanceTimersByTimeAsync(9999);
+    expect(json).toBeUndefined();
+    await vi.advanceTimersByTimeAsync(1);
+    await done;
+    expect(json).toMatchObject({ ok: false, errorCode: "UNREACHABLE" });
+    vi.useRealTimers();
+  });
+
+  it("a single booking never retries", async () => {
+    fetchMock.mockImplementation(async () => deadlock());
+    await POST(req(goodBody));
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  // ZMKT-93 (B13): a visit's status is top-level, not under booking.
+  const replayed = (status?: string) =>
+    fetchMock.mockImplementation(async () => reply({ success: true, visit_id: "v1", total: 1350, status, rows }));
+  const flush = () => new Promise((r) => setTimeout(r, 0));
+
+  it.each(["Cancelled", "No Show"])("B13: a replayed %s visit is not booked: no email, referral or phone save", async (status) => {
+    replayed(status);
+    const json = await (await POST(req(visitBody))).json();
+    await flush();
+    expect(json).toEqual({ ok: false, errorCode: "BOOKING_CANCELLED", message: "This booking was cancelled by the studio. Please book again." });
+    expect(sendConfirmation).not.toHaveBeenCalled();
+    expect(firstBooking).not.toHaveBeenCalled();
+    expect(profileUpdateMany).not.toHaveBeenCalled();
+  });
+
+  it.each(["Pending", "Confirmed", undefined])("B13: a visit with status %s is booked", async (status) => {
+    replayed(status);
+    expect((await (await POST(req(visitBody))).json()).ok).toBe(true);
+    await flush();
+    expect(sendConfirmation).toHaveBeenCalledTimes(1);
+    expect(firstBooking).toHaveBeenCalledTimes(1);
+    expect(profileUpdateMany).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe("ZMKT-93 a replayed booking the studio has since cancelled", () => {
   const flush = () => new Promise((r) => setTimeout(r, 0));
   const reply = (status?: string) =>

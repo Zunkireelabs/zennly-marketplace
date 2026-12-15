@@ -57,3 +57,8 @@ export function rowPrice(service: PricedService, personId: string | null, person
 export function visitTotal(prices: readonly (number | null)[]): { totalNpr: number; isFrom: boolean } {
   return { totalNpr: prices.reduce<number>((sum, p) => sum + (p ?? 0), 0), isFrom: prices.includes(null) };
 }
+
+/** ZMKT-87: an "Any" row on a staff-priced service costs what the assigned person charges. Unknown price types: false. */
+export function priceMayChange(rows: readonly { serviceId: string; personId: string | null }[], tiered: Set<string> | null | undefined): boolean {
+  return rows.some((r) => r.personId === null && Boolean(tiered?.has(r.serviceId)));
+}

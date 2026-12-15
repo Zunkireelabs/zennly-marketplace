@@ -13,6 +13,10 @@ import type { RowPrice } from "./visit";
 export const linkButtonClass =
   "inline-flex min-h-11 items-center text-sm font-semibold text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:underline";
 
+export function PriceNote() {
+  return <p className="mt-1 text-xs text-muted-foreground">Final price may change depending on who the studio assigns.</p>;
+}
+
 export function Amount({ value }: { value: RowPrice }) {
   if (value === undefined) return <>…</>;
   if (value === null) return <>Price at studio</>;
