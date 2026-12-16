@@ -202,7 +202,7 @@ export function CancelSheet({
 
   return (
     <Sheet label={title} onClose={onClose} backDepth={1} className="gap-5 p-5">
-      <SheetHeader title={title} onClose={onClose} />
+      <SheetHeader title={title} onClose={onClose} announce={outcome !== null} />
       {body}
       <div className="flex flex-col pt-1">{actions}</div>
     </Sheet>

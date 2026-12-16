@@ -199,7 +199,7 @@ function VisitCard({ visit, studio, isUpcoming, unconfirmed, onCancel }: { visit
           const time = row.date === headDate ? formatLookupTimeRange(row.start_time, row.end_time) : d.when;
           return (
             <li key={i} className="py-3 last:pb-0">
-              <div className="flex items-baseline justify-between gap-3">
+              <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
                 <p className="min-w-0 font-medium text-foreground">{d.service}</p>
                 {!shared && d.status && <StatusPill>{d.status}</StatusPill>}
               </div>
