@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 
 export default function TermsPage() {
   return (
-    <LegalPage title="Terms of Use" updated="24 November 2026">
+    <LegalPage title="Terms of Use" updated="16 December 2026">
       <LegalSection title="1. What Zennly is">
         <p>
           Zennly is an online marketplace where you can find spas, salons and wellness studios and book with them.
