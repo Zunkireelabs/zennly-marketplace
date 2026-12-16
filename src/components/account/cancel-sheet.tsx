@@ -40,6 +40,7 @@ export function CancelSheet({
   onClose,
   onConfirm,
   onLogIn,
+  onBookAgain,
 }: {
   visit: Visit;
   studio: ConnectedStudio;
@@ -47,6 +48,7 @@ export function CancelSheet({
   onClose: () => void;
   onConfirm: () => void;
   onLogIn: () => void;
+  onBookAgain: () => void;
 }) {
   const info = selfServiceOf(visit);
   const phone = info?.phone ?? null;
@@ -97,7 +99,7 @@ export function CancelSheet({
           Done
         </button>
         {/* replace: takes over the sheet's own history entry, or Back would stop on Appointments twice. */}
-        <Link replace href={bookUrl(visit.slug, "services", { branch: info?.branchId ?? undefined, service: serviceIds.join(",") || undefined })} className={primary}>
+        <Link replace onClick={onBookAgain} href={bookUrl(visit.slug, "services", { branch: info?.branchId ?? undefined, service: serviceIds.join(",") || undefined })} className={primary}>
           Book again
         </Link>
       </div>

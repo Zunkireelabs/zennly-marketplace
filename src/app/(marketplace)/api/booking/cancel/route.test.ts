@@ -291,20 +291,32 @@ describe("ZMKT-113 a lost reply from bookX", () => {
   });
 });
 
-describe("ZMKT-113 expectedStart", () => {
-  const body = (expectedStart: unknown) => ({ providerSlug: "samis", bookingNumber: "BK-1", idempotencyKey: key, expectedStart });
+describe("ZMKT-113 expectedStarts", () => {
+  const body = (expectedStarts: unknown) => ({ providerSlug: "samis", bookingNumber: "BK-1", idempotencyKey: key, expectedStarts });
+  const starts = (n: number) => Array.from({ length: n }, () => "2026-12-20T14:00");
 
-  it("is passed to bookX as expected_start", async () => {
-    await call(body("2026-12-20T14:00"));
-    expect(JSON.parse(bookx.mock.calls[0][0].body).expected_start).toBe("2026-12-20T14:00");
+  it.each([
+    ["one", ["2026-12-20T14:00"]],
+    ["two at the same minute", ["2026-12-20T14:00", "2026-12-20T14:00"]],
+    ["twenty", starts(20)],
+  ])("is passed to bookX as expected_starts (%s)", async (_, value) => {
+    await call(body(value));
+    expect(JSON.parse(bookx.mock.calls[0][0].body).expected_starts).toEqual(value);
   });
 
   it("is left out when the browser sent none", async () => {
     expect((await (await call()).json()).ok).toBe(true);
-    expect(JSON.parse(bookx.mock.calls[0][0].body)).not.toHaveProperty("expected_start");
+    expect(JSON.parse(bookx.mock.calls[0][0].body)).not.toHaveProperty("expected_starts");
   });
 
-  it.each(["", "2026-12-20", "2026-12-20 14:00", "2026-12-20T14:00:00", "2026-12-20T14:00Z", "2026-13-20T14:00", "2026-12-20T24:00", "2026-12-20T14:60", " 2026-12-20T14:00", null, 5])("malformed (%j): INVALID_REQUEST, nothing sent", async (value) => {
+  it.each<[unknown]>([
+    ...["", "2026-12-20", "2026-12-20 14:00", "2026-12-20T14:00:00", "2026-12-20T14:00Z", "2026-13-20T14:00", "2026-12-20T24:00", "2026-12-20T14:60", " 2026-12-20T14:00", null, 5].map((bad): [unknown] => [[bad]]),
+    [["2026-12-20T14:00", "soon"]],
+    [[]],
+    [starts(21)],
+    ["2026-12-20T14:00"],
+    [null],
+  ])("malformed, empty or over 20 (%j): INVALID_REQUEST, nothing sent", async (value) => {
     const res = await call(body(value));
     expect(res.status).toBe(400);
     expect((await res.json()).errorCode).toBe("INVALID_REQUEST");

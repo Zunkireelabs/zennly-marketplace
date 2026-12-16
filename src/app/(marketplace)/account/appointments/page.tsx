@@ -1,16 +1,16 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { useStudioHistory, type ConnectedStudio } from "@/components/account/account-data-provider";
-import { CallLink, CancelSheet, type CancelState } from "@/components/account/cancel-sheet";
+import { CallLink, CancelSheet } from "@/components/account/cancel-sheet";
 import { StatusPill } from "@/components/account/status-pill";
 import { useAuth } from "@/lib/auth/auth-provider";
-import { createCanceller, reasonLine, selfServiceOf, splitAppointments, type Visit } from "@/lib/account/appointments";
+import { createCancelStore, reasonLine, selfServiceOf, splitAppointments, type CancelEntry, type Visit } from "@/lib/account/appointments";
 import { bookingDetail, formatLookupDate, formatLookupTimeRange, type DetailRow } from "@/lib/account/studio-lookup";
 
-// Outside the component, so a visit's idempotency key outlives leaving and reopening this page.
-const cancelVisit = createCanceller();
+// Outside the component, so a cancel, its answer and its idempotency key outlive leaving and reopening this page.
+const cancels = createCancelStore();
 
 /**
  * Every visit across every studio: Upcoming soonest first, then Past (which holds cancelled ones)
@@ -20,10 +20,29 @@ const cancelVisit = createCanceller();
  */
 export default function AppointmentsPage() {
   const { connectedStudios, results, loading, unreachable, reload } = useStudioHistory();
-  const { openLogin } = useAuth();
-  const [sheet, setSheet] = useState<{ visit: Visit; studio: ConnectedStudio; state: CancelState } | null>(null);
-  // Confirmed cancelled by the server this session: shown so even if the reload is slow or fails.
-  const [cancelled, setCancelled] = useState<ReadonlySet<string>>(new Set());
+  const { user, openLogin } = useAuth();
+  const userId = user?.id ?? "";
+  const { entries, cancelled, changes } = useSyncExternalStore(cancels.subscribe, () => cancels.get(userId), () => cancels.get(userId));
+  // The visit whose sheet is open: tapped, or brought back by an answer they haven't seen.
+  const [opened, setOpened] = useState<{ userId: string; visit: Visit; studio: ConnectedStudio } | null>(null);
+  // A moment between one sheet closing and the next answer appearing, or a double tap on close would dismiss it unread.
+  const [quiet, setQuiet] = useState(false);
+  useEffect(() => {
+    if (!quiet) return;
+    const timer = setTimeout(() => setQuiet(false), 500);
+    return () => clearTimeout(timer);
+  }, [quiet]);
+  useEffect(() => {
+    if (cancels.takeReload(userId)) reload();
+  }, [changes, userId, reload]);
+  // Book again leaves with the sheet still open (it takes over the sheet's history entry), so its answer is closed on the way out.
+  const bookingAgain = useRef<string | null>(null);
+  useEffect(
+    () => () => {
+      if (bookingAgain.current) cancels.close(userId, bookingAgain.current);
+    },
+    [userId]
+  );
 
   const { upcoming, past } = useMemo(
     () =>
@@ -39,17 +58,25 @@ export default function AppointmentsPage() {
   );
   const total = upcoming.length + past.length;
 
-  async function confirmCancel() {
-    if (!sheet) return;
-    const { visit } = sheet;
-    const show = (state: CancelState) => setSheet((s) => (s?.visit.key === visit.key ? { ...s, state } : s));
-    show("sending");
-    const outcome = await cancelVisit(visit);
-    if (outcome.kind === "cancelled") {
-      setCancelled((set) => new Set([...set, ...visit.active.map((b) => `${visit.slug}:${b.booking_number}`)]));
-    }
-    if (outcome.kind === "cancelled" || outcome.kind === "refused") reload();
-    show(outcome);
+  const mine = opened?.userId === userId ? opened : null;
+  if (!mine && !quiet) {
+    // Held in state once shown, so a second answer landing can't swap the sheet they are reading.
+    const due = [...entries.values()].find((e) => e.state !== "sending" && !e.seen);
+    const studio = due && connectedStudios.find((s) => s.slug === due.visit.slug);
+    if (due && studio) setOpened({ userId, visit: due.visit, studio });
+  }
+  const sheetKey = mine?.visit.key;
+  const entry = sheetKey === undefined ? undefined : entries.get(sheetKey);
+  let sheetVisit = entry?.visit ?? mine?.visit;
+  if (entry && entry.state !== "sending" && entry.state.kind === "unconfirmed") {
+    // Try again sends what the sheet shows, so show the booking as last read, unless nothing is left of it.
+    sheetVisit = [...upcoming, ...past].find((v) => v.key === sheetKey && v.active.length > 0) ?? sheetVisit;
+  }
+
+  function closeSheet() {
+    if (sheetKey !== undefined) cancels.close(userId, sheetKey);
+    setOpened(null);
+    setQuiet(true);
   }
 
   const cards = (visits: Visit[], isUpcoming: boolean) => (
@@ -58,7 +85,13 @@ export default function AppointmentsPage() {
         const studio = connectedStudios.find((s) => s.slug === visit.slug)!;
         return (
           <li key={visit.key}>
-            <VisitCard visit={visit} studio={studio} isUpcoming={isUpcoming} onCancel={() => setSheet({ visit, studio, state: "ask" })} />
+            <VisitCard
+              visit={visit}
+              studio={studio}
+              isUpcoming={isUpcoming}
+              unconfirmed={isUpcoming && isUnconfirmed(entries.get(visit.key))}
+              onCancel={() => setOpened({ userId, visit, studio })}
+            />
           </li>
         );
       })}
@@ -120,12 +153,19 @@ export default function AppointmentsPage() {
         </>
       )}
 
-      {sheet && (
+      {mine && sheetVisit && (
         <CancelSheet
-          {...sheet} onClose={() => setSheet(null)} onConfirm={confirmCancel}
+          visit={sheetVisit}
+          studio={mine.studio}
+          state={entry?.state ?? "ask"}
+          onClose={closeSheet}
+          onConfirm={() => void cancels.confirm(userId, sheetVisit)}
           onLogIn={() => {
-            setSheet(null);
+            closeSheet();
             openLogin();
+          }}
+          onBookAgain={() => {
+            bookingAgain.current = sheetVisit.key;
           }}
         />
       )}
@@ -133,7 +173,9 @@ export default function AppointmentsPage() {
   );
 }
 
-function VisitCard({ visit, studio, isUpcoming, onCancel }: { visit: Visit; studio: ConnectedStudio; isUpcoming: boolean; onCancel: () => void }) {
+const isUnconfirmed = (entry: CancelEntry | undefined) => entry !== undefined && entry.state !== "sending" && entry.state.kind === "unconfirmed";
+
+function VisitCard({ visit, studio, isUpcoming, unconfirmed, onCancel }: { visit: Visit; studio: ConnectedStudio; isUpcoming: boolean; unconfirmed: boolean; onCancel: () => void }) {
   const info = isUpcoming ? selfServiceOf(visit) : null;
   const date = formatLookupDate(visit.rows[0].date);
   const statuses = visit.rows.map((r) => bookingDetail(r).status);
@@ -166,8 +208,10 @@ function VisitCard({ visit, studio, isUpcoming, onCancel }: { visit: Visit; stud
         })}
       </ul>
 
-      {info &&
-        (info.canCancel ? (
+      {unconfirmed && <p className="mt-4 text-sm font-medium">We couldn&rsquo;t confirm your last cancellation.</p>}
+
+      {(info || unconfirmed) &&
+        (!info || info.canCancel || unconfirmed ? (
           <button
             type="button"
             onClick={onCancel}

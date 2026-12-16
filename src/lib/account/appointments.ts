@@ -111,11 +111,11 @@ export function reasonLine(code: string | null, cutoffHours: number | null): str
   }
 }
 
-/** "YYYY-MM-DDTHH:MM" of the start the cancel sheet shows, or undefined when it can't be read. */
-function expectedStartOf(visit: Visit): string | undefined {
-  const first = visit.active[0];
-  const start = `${text(first?.date)}T${text(first?.start_time).slice(0, 5)}`;
-  return /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])T([01]\d|2[0-3]):[0-5]\d$/.test(start) ? start : undefined;
+/** "YYYY-MM-DDTHH:MM" of every service the cancel sheet shows, or undefined when bookX couldn't be sent the whole list. */
+function expectedStartsOf(visit: Visit): string[] | undefined {
+  const starts = visit.active.map((r) => `${text(r.date)}T${text(r.start_time).slice(0, 5)}`);
+  const readable = starts.every((s) => /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])T([01]\d|2[0-3]):[0-5]\d$/.test(s));
+  return readable && starts.length >= 1 && starts.length <= 20 ? starts : undefined;
 }
 
 export type CancelOutcome =
@@ -155,7 +155,7 @@ export function createCanceller(newId: () => string = () => crypto.randomUUID())
       const res = await fetch("/api/booking/cancel", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ providerSlug: visit.slug, ...attempt, expectedStart: expectedStartOf(visit) }),
+        body: JSON.stringify({ providerSlug: visit.slug, ...attempt, expectedStarts: expectedStartsOf(visit) }),
         signal: AbortSignal.timeout(30_000),
       });
       // Read whatever the status: our route sends the same body with its 401, 403, 400 and 503.
@@ -179,5 +179,77 @@ export function createCanceller(newId: () => string = () => crypto.randomUUID())
       phone: text(reply?.phone) || null,
       cutoffHours: typeof reply?.cutoffHours === "number" ? reply.cutoffHours : null,
     };
+  };
+}
+
+export type CancelEntry = {
+  /** The visit as it was sent. */
+  visit: Visit;
+  state: "sending" | CancelOutcome;
+  /** The customer has closed the sheet on this answer. Only an unconfirmed one is kept after that. */
+  seen: boolean;
+};
+
+export type CancelSession = {
+  /** By visit key. */
+  entries: ReadonlyMap<string, CancelEntry>;
+  /** "slug:booking_number" the server confirmed cancelled: shown so even if the reload is slow or fails. */
+  cancelled: ReadonlySet<string>;
+  /** Goes up with every answer after which the list may be out of date. */
+  changes: number;
+};
+
+const NO_SESSION: CancelSession = { entries: new Map(), cancelled: new Set(), changes: 0 };
+
+/**
+ * ZMKT-113: every cancel of this page session and its answer, so an answer that lands after the sheet or the
+ * whole page is gone can still be shown. Kept per customer: whoever signs in next on the tab sees none of it.
+ */
+export function createCancelStore(newId?: () => string) {
+  const sessions = new Map<string, { snap: CancelSession; send: ReturnType<typeof createCanceller>; reloaded: number }>();
+  const listeners = new Set<() => void>();
+  const of = (userId: string) => {
+    let s = sessions.get(userId);
+    if (!s) sessions.set(userId, (s = { snap: NO_SESSION, send: createCanceller(newId), reloaded: 0 }));
+    return s;
+  };
+  const put = (userId: string, key: string, entry: CancelEntry | null, patch: Partial<CancelSession> = {}) => {
+    const s = of(userId);
+    const entries = new Map(s.snap.entries);
+    if (entry) entries.set(key, entry);
+    else entries.delete(key);
+    s.snap = { ...s.snap, ...patch, entries };
+    listeners.forEach((l) => l());
+  };
+
+  return {
+    subscribe(listener: () => void) {
+      listeners.add(listener);
+      return () => void listeners.delete(listener);
+    },
+    get: (userId: string): CancelSession => sessions.get(userId)?.snap ?? NO_SESSION,
+    async confirm(userId: string, visit: Visit): Promise<void> {
+      const s = of(userId);
+      if (s.snap.entries.get(visit.key)?.state === "sending") return;
+      put(userId, visit.key, { visit, state: "sending", seen: false });
+      // Whatever goes wrong, the visit must not stay on "Cancelling…" for good.
+      const state = await s.send(visit).catch((): CancelOutcome => ({ kind: "unconfirmed" }));
+      const cancelled =
+        state.kind === "cancelled" ? new Set([...s.snap.cancelled, ...visit.active.map((b) => `${visit.slug}:${b.booking_number}`)]) : s.snap.cancelled;
+      put(userId, visit.key, { visit, state, seen: false }, { cancelled, changes: s.snap.changes + (state.kind === "signed-out" ? 0 : 1) });
+    },
+    /** The customer closed this visit's sheet. A cancel still running keeps its answer for later. */
+    close(userId: string, key: string) {
+      const entry = sessions.get(userId)?.snap.entries.get(key);
+      if (!entry || entry.state === "sending") return;
+      put(userId, key, entry.state.kind === "unconfirmed" ? { ...entry, seen: true } : null);
+    },
+    /** True once per new answer: the list should be read again. */
+    takeReload(userId: string): boolean {
+      const s = sessions.get(userId);
+      if (!s || s.reloaded === s.snap.changes) return false;
+      s.reloaded = s.snap.changes;
+      return true;
+    },
   };
 }

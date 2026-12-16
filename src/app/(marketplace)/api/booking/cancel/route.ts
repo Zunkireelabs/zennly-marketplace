@@ -20,8 +20,8 @@ const Body = z.object({
   providerSlug: z.string().min(1).max(200),
   bookingNumber: z.string().min(1).max(100),
   idempotencyKey: z.string().uuid(),
-  // ZMKT-113: the start the customer was shown. bookX refuses with BOOKING_CHANGED if it has moved since.
-  expectedStart: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])T([01]\d|2[0-3]):[0-5]\d$/).optional(),
+  // ZMKT-113: the start of every service the customer was shown. bookX refuses with BOOKING_CHANGED on any difference.
+  expectedStarts: z.array(z.string().regex(/^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])T([01]\d|2[0-3]):[0-5]\d$/)).min(1).max(20).optional(),
 });
 
 // One time budget for the whole call: every email and every retry included.
@@ -98,7 +98,7 @@ export async function POST(request: NextRequest) {
       const res = await fetch(`${functionsUrl}/marketplace-cancel-booking`, {
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${secret}` },
-        body: JSON.stringify({ org_slug: orgSlug, booking_number: body.bookingNumber, email, idempotency_key: body.idempotencyKey, expected_start: body.expectedStart }),
+        body: JSON.stringify({ org_slug: orgSlug, booking_number: body.bookingNumber, email, idempotency_key: body.idempotencyKey, expected_starts: body.expectedStarts }),
         signal: AbortSignal.timeout(Math.min(limitMs, Math.max(0, deadline - Date.now()))),
       });
       const raw = await res.text();
