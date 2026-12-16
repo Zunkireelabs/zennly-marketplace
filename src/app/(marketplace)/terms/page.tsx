@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 
 export default function TermsPage() {
   return (
-    <LegalPage title="Terms of Use" updated="24 November 2026">
+    <LegalPage title="Terms of Use" updated="16 December 2026">
       <LegalSection title="1. What Zennly is">
         <p>
           Zennly is an online marketplace where you can find spas, salons and wellness studios and book with them.
@@ -44,8 +44,8 @@ export default function TermsPage() {
             confirmation is what counts.
           </li>
           <li>
-            Cancellation, refunds and complaints about a service go to the studio first. We will help where we
-            reasonably can; email info@zennly.io. This help is not a guarantee of any outcome.
+            You can cancel some bookings online in your account. Otherwise, cancellation, refunds and complaints
+            about a service go to the studio first. We will help where we reasonably can; email info@zennly.io. This help is not a guarantee of any outcome.
           </li>
         </LegalList>
       </LegalSection>

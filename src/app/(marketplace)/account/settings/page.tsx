@@ -117,7 +117,7 @@ function DeleteAccount() {
       </p>
       <p className="mt-2 text-sm text-muted-foreground">
         Your bookings stay with the studios themselves — deleting this account doesn&rsquo;t cancel
-        an appointment. Contact the studio directly for that.
+        an appointment. Cancel it first in Appointments, or contact the studio.
       </p>
 
       {!open ? (

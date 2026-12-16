@@ -5,6 +5,7 @@ import { isSameOriginJson, noStore } from "@/lib/supabase/api";
 import { prisma } from "@/lib/prisma";
 import { mergeLookupResults, type LookupResult } from "@/lib/account/studio-lookup";
 import { emptyResult, lookupOne } from "@/lib/account/studio-lookup-fetch";
+import { verifiedEmails } from "@/lib/account/verified-emails";
 
 /**
  * A logged-in customer's past/upcoming bookings and membership at one or more engine-connected
@@ -22,8 +23,8 @@ import { emptyResult, lookupOne } from "@/lib/account/studio-lookup-fetch";
  *
  * Fans out over EVERY verified email (ProfileFactor, kind:'email'), not just the current session
  * email, and merges per org — this is what keeps a customer's history intact across an email
- * change (see src/lib/account/studio-lookup.ts#mergeLookupResults for the merge rule; dedup,
- * membership-conflict handling, and the 10-factor cap all live there, not here). BOTH call sites
+ * change (see src/lib/account/studio-lookup.ts#mergeLookupResults for the merge rule; dedup
+ * and membership-conflict handling live there; the 10-factor cap lives in verified-emails.ts). BOTH call sites
  * below fan out over factors identically — fixing only one would leave the studio page silently
  * losing history after an email change while /account kept it, a discrepancy that would read as a
  * provider-page bug and get hunted in the wrong place.
@@ -39,23 +40,6 @@ const Body = z.union([
   z.object({ providerSlug: z.string().min(1).max(200) }),
   z.object({ providerSlugs: z.array(z.string().min(1).max(200)).min(1).max(50) }),
 ]);
-
-const MAX_FACTORS = 10;
-
-/** Every verified email for this user, session email first (so it wins membership ties in
- * mergeLookupResults), then other verified factors oldest-first, deduped, capped at MAX_FACTORS —
- * bounding the slugs × emails product, same reasoning as the existing 50-slug cap: so it's
- * bounded, not because anyone will reach it. */
-async function verifiedEmails(userId: string, sessionEmail: string | undefined): Promise<string[]> {
-  if (!prisma) return sessionEmail ? [sessionEmail] : [];
-  const factors = await prisma.profileFactor.findMany({
-    where: { userId, kind: "email" },
-    orderBy: { verifiedAt: "asc" },
-    select: { value: true },
-  });
-  const ordered = sessionEmail ? [sessionEmail, ...factors.map((f) => f.value)] : factors.map((f) => f.value);
-  return Array.from(new Set(ordered)).slice(0, MAX_FACTORS);
-}
 
 async function lookupOrgAcrossEmails(
   orgSlug: string,

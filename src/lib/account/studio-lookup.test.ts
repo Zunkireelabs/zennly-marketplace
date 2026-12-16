@@ -364,3 +364,25 @@ describe("plain formatting", () => {
     expect(membershipStatusLabel("lapsed")).toBe("Expired");
   });
 });
+
+describe("mergeLookupResults: self_service (ZMKT-110)", () => {
+  const result = (bookings: LookupRow[]): LookupResult => ({ found: true, reachable: true, bookings, membership: null, packages: [], vouchers: [], totalVisits: 0, referralEarnings: 0 });
+  const owner = { booking_number: "BK-1", self_service: { can_cancel: true, reason: null } };
+  const lateOwner = { booking_number: "BK-1", self_service: { can_cancel: false, reason: "TOO_LATE" } };
+  const other = { booking_number: "BK-1", self_service: { can_cancel: false, reason: "NOT_MARKETPLACE" } };
+  const merged = (...rows: LookupRow[]) => mergeLookupResults(rows.map((r) => result([r]))).bookings;
+
+  it("keeps the owner's row whichever email came first", () => {
+    expect(merged(other, owner)).toEqual([owner]);
+    expect(merged(owner, other)).toEqual([owner]);
+    expect(merged(other, lateOwner)).toEqual([lateOwner]);
+    expect(merged(other, owner, other)).toEqual([owner]);
+  });
+  it("rows without self_service behave as before: the first one wins", () => {
+    const a = { booking_number: "BK-1", status: "Confirmed" };
+    const b = { booking_number: "BK-1", status: "Completed" };
+    expect(merged(a, b)).toEqual([a]);
+    expect(merged(other, a)).toEqual([other]);
+    expect(merged(other, other)).toEqual([other]);
+  });
+});

@@ -113,7 +113,9 @@ export function Sheet({
       const first = items[0];
       const last = items[items.length - 1];
       const active = document.activeElement;
-      if (e.shiftKey && (active === first || !dialogRef.current.contains(active))) {
+      // A focusable title (SheetHeader `announce`) sits before the first button: Shift+Tab from it must not leave the dialog.
+      const atTitle = !!active?.matches("h2[tabindex='-1']");
+      if (e.shiftKey && (active === first || atTitle || !dialogRef.current.contains(active))) {
         e.preventDefault();
         last.focus();
       } else if (!e.shiftKey && (active === last || !dialogRef.current.contains(active))) {
@@ -145,11 +147,20 @@ export function Sheet({
   );
 }
 
-/** A sheet's title with a 44px close button. */
-export function SheetHeader({ title, onClose }: { title: string; onClose: () => void }) {
+/**
+ * A sheet's title with a 44px close button. `announce` moves focus to the title (and so reads it out) each time
+ * it turns true or the title changes: for a sheet whose content is replaced by an answer.
+ */
+export function SheetHeader({ title, onClose, announce = false }: { title: string; onClose: () => void; announce?: boolean }) {
+  const titleRef = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    if (announce) titleRef.current?.focus();
+  }, [announce, title]);
   return (
     <div className="flex items-center justify-between gap-3">
-      <h2 className="min-w-0 text-xl font-semibold">{title}</h2>
+      <h2 ref={titleRef} tabIndex={announce ? -1 : undefined} className="min-w-0 text-xl font-semibold focus:outline-none">
+        {title}
+      </h2>
       <button
         type="button"
         autoFocus

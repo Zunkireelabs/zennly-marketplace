@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { bookedWhen, type BookedSummary } from "@/lib/booking/booked-summary";
 import { minutesToTime12, timeToMinutes } from "@/lib/booking/engine-availability";
-import { changeOrCancelText } from "@/lib/booking/engine-errors";
+import { cancelLine } from "@/lib/booking/cancel-deadline";
 import { CheckIcon, StarIcon } from "@/components/provider/icons";
 import { Price } from "@/components/ui/price";
 import { formatDuration } from "@/lib/providers";
@@ -50,7 +50,7 @@ export function DoneStep() {
           {booked.priceMayChange && <PriceNote />}
         </div>
       )}
-      <p className="text-sm text-muted-foreground">{changeOrCancelText(studioPhone)}</p>
+      <p className="text-sm text-muted-foreground">{cancelLine(engine.cancelCutoffHours, booked?.date, booked?.startTime, studioPhone)}</p>
       <p className="text-xs text-muted-foreground">The studio has received your booking.</p>
       <Link href={`/providers/${provider.slug}`} className={`${primaryButtonClass} flex items-center justify-center`}>
         Done
