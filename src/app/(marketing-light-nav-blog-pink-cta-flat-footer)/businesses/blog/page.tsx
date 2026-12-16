@@ -1,6 +1,8 @@
 import { GeneratedPage } from "@/components/marketing/generated-page";
-import { FOOTER_INLINE, HEAD, MAIN, TAIL } from "@/components/marketing/pages/generated/blog";
+import { businessPosts } from "@/lib/business-blog/posts";
+import { indexPage } from "@/lib/business-blog/template";
 
 export default function Page() {
-  return <GeneratedPage head={HEAD} main={MAIN} tail={TAIL} footerInline={FOOTER_INLINE} />;
+  const { head, main } = indexPage(businessPosts());
+  return <GeneratedPage head={head} main={main} tail="" footerInline />;
 }

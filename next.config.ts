@@ -167,6 +167,8 @@ const nextConfig: NextConfig = {
   // Standalone output: the Docker image copies only the traced server bundle,
   // not the full node_modules tree. Required for the production Dockerfile.
   output: "standalone",
+  // Read from disk by path, so the tracer has to be told to ship them.
+  outputFileTracingIncludes: { "/sitemap.xml": ["./src/content/business-blog/*.json"] },
 
   // "*.ngrok-free.dev" for testing features the LAN address cannot reach: geolocation and OAuth
   // both require a SECURE origin, and http://192.168.1.x is not one — only localhost and https

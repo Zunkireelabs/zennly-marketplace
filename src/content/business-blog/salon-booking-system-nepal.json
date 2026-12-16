@@ -1,0 +1,101 @@
+{
+  "title": "Salon Booking System in Nepal: Stop Phone Bookings | Zennly",
+  "h1": "How to take salon and beauty parlour bookings without phone calls",
+  "description": "Take salon and beauty parlour bookings online without phone calls: schedule stylists across branches and stop double-bookings. Guide for Nepal.",
+  "published": "2026-09-30",
+  "updated": "2026-10-04",
+  "category": "Salons",
+  "categoryAnchor": "salons",
+  "readTime": "4 min read",
+  "subtitle": "A salon booking system lets clients book online by branch, service and stylist, refuses double-bookings, and records every payment against the booking, across every branch.",
+  "excerpt": "How salons and beauty parlours in Nepal can take appointments online, schedule stylists across branches and stop double-bookings.",
+  "image": "/businesses/assets/images/solution-showcase-salon-3.png",
+  "imageAlt": "Zennly staff transfer card showing a stylist moving from one branch to another",
+  "sidebarCta": {
+    "heading": "Running a salon or beauty parlour?",
+    "text": "See salon booking and staff scheduling in Zennly."
+  },
+  "bottomCta": {
+    "heading": "Running a salon or beauty parlour?",
+    "text": "Book a 20-minute demo and see salon booking and staff scheduling in Zennly."
+  },
+  "body": "<p><strong>The best way for a salon or beauty parlour in Nepal to take bookings without phone calls is a booking system that lets clients book online by branch, service and stylist, refuses double-bookings, and records every payment against the booking. Zennly does this across multiple branches.</strong></p>\n\n<p>Most salons and beauty parlours in Nepal still run on the same three tools: a paper appointment book, phone calls and WhatsApp messages. It works until a stylist is double-booked, a regular turns up to find her slot given away, or the owner cannot tell what a branch earned yesterday.</p>\n<h2>Why the appointment book breaks down</h2>\n<p>A paper book shows one person&rsquo;s view of the day. It does not tell the second branch what the first one promised, it cannot stop two people booking the same stylist, and it cannot answer calls at 10 pm. As soon as you have more than one chair filling up, the gaps show.</p>\n<h2>What a salon booking system should do</h2>\n<ul>\n<li><strong>Let clients book online</strong> &ndash; pick a branch, a service and a time, and get a booking number back.</li>\n<li><strong>Schedule by stylist</strong> &ndash; so the right person is always attached to the right service.</li>\n<li><strong>Refuse clashes</strong> &ndash; a slot that is taken stays taken, across every branch.</li>\n<li><strong>Track payments</strong> &ndash; cash, card and online recorded against each booking.</li>\n<li><strong>Control discounts</strong> &ndash; requests approved by a manager, with a record.</li>\n</ul>\n<h2>Managing stylists across branches</h2>\n<p>Stylists often work at more than one location. Scheduling a transfer in advance, instead of texting the branch manager, keeps both branches&rsquo; calendars accurate. See how <a href=\"/businesses/features/staff-management\">staff scheduling and transfers</a> work.</p>\n<h2>Start with the basics</h2>\n<p>You do not need to change everything at once. Many salons begin with online booking and payment tracking, then add discount approval and reports. <a href=\"/businesses/solutions/salon\">See how Zennly works for salons and beauty parlours</a>.</p>\n\n<h2>Salon booking in Nepal: what to plan for</h2>\n<p>Many salons and beauty parlours in Kathmandu, Lalitpur and Pokhara get their busiest days around the Dashain and Tihar festivals and the wedding season. Those are the days a paper book fails first. Set up stylists, services and prices before the rush, and let clients book online so the phone line is free for exceptions.</p>",
+  "faq": [
+    {
+      "question": "How can a salon in Nepal take bookings without phone calls?",
+      "answer": "Use booking software that lets clients choose a branch, service and stylist online and get a booking number back. The slot is then locked, so the same stylist cannot be booked twice."
+    },
+    {
+      "question": "What should salon booking software in Nepal track?",
+      "answer": "It should track bookings by stylist, payments by method (cash, card or online), discounts with manager approval, and revenue per branch."
+    }
+  ],
+  "related": [
+    {
+      "url": "/businesses/blog/google-business-profile-for-salons-and-spas-in-nepal",
+      "label": "Google Business Profile for salons and spas"
+    },
+    {
+      "url": "/businesses/blog/salon-enquiry-management-nepal",
+      "label": "Salon enquiry management: turn enquiries into bookings"
+    },
+    {
+      "url": "/businesses/blog/salon-management-software",
+      "label": "Salon management software: features and how to choose"
+    },
+    {
+      "url": "/businesses/blog/stop-taking-bookings-on-whatsapp-nepal",
+      "label": "Why salons and spas should stop taking bookings on WhatsApp"
+    },
+    {
+      "url": "/businesses/solutions/salon",
+      "label": "Salon and beauty parlour booking software for Nepal"
+    },
+    {
+      "url": "/businesses/blog/how-to-choose-booking-software-nepal",
+      "label": "How to choose booking software in Nepal"
+    },
+    {
+      "url": "/businesses/case-study",
+      "label": "Case study: a four-branch spa on Zennly"
+    },
+    {
+      "url": "/businesses/solutions/barbershop",
+      "label": "Barbershop booking software for Nepal"
+    },
+    {
+      "url": "/businesses/solutions/bridal-makeup",
+      "label": "Bridal and makeup studio booking software"
+    },
+    {
+      "url": "/businesses/nepal/kathmandu",
+      "label": "Booking software in Kathmandu"
+    }
+  ],
+  "keepReading": [
+    {
+      "url": "/businesses/blog/barbershop-booking-app-nepal",
+      "image": "/businesses/assets/images/solution-hero-barbershop.jpg",
+      "tag": "Barbershops",
+      "title": "Barbershop booking app in Nepal: appointments, walk-ins and barber schedules",
+      "readTime": "4 min read",
+      "tone": 1
+    },
+    {
+      "url": "/businesses/blog/bridal-makeup-artist-booking-nepal",
+      "image": "/businesses/assets/images/solution-hero-bridal-makeup.jpg",
+      "tag": "Bridal & Makeup",
+      "title": "Bridal makeup booking in Nepal: managing wedding-season dates and deposits",
+      "readTime": "5 min read",
+      "tone": 3
+    },
+    {
+      "url": "/businesses/blog/best-salon-software-nepal",
+      "image": "/businesses/assets/images/solution-hero-salon.png",
+      "tag": "Buying guide",
+      "title": "Best salon software in Nepal: how to choose the right one in 2026",
+      "readTime": "6 min read",
+      "tone": 5
+    }
+  ]
+}

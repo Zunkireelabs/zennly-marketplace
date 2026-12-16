@@ -1,0 +1,97 @@
+{
+  "title": "Nail Studio Booking Software Nepal: Book Online | Zennly",
+  "h1": "Nail studio booking software in Nepal: appointments, technicians and payments",
+  "description": "Nail studio booking software for Nepal: clients book a technician online, deposits, multi-session packages and follow-up reminders, from one studio to many.",
+  "published": "2026-10-28",
+  "updated": "2026-11-04",
+  "category": "Salons",
+  "categoryAnchor": "salons",
+  "readTime": "5 min read",
+  "subtitle": "A nail studio runs smoothly when clients book a named technician and time online, every booking is checked against the schedule, and every payment is recorded.",
+  "excerpt": "How nail studios in Nepal can take appointments online, schedule each technician, stop double-bookings and track every payment.",
+  "image": "/businesses/assets/images/solution-showcase-salon-3.png",
+  "imageAlt": "Zennly staff transfer card showing a stylist moving from one branch to another",
+  "sidebarCta": {
+    "heading": "Running a nail studio?",
+    "text": "Book a 20-minute demo and see technician booking and payments for your studio."
+  },
+  "bottomCta": {
+    "heading": "Running a nail studio?",
+    "text": "Book a 20-minute demo and see technician booking and payments for your studio."
+  },
+  "body": "<p><strong>A nail studio runs smoothly when clients book a named technician and a time online, each booking is checked against the schedule, and every payment is recorded as it happens.</strong></p>\n<p><em>The scene below is a typical one, not a single named customer.</em></p>\n<h2>The Saturday rush</h2>\n<p>Gel, extensions, nail art and manicures all take different lengths of time. The phone rings, clients message on Instagram and walk-ins sit waiting. Two bookings land on the same technician, one client is left waiting for an hour, and the register does not show who paid for what.</p>\n<h2>What goes wrong in a nail studio</h2>\n<ul><li><strong>Different service lengths</strong> that the diary does not account for.</li><li><strong>Bookings from many places:</strong> phone, Instagram, WhatsApp and walk-ins.</li><li><strong>Unrecorded discounts and part-payments</strong> at the counter.</li></ul>\n<h2>How it is solved</h2>\n<p>Clients book the service, the technician and a free slot through <a href=\"/businesses/features/booking\">online booking</a>. Each booking checks the staff member and time, so there are no clashes. Payments, including part-payments, are recorded with the booking, and <a href=\"/businesses/features/discount-management\">discounts need approval</a>. Sell <a href=\"/businesses/features/packages\">packages</a> and <a href=\"/businesses/features/vouchers\">gift vouchers</a> and always know the balance.</p>\n<h2>One studio or many</h2>\n<p>Zennly works for a single studio and grows with you to several branches. See <a href=\"/businesses/solutions/salon\">software for salons and beauty parlours</a>.</p>\n<h2>A quick fix you can start today</h2>\n<ol><li>Give every service a realistic duration.</li><li>Put one booking link in your Instagram bio.</li><li>Record every payment when it is taken.</li></ol>\n<p>Read the <a href=\"/businesses/blog/salon-appointment-app-nepal\">salon appointment app guide</a>, or <a href=\"#try-free\" data-trial-open>try the free Zennly demo</a>.</p>",
+  "faq": [
+    {
+      "question": "What booking software works for a nail studio in Nepal?",
+      "answer": "One where clients pick the service, the technician and a free slot online, and where each booking checks the staff member and time so nobody is double-booked. Zennly does this and also tracks payments."
+    },
+    {
+      "question": "Can clients book a specific nail technician?",
+      "answer": "Yes. Bookings are tied to a named staff member, so clients get the technician they asked for."
+    },
+    {
+      "question": "Can I sell nail packages or memberships?",
+      "answer": "Yes. Session packages, prepaid memberships and gift vouchers are tracked with balances and expiry."
+    },
+    {
+      "question": "Can a nail studio take a deposit to hold a booking?",
+      "answer": "Yes. A deposit can be taken when the appointment is booked, and the balance still due is visible until it is paid."
+    },
+    {
+      "question": "Can clients book several sessions in one visit or over time?",
+      "answer": "Yes. Multi-session bookings and session packages are supported, with the remaining balance tracked."
+    },
+    {
+      "question": "Does Zennly send follow-up reminders to nail clients?",
+      "answer": "Yes. Zennly has follow-up reminders, so clients are reminded to come back without staff having to chase them."
+    },
+    {
+      "question": "Does it work for one studio or several?",
+      "answer": "Both. Zennly works for a single location and scales to several branches with one owner dashboard."
+    }
+  ],
+  "related": [
+    {
+      "url": "/businesses/features/booking",
+      "label": "Online booking software"
+    },
+    {
+      "url": "/businesses/features/packages",
+      "label": "Packages and session bundles"
+    },
+    {
+      "url": "/businesses/solutions/salon",
+      "label": "Software for salons and beauty parlours"
+    },
+    {
+      "url": "/businesses/blog/salon-appointment-app-nepal",
+      "label": "Salon appointment app guide"
+    }
+  ],
+  "keepReading": [
+    {
+      "url": "/businesses/blog/salon-appointment-app-nepal",
+      "image": "/businesses/assets/images/solution-showcase-salon-3.png",
+      "tag": "Salon & Spa",
+      "title": "Salon appointment app in Nepal: online booking",
+      "readTime": "5 min read",
+      "tone": 0
+    },
+    {
+      "url": "/businesses/blog/beauty-parlour-software-nepal",
+      "image": "/businesses/assets/images/solution-showcase-salon-1.png",
+      "tag": "Salon & Spa",
+      "title": "Beauty parlour software in Nepal",
+      "readTime": "5 min read",
+      "tone": 2
+    },
+    {
+      "url": "/businesses/blog/reduce-no-shows-salon-spa-nepal",
+      "image": "/businesses/assets/images/feat-idx-outreach.jpg",
+      "tag": "Salon & Spa",
+      "title": "How to reduce no-shows at a salon or spa in Nepal",
+      "readTime": "5 min read",
+      "tone": 4
+    }
+  ]
+}

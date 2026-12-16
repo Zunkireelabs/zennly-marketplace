@@ -1,0 +1,85 @@
+{
+  "title": "Staff Performance Report for Spas & Salons Nepal | Zennly",
+  "h1": "Which therapist earns the most? How to see staff performance without guessing",
+  "description": "Who brings in the most revenue, who is absent, which discounts leak? See how reports show staff performance and branch revenue for Nepal spas and salons.",
+  "published": "2026-10-28",
+  "updated": "2026-10-28",
+  "category": "Operations",
+  "categoryAnchor": "operations",
+  "readTime": "5 min read",
+  "subtitle": "You can see staff performance without guessing when revenue, attendance and discounts are recorded per person and per branch as work happens, then read in one report.",
+  "excerpt": "Who brings in the most revenue, who is often absent and where do discounts leak? See how reports show staff and branch performance.",
+  "image": "/businesses/assets/images/feat-idx-staff.png",
+  "imageAlt": "Therapist checking her schedule on a phone beside a Zennly transfer card moving her from Thamel to Lazimpat",
+  "sidebarCta": {
+    "heading": "Guessing who performs best?",
+    "text": "Book a 20-minute demo and see revenue, attendance and discount reports."
+  },
+  "bottomCta": {
+    "heading": "Guessing who performs best?",
+    "text": "Book a 20-minute demo and see revenue, attendance and discount reports."
+  },
+  "body": "<p><strong>You can see staff performance without guessing when revenue, attendance and discounts are recorded per person and per branch as the work happens, then read in a single report.</strong></p>\n<p><em>The scene below is a typical one, not a single named customer.</em></p>\n<h2>The gut-feel review</h2>\n<p>It is review time. You believe one therapist is your best, but another brings in more repeat customers, and a third has been absent more than you remembered. Without records, you decide by feeling, and the team can tell.</p>\n<h2>Why it happens</h2>\n<ul><li>Bookings are not tied to a named staff member.</li><li>Attendance and revenue are in different places.</li><li>Discounts are not linked to the person who gave them.</li></ul>\n<h2>How it is solved</h2>\n<p>Every booking in Zennly belongs to a named staff member and a branch, and every discount is recorded with who requested and approved it. <a href=\"/businesses/features/reports\">Reports</a> cover revenue, staff performance, discounts, attendance and referrals across every branch. See the <a href=\"/businesses/features/operational-visibility\">multi-branch dashboard</a> for a live view.</p>\n<h2>Fairer reviews and pay</h2>\n<p>Because <a href=\"/businesses/features/payroll\">commission</a> is calculated from completed, paid bookings, pay and reports tell the same story.</p>\n<h2>A quick fix you can start today</h2>\n<ol><li>Tie every booking to the named staff member who did it.</li><li>Record attendance daily.</li><li>Look at revenue, absences and discounts together once a month.</li></ol>\n<p>Read <a href=\"/businesses/blog/manage-multiple-spa-salon-branches-nepal\">how to manage multiple branches</a>, or <a href=\"#try-free\" data-trial-open>try the free Zennly demo</a>.</p>",
+  "faq": [
+    {
+      "question": "How can I see which staff member earns the most?",
+      "answer": "Record every booking and payment against a named staff member. Reports then show revenue and performance per person and per branch."
+    },
+    {
+      "question": "What does Zennly report on?",
+      "answer": "Reports cover revenue, staff performance, discounts, attendance and referrals across every branch."
+    },
+    {
+      "question": "Can I compare branches?",
+      "answer": "Yes. Reports and the multi-branch dashboard show every branch in one place."
+    },
+    {
+      "question": "Does it help set commission fairly?",
+      "answer": "Commission is calculated from completed, paid bookings, so it follows the same records as the reports."
+    }
+  ],
+  "related": [
+    {
+      "url": "/businesses/features/reports",
+      "label": "Business reports"
+    },
+    {
+      "url": "/businesses/features/operational-visibility",
+      "label": "Multi-branch dashboard"
+    },
+    {
+      "url": "/businesses/features/payroll",
+      "label": "Payroll and commission"
+    },
+    {
+      "url": "/businesses/blog/manage-multiple-spa-salon-branches-nepal",
+      "label": "Manage multiple branches"
+    }
+  ],
+  "keepReading": [
+    {
+      "url": "/businesses/blog/manage-multiple-spa-salon-branches-nepal",
+      "image": "/businesses/assets/images/solution-showcase-spa-1.png",
+      "tag": "Operations",
+      "title": "How to manage multiple spa or salon branches in Nepal",
+      "readTime": "6 min read",
+      "tone": 0
+    },
+    {
+      "url": "/businesses/blog/therapist-commission-payroll-nepal",
+      "image": "/businesses/assets/images/feat-idx-payroll.jpg",
+      "tag": "Operations",
+      "title": "How to calculate therapist commission and payroll in Nepal",
+      "readTime": "5 min read",
+      "tone": 2
+    },
+    {
+      "url": "/businesses/blog/owner-away-run-branches-without-calling-managers-nepal",
+      "image": "/businesses/assets/images/feat-idx-visibility.png",
+      "tag": "Operations",
+      "title": "Away from the shop: see every branch without calling",
+      "readTime": "5 min read",
+      "tone": 4
+    }
+  ]
+}

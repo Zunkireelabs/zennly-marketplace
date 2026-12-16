@@ -1,0 +1,81 @@
+{
+  "title": "Managing Your Beauty Salon With Zennly | Zennly",
+  "h1": "Managing Your Beauty Salon With Zennly",
+  "description": "Managing a beauty salon gets easier when bookings, staff schedules, packages and payments are in one place instead of a diary, a phone and a notebook.",
+  "published": "2026-12-10",
+  "updated": "2026-12-16",
+  "category": "Salons",
+  "categoryAnchor": "salons",
+  "readTime": "3 min read",
+  "subtitle": "Managing a beauty salon gets easier when bookings, staff schedules, packages and payments are in one place instead of a diary, a phone and a notebook.",
+  "excerpt": "Managing a beauty salon gets easier when bookings, staff schedules, packages and payments are in one place instead of a diary, a phone and a notebook.",
+  "image": "/businesses/assets/images/feat-idx-self-booking.png",
+  "imageAlt": "Zennly online self-booking page for a salon",
+  "sidebarCta": {
+    "heading": "Losing enquiries?",
+    "text": "Book a 20-minute demo and see online booking you can link from Instagram and WhatsApp."
+  },
+  "bottomCta": {
+    "heading": "Losing enquiries?",
+    "text": "Book a 20-minute demo and see online booking you can link from Instagram and WhatsApp."
+  },
+  "body": "<p><strong>Managing a beauty salon gets easier when bookings, staff schedules, packages and payments are in one place instead of a diary, a phone and a notebook.</strong></p>\n<h2>Where the day goes wrong</h2>\n<p>Usually it is something small: a client booked by message who never made it into the diary, a stylist on leave nobody wrote down, a package balance two people remember differently.</p>\n<h2>Four things to get in one place</h2>\n<ul><li>Appointments, including the ones that come from Instagram and WhatsApp.</li><li>Who is working, and when.</li><li>Packages and memberships, with their balances.</li><li>Payments, matched to the booking they belong to.</li></ul>\n<h2>How Zennly helps</h2>\n<p>Clients book from a link through <a href=\"/businesses/features/booking\">online booking</a>. Staff schedules sit next to the bookings, <a href=\"/businesses/features/packages\">packages</a> are redeemed at checkout, and the owner gets a daily view of what was done and what was paid.</p>\n<h2>Start small</h2>\n<p>Move next week’s appointments in first and put the booking link in your Instagram bio. Add packages and reports once the team is used to the calendar.</p>\n<p>Zennly is quoted per business, with no setup fees. <a href=\"#try-free\" data-trial-open>Book a free 20-minute demo</a> to see it with your own services and staff, or read <a href=\"/businesses/pricing\">how pricing works</a>.</p>",
+  "faq": [
+    {
+      "question": "What does salon management software do day to day?",
+      "answer": "It keeps appointments, staff schedules, packages and payments in one system, so the front desk and the owner see the same information."
+    },
+    {
+      "question": "Will software stop no-shows?",
+      "answer": "Not by itself. A clear cancellation rule and a deposit on long appointments do most of the work. Software makes sure every booking and deposit is recorded."
+    },
+    {
+      "question": "How much does Zennly cost?",
+      "answer": "Zennly is quoted per business, based on your branches, team size and the features you use. There are no setup fees. Book a 20-minute demo and you receive a quote within 24 hours."
+    }
+  ],
+  "related": [
+    {
+      "url": "/businesses/features/booking",
+      "label": "Online booking software"
+    },
+    {
+      "url": "/businesses/blog/stop-taking-bookings-on-whatsapp-nepal",
+      "label": "Why stop taking bookings on WhatsApp"
+    },
+    {
+      "url": "/businesses/blog/salon-booking-system-nepal",
+      "label": "How to take salon bookings without phone calls"
+    },
+    {
+      "url": "/businesses/blog/waiting-list-management-spa-salon-nepal",
+      "label": "Waiting list management for spas and salons"
+    }
+  ],
+  "keepReading": [
+    {
+      "url": "/businesses/blog/salon-booking-system-nepal",
+      "image": "/businesses/assets/images/solution-showcase-salon-3.png",
+      "tag": "Salons",
+      "title": "How to take salon and beauty parlour bookings without phone calls",
+      "readTime": "4 min read",
+      "tone": 1
+    },
+    {
+      "url": "/businesses/blog/stop-taking-bookings-on-whatsapp-nepal",
+      "image": "/businesses/assets/images/feat-idx-outreach.jpg",
+      "tag": "Booking",
+      "title": "Stop taking bookings on WhatsApp",
+      "readTime": "5 min read",
+      "tone": 2
+    },
+    {
+      "url": "/businesses/blog/reduce-no-shows-salon-spa-nepal",
+      "image": "/businesses/assets/images/feat-idx-outreach.jpg",
+      "tag": "Salon & Spa",
+      "title": "How to reduce no-shows at a salon or spa in Nepal",
+      "readTime": "5 min read",
+      "tone": 4
+    }
+  ]
+}

@@ -26,6 +26,7 @@ import {
   Policies,
 } from "@/components/provider/sections";
 import { RelatedProviders } from "@/components/provider/related-providers";
+import { StudioBranchLinks, StudioGuides } from "@/components/provider/studio-guides";
 
 // Rendered on every request: whether a studio takes online bookings (bookX's live switch) must
 // never be frozen into a cached page. The studio's data reads are cheap and the status check has
@@ -37,7 +38,9 @@ export async function generateMetadata({ params }: PageProps<"/providers/[slug]"
   const timing = startTiming("studio-meta", slug);
   const provider = await timing.time("getProvider", () => getProvider(slug)).finally(() => timing.flush());
   if (!provider) return {};
-  const title = studioTitle(provider.name, provider.modality, provider.city);
+  // A one-area studio is searched for by its neighbourhood, so the title names it.
+  const place = provider.areas?.length === 1 ? `${provider.areas[0]}, ${provider.city}` : provider.city;
+  const title = studioTitle(provider.name, provider.modality, place);
   // Some studios have no intro yet: fall back to a plain sentence from facts we do hold, so the
   // search snippet is never empty.
   const description =
@@ -100,6 +103,15 @@ async function renderProviderPage(slug: string, timing: ReturnType<typeof startT
     ...(provider.lat !== undefined && provider.lng !== undefined
       ? { geo: { "@type": "GeoCoordinates", latitude: provider.lat, longitude: provider.lng } }
       : {}),
+    // Real studios only: the other listings are sample data and must not be described to search engines as offers.
+    ...(provider.engineProviderId
+      ? {
+          ...(provider.areas?.length ? { areaServed: provider.areas } : {}),
+          makesOffer: (provider.services ?? [])
+            .filter((s) => s.price > 0)
+            .map((s) => ({ "@type": "Offer", price: s.price, priceCurrency: "NPR", itemOffered: { "@type": "Service", name: s.name } })),
+        }
+      : {}),
   };
 
   return (
@@ -148,6 +160,8 @@ async function renderProviderPage(slug: string, timing: ReturnType<typeof startT
             </div>
 
             <RelatedProviders related={related} />
+            <StudioBranchLinks slug={provider.slug} name={provider.name} />
+            <StudioGuides slug={provider.slug} name={provider.name} />
           </div>
         </main>
         <Footer />

@@ -1,0 +1,89 @@
+{
+  "title": "Online Booking Systems for Spas and Salons: A Zennly Guide | Zennly",
+  "h1": "Online Booking Systems for Spas and Salons: A Zennly Guide",
+  "description": "An online booking system lets spa and salon clients pick a service and time from their phone, while your team keeps staff, rooms and payments in order.",
+  "published": "2026-12-01",
+  "updated": "2026-12-16",
+  "category": "Booking",
+  "categoryAnchor": "booking",
+  "readTime": "3 min read",
+  "subtitle": "An online booking system lets spa and salon clients pick a service and time from their phone, while your team keeps staff, rooms and payments in order.",
+  "excerpt": "An online booking system lets spa and salon clients pick a service and time from their phone, while your team keeps staff, rooms and payments in order.",
+  "image": "/businesses/assets/images/hero-v2-booking-confirmed.png",
+  "imageAlt": "A woman holding a tablet beside a booking confirmed badge",
+  "sidebarCta": {
+    "heading": "Ready for online booking?",
+    "text": "See an online booking system for your business in Zennly."
+  },
+  "bottomCta": {
+    "heading": "Ready for online booking?",
+    "text": "Book a 20-minute demo and see an online booking system for your business in Zennly."
+  },
+  "body": "<p><strong>An online booking system lets spa and salon clients pick a service and time from their phone, while your team keeps staff, rooms and payments in order.</strong></p>\n<h2>What it changes</h2>\n<p>Without it, every booking needs someone free to answer a call or a message. With it, a client who decides at 10pm that they want a facial on Saturday can ask for that slot then, and your team sees it in the same calendar as everything else.</p>\n<h2>How to choose one</h2>\n<ul><li>Try booking your own most popular service on a phone. If it takes more than a minute, clients will message you instead.</li><li>Check that it knows how long each service takes.</li><li>Check that staff and rooms are part of availability.</li><li>Check what the owner sees at the end of the day.</li><li>Ask what it costs for your number of branches.</li></ul>\n<h2>How Zennly does it</h2>\n<p>You share a booking link for <a href=\"/businesses/features/booking\">online booking</a>. Behind it are <a href=\"/businesses/features/staff-management\">staff scheduling</a>, rooms, <a href=\"/businesses/features/packages\">packages</a>, discount approval and payment tracking, for one branch or several.</p>\n<h2>Where to put the link</h2>\n<p>Instagram bio, Google Business Profile, your WhatsApp auto-reply and a QR code at reception. Most salons add the link and then never tell anyone it exists.</p>\n<p>Zennly is quoted per business, with no setup fees. <a href=\"#try-free\" data-trial-open>Book a free 20-minute demo</a> to see it with your own services and staff, or read <a href=\"/businesses/pricing\">how pricing works</a>.</p>",
+  "faq": [
+    {
+      "question": "Do clients need to download an app?",
+      "answer": "No. Zennly is web-based, so booking works in a phone browser."
+    },
+    {
+      "question": "Can I still take walk-ins and phone bookings?",
+      "answer": "Yes. Your team can enter those in the same calendar, which is what keeps availability right."
+    },
+    {
+      "question": "How much does Zennly cost?",
+      "answer": "Zennly is quoted per business, based on your branches, team size and the features you use. There are no setup fees. Book a 20-minute demo and you receive a quote within 24 hours."
+    }
+  ],
+  "related": [
+    {
+      "url": "/businesses/blog/google-business-profile-for-salons-and-spas-in-nepal",
+      "label": "Google Business Profile for salons and spas in Nepal"
+    },
+    {
+      "url": "/businesses/features/booking",
+      "label": "Booking management"
+    },
+    {
+      "url": "/businesses/compare",
+      "label": "Zennly vs spreadsheets, WhatsApp and paper"
+    },
+    {
+      "url": "/businesses/nepal",
+      "label": "Booking software by city in Nepal"
+    },
+    {
+      "url": "/businesses/blog/how-to-choose-booking-software-nepal",
+      "label": "How to choose booking software in Nepal"
+    },
+    {
+      "url": "/businesses/blog/salon-appointment-app-nepal",
+      "label": "Salon appointment app in Nepal: let clients book online"
+    }
+  ],
+  "keepReading": [
+    {
+      "url": "/businesses/blog/multi-location-booking-software",
+      "image": "/businesses/assets/images/feat-multibranch.png",
+      "tag": "Buying Guide",
+      "title": "Multi-location booking software: what to look for",
+      "readTime": "6 min read",
+      "tone": 0
+    },
+    {
+      "url": "/businesses/blog/manage-multiple-spa-salon-branches-nepal",
+      "image": "/businesses/assets/images/feat-operations.png",
+      "tag": "Operations",
+      "title": "How to manage multiple spa or salon branches in Nepal: a practical checklist",
+      "readTime": "5 min read",
+      "tone": 2
+    },
+    {
+      "url": "/businesses/blog/booking-software-price-nepal",
+      "image": "/businesses/assets/images/feat-finance.png",
+      "tag": "Buying Guide",
+      "title": "Booking software price in Nepal: what affects the cost and what to ask",
+      "readTime": "4 min read",
+      "tone": 4
+    }
+  ]
+}

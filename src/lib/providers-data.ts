@@ -3,6 +3,7 @@ import type { Provider as ProviderRow } from "@/generated/prisma/client";
 import type { Provider } from "./providers";
 import { prisma } from "./prisma";
 import { seedProviders } from "./providers-seed";
+import { realProviders } from "./providers-real";
 import { showDemoStudios, visibleProviders } from "./booking/demo-studios";
 import { compareByRating } from "./rating";
 
@@ -34,7 +35,11 @@ function bookingProxyEnabled(): boolean {
  * Until DATABASE_URL is set, falls back to the placeholder generator so local dev keeps working.
  */
 
+// Studios whose photos and hours are maintained in providers-real.ts: the database row still holds the old ones.
+const PHOTOS_AND_HOURS_FROM_CODE = new Set(["nuad-thai-spa"]);
+
 function toProvider(r: ProviderRow): Provider {
+  const code = PHOTOS_AND_HOURS_FROM_CODE.has(r.slug) ? realProviders.find((p) => p.slug === r.slug) : undefined;
   return {
     slug: r.slug,
     name: r.name,
@@ -50,7 +55,7 @@ function toProvider(r: ProviderRow): Provider {
     isRecommended: r.isRecommended,
     tone: r.tone,
     image: r.image,
-    gallery: r.gallery,
+    gallery: code?.gallery ?? r.gallery,
     tour: (r.tour as Provider["tour"] | null) ?? undefined,
     intro: r.intro,
     greatFor: r.greatFor,
@@ -61,7 +66,7 @@ function toProvider(r: ProviderRow): Provider {
     addOns: r.addOns as Provider["addOns"],
     amenities: r.amenities,
     address: r.address,
-    hours: r.hours as Provider["hours"],
+    hours: code?.hours ?? (r.hours as Provider["hours"]),
     nearby: r.nearby as Provider["nearby"],
     reviewSummary: r.reviewSummary,
     reviews: r.reviews as Provider["reviews"],
