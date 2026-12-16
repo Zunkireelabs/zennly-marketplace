@@ -71,16 +71,35 @@ export function CancelSheet({
       )}
       <div className="min-w-0 flex-1 px-3 py-3">
         <p className="font-semibold">{studio.name}</p>
-        {date && (
-          <p className="mt-0.5 text-sm text-muted-foreground">
-            {date}
-            {time && ` at ${time}`}
-          </p>
+        {new Set(visit.active.map((r) => r.date)).size > 1 ? (
+          <>
+            <ul className="mt-1 flex flex-col gap-2 text-sm">
+              {visit.active.map((r, i) => {
+                const d = bookingDetail(r);
+                return (
+                  <li key={i} className="break-words">
+                    {d.service}
+                    <span className="block text-muted-foreground">{d.when}</span>
+                  </li>
+                );
+              })}
+            </ul>
+            {price !== null && <p className="mt-2 text-sm text-muted-foreground">NPR {price.toLocaleString("en-IN")}</p>}
+          </>
+        ) : (
+          <>
+            {date && (
+              <p className="mt-0.5 text-sm text-muted-foreground">
+                {date}
+                {time && ` at ${time}`}
+              </p>
+            )}
+            <p className="mt-0.5 text-sm text-muted-foreground">
+              {price !== null && `NPR ${price.toLocaleString("en-IN")} · `}
+              {services}
+            </p>
+          </>
         )}
-        <p className="mt-0.5 text-sm text-muted-foreground">
-          {price !== null && `NPR ${price.toLocaleString("en-IN")} · `}
-          {services}
-        </p>
       </div>
     </div>
   );

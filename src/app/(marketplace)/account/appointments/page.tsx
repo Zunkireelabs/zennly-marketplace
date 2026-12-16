@@ -177,7 +177,9 @@ const isUnconfirmed = (entry: CancelEntry | undefined) => entry !== undefined &&
 
 function VisitCard({ visit, studio, isUpcoming, unconfirmed, onCancel }: { visit: Visit; studio: ConnectedStudio; isUpcoming: boolean; unconfirmed: boolean; onCancel: () => void }) {
   const info = isUpcoming ? selfServiceOf(visit) : null;
-  const date = formatLookupDate(visit.rows[0].date);
+  // Staff can cancel or move one service, so the first row may be cancelled and rows may be on different days.
+  const headDate = (visit.active[0] ?? visit.rows[0]).date;
+  const date = formatLookupDate(headDate);
   const statuses = visit.rows.map((r) => bookingDetail(r).status);
   const shared = statuses.every((s) => s === statuses[0]) ? statuses[0] : undefined;
 
@@ -194,7 +196,7 @@ function VisitCard({ visit, studio, isUpcoming, unconfirmed, onCancel }: { visit
       <ul className="divide-y divide-border">
         {visit.rows.map((row, i) => {
           const d = bookingDetail(row);
-          const time = formatLookupTimeRange(row.start_time, row.end_time);
+          const time = row.date === headDate ? formatLookupTimeRange(row.start_time, row.end_time) : d.when;
           return (
             <li key={i} className="py-3 last:pb-0">
               <div className="flex items-baseline justify-between gap-3">

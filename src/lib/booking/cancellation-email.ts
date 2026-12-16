@@ -1,5 +1,5 @@
 import "server-only";
-import { formatLookupTimeRange } from "@/lib/account/studio-lookup";
+import { formatLookupDate, formatLookupTimeRange } from "@/lib/account/studio-lookup";
 import { alreadySent, deliver, dur, emailHtml, esc, fetchBranchLines, firstNameOf, labelTd, readBooking, rule, str, sub, valueTd } from "./confirmation-email";
 
 /**
@@ -22,7 +22,12 @@ export function renderBookingCancellation(input: CancellationInput): { subject: 
   rows.sort((a, b) => Number(a.row_index) - Number(b.row_index));
   const each = rows.map(readBooking);
   const visit = rows.length > 1;
-  const whole = readBooking(visit ? { date: rows[0].date, start_time: rows[0].start_time, end_time: rows[rows.length - 1].end_time } : rows[0]);
+  // Staff can move one service of a visit to another day: then there is no one date or time range to show.
+  const days = [...new Set(rows.map((r) => str(r.date)).filter((d): d is string => !!d))].sort();
+  const whole =
+    days.length > 1
+      ? { ...readBooking({}), date: new Intl.ListFormat("en-GB").format(days.map((d) => formatLookupDate(d)!)) }
+      : readBooking(visit ? { date: rows[0].date, start_time: rows[0].start_time, end_time: rows[rows.length - 1].end_time } : rows[0]);
   const service = visit ? `${rows.length} services` : whole.service;
   const number = [...new Set(each.map((r) => r.number).filter(Boolean))].join(", ");
   const first = firstNameOf(input.profileFirstName, null);
@@ -40,7 +45,7 @@ export function renderBookingCancellation(input: CancellationInput): { subject: 
   const withOf = (i: number) => (each[i].therapist ? `with ${each[i].therapist}` : "");
 
   const items: [string, string, string][] = visit
-    ? rows.map((r, i) => [startOf(r) ?? "", each[i].service ?? "Service", withOf(i)])
+    ? rows.map((r, i) => [startOf(r) ?? "", each[i].service ?? "Service", [days.length > 1 && each[i].date, withOf(i)].filter(Boolean).join(" · ")])
     : [];
   if (!visit && service) items.push(["Service", service, whole.minutes ? dur(whole.minutes) : ""]);
   if (!visit && whole.therapist) items.push(["With", whole.therapist, ""]);

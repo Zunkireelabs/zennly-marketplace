@@ -42,6 +42,19 @@ describe("renderBookingCancellation", () => {
     expect(html).toContain('<span style="white-space:nowrap">BK-20261220-0003</span>, <span style="white-space:nowrap">BK-20261220-0004</span>');
   });
 
+  it("a visit on two days dates each service and shows no time range across them", () => {
+    // row_index order is not time order: staff moved the first service to the later day.
+    const first = { ...ROW, date: "2026-12-31", start_time: "15:00:00", end_time: "16:00:00" };
+    const second = { ...ROW, row_index: 1, booking_number: "BK-20261220-0004", service_name_snapshot: "Brow tint", therapist_name_snapshot: null, date: "2026-12-28", start_time: "16:00:00", end_time: "16:30:00" };
+    const { html, text } = renderBookingCancellation({ ...BASE, rows: [first, second] });
+    expect(text).toContain("When: Mon 28 Dec 2026 and Thu 31 Dec 2026 (Kathmandu time)\n3:00 PM Lash lift: Thu 31 Dec 2026 · with Sami\n4:00 PM Brow tint: Mon 28 Dec 2026\n");
+    expect(html).toContain(">Mon 28 Dec 2026 and Thu 31 Dec 2026</p>");
+    expect(html).toMatch(/3:00 PM<.*Lash lift<br><span[^>]*>Thu 31 Dec 2026 · with Sami<\/span>/);
+    expect(html).toMatch(/4:00 PM<.*Brow tint<br><span[^>]*>Mon 28 Dec 2026<\/span>/);
+    // No combined range, in the body or the preheader.
+    expect(html + text).not.toMatch(/\d:\d\d (?:[AP]M )?– /);
+  });
+
   it("never mentions refunds or payment", () => {
     const { subject, html, text } = renderBookingCancellation(BASE);
     expect(subject + html + text).not.toMatch(/refund|paid|money|NPR/i);
