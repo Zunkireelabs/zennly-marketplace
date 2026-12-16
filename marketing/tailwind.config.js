@@ -1,7 +1,9 @@
 /** @type {import('tailwindcss').Config} */
 module.exports = {
   content: [
-    "./src/**/*.{njk,html,js,md}"
+    "./src/**/*.{njk,html,js,md}",
+    // The business blog template lives in the Next app.
+    "../src/lib/business-blog/*.ts"
   ],
   theme: {
     extend: {

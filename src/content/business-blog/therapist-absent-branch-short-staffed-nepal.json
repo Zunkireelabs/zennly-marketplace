@@ -1,0 +1,89 @@
+{
+  "title": "Therapist Absent? Cover Branches Without Chaos | Zennly",
+  "h1": "A therapist is absent and the branch is short: how to cover without chaos",
+  "description": "When a therapist is absent, bookings suffer. See how branch transfers and shared schedules let Nepal spas and salons cover shifts without WhatsApp chaos.",
+  "published": "2026-10-28",
+  "updated": "2026-11-04",
+  "category": "Operations",
+  "categoryAnchor": "operations",
+  "readTime": "5 min read",
+  "subtitle": "A branch stays covered when staff can be assigned to another branch for a date, and everyone sees the change in advance, not on the day.",
+  "excerpt": "When a therapist is absent, bookings suffer. See how branch transfers and a shared schedule let spas and salons cover without WhatsApp chaos.",
+  "image": "/businesses/assets/images/feat-idx-staff.png",
+  "imageAlt": "Therapist checking her schedule on a phone beside a Zennly transfer card moving her from Thamel to Lazimpat",
+  "sidebarCta": {
+    "heading": "Covering shifts by WhatsApp?",
+    "text": "Book a 20-minute demo and see staff transfers and schedules across branches."
+  },
+  "bottomCta": {
+    "heading": "Covering shifts by WhatsApp?",
+    "text": "Book a 20-minute demo and see staff transfers and schedules across branches."
+  },
+  "body": "<p><strong>A branch stays covered when a therapist can be assigned to it for a date, and both branches see the change in advance, not on the morning itself.</strong></p>\n<p><em>The scene below is a typical one, not a single named customer.</em></p>\n<h2>The 9 am message</h2>\n<p>A therapist is unwell. The branch manager has four bookings that depend on her. She messages the other branch on WhatsApp, someone replies \"maybe after lunch\", and the front desk spends the morning rearranging customers by phone. Nobody is sure who is actually working where.</p>\n<h2>Why it happens</h2>\n<ul><li>The roster lives in a chat group or a paper sheet.</li><li>Each branch only knows its own team.</li><li>Cover is agreed verbally, so it is not in anybody's schedule.</li></ul>\n<h2>How it is solved</h2>\n<p>With Zennly, a transfer is <strong>assigned to a specific therapist with a destination branch and date</strong>. Managers at both branches see incoming and outgoing specialists ahead of time, so the day is planned instead of patched. See <a href=\"/businesses/features/staff-management\">staff scheduling and transfers</a>.</p>\n<h2>Attendance and pay follow</h2>\n<p>Because attendance is recorded in the same system, <a href=\"/businesses/features/payroll\">payroll</a> picks up absences per branch. There is no second spreadsheet to reconcile at month end. Read <a href=\"/businesses/blog/therapist-commission-payroll-nepal\">how to calculate therapist commission and payroll</a>.</p>\n<h2>A quick fix you can start today</h2>\n<ol><li>Keep one roster that every branch can see.</li><li>Write transfers down with the date and the destination branch.</li><li>Check each affected booking and tell the customer early.</li></ol>\n<p>More in the <a href=\"/businesses/blog/staff-scheduling-software-salon-spa-nepal\">staff scheduling guide</a>, or <a href=\"#try-free\" data-trial-open>try the free Zennly demo</a>.</p>",
+  "faq": [
+    {
+      "question": "How can a spa cover for an absent therapist?",
+      "answer": "Move a therapist from another branch for that date. The destination branch and date are recorded, so managers see incoming and outgoing cover in advance."
+    },
+    {
+      "question": "Does Zennly handle staff transfers between branches?",
+      "answer": "Yes. Transfers are assigned to a specific therapist, with a destination branch and date, so both branches see the cover ahead of time."
+    },
+    {
+      "question": "How do absences affect payroll?",
+      "answer": "Attendance feeds payroll, so absence deductions are calculated per branch from the same records, without a month-end spreadsheet."
+    },
+    {
+      "question": "Will customers still get the therapist they booked?",
+      "answer": "Bookings are tied to a named staff member. When cover changes, the team can see which bookings are affected and contact the customer."
+    }
+  ],
+  "related": [
+    {
+      "url": "/businesses/features/staff-management",
+      "label": "Staff scheduling and transfers"
+    },
+    {
+      "url": "/businesses/blog/staff-scheduling-software-salon-spa-nepal",
+      "label": "Staff scheduling software guide"
+    },
+    {
+      "url": "/businesses/features/payroll",
+      "label": "Payroll and attendance"
+    },
+    {
+      "url": "/businesses/blog/therapist-commission-payroll-nepal",
+      "label": "Therapist commission and payroll"
+    },
+    {
+      "url": "/businesses/blog/branch-transfer-notification-staff-attendance-nepal",
+      "label": "Staff attendance and branch transfer notifications"
+    }
+  ],
+  "keepReading": [
+    {
+      "url": "/businesses/blog/staff-scheduling-software-salon-spa-nepal",
+      "image": "/businesses/assets/images/feat-idx-staff.png",
+      "tag": "Operations",
+      "title": "Staff scheduling software for salons and spas in Nepal",
+      "readTime": "6 min read",
+      "tone": 0
+    },
+    {
+      "url": "/businesses/blog/therapist-commission-payroll-nepal",
+      "image": "/businesses/assets/images/feat-idx-payroll.jpg",
+      "tag": "Operations",
+      "title": "How to calculate therapist commission and payroll in Nepal",
+      "readTime": "5 min read",
+      "tone": 2
+    },
+    {
+      "url": "/businesses/blog/manage-multiple-spa-salon-branches-nepal",
+      "image": "/businesses/assets/images/solution-showcase-spa-1.png",
+      "tag": "Operations",
+      "title": "How to manage multiple spa or salon branches in Nepal",
+      "readTime": "6 min read",
+      "tone": 4
+    }
+  ]
+}

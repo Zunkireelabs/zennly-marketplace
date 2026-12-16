@@ -1,0 +1,89 @@
+{
+  "title": "Missing After-Hours Bookings? 24/7 Online Booking | Zennly",
+  "h1": "Customers try to book at night and you miss them: how online booking fills the gap",
+  "description": "Customers search and book late at night, but your phone is off. See how 24/7 online booking helps Nepal spas, salons and gyms capture bookings after hours.",
+  "published": "2026-10-28",
+  "updated": "2026-11-04",
+  "category": "Growth",
+  "categoryAnchor": "growth",
+  "readTime": "5 min read",
+  "subtitle": "A business captures after-hours bookings when customers can see free slots and book themselves at any time, instead of waiting for a phone to be answered in the morning.",
+  "excerpt": "Customers decide to book at night when your phone is off. See how 24/7 online booking captures those bookings for spas, salons and gyms.",
+  "image": "/businesses/assets/images/feat-idx-self-booking.png",
+  "imageAlt": "Client booking a deep tissue massage from her phone at home, choosing her therapist before confirming",
+  "sidebarCta": {
+    "heading": "Missing late-night bookings?",
+    "text": "Book a 20-minute demo and see online booking that works around the clock."
+  },
+  "bottomCta": {
+    "heading": "Missing late-night bookings?",
+    "text": "Book a 20-minute demo and see online booking that works around the clock."
+  },
+  "body": "<p><strong>A business captures after-hours bookings when customers can see free slots and book themselves at any time, rather than waiting for someone to answer the phone the next morning.</strong></p>\n@<p><em>The scene below is a typical one, not a single named customer.</em></p>\n<h2>The 11 pm decision</h2>\n<p>Someone is scrolling at home and decides to book a massage for the weekend. They call, but it is closed. They send a message and do not hear back until the next day. By then, they have booked somewhere else.</p>\n<h2>Why it happens</h2>\n<ul><li>Booking only works while staff are at the desk.</li><li>Messages sit unanswered overnight.</li><li>Tourists and busy professionals decide outside opening hours.</li></ul>\n<h2>How it is solved</h2>\n<p>With <a href=\"/businesses/features/booking\">online booking</a>, customers choose the branch, service, staff member and a free slot at any hour, from their phone. The booking goes straight into the shared schedule, so it cannot clash with phone or walk-in bookings. Read the <a href=\"/businesses/blog/online-booking-system-nepal\">online booking system guide</a>.</p>\n<h2>A quick fix you can start today</h2>\n<ol><li>Put one booking link on your Google profile, Instagram and WhatsApp status.</li><li>Show only free slots so customers cannot ask for taken ones.</li><li>Check the new bookings first thing each morning.</li></ol>\n<p>Also see <a href=\"/businesses/blog/spa-booking-app-nepal\">how spas can take bookings from tourists</a>, or <a href=\"#try-free\" data-trial-open>try the free Zennly demo</a>.</p>",
+  "faq": [
+    {
+      "question": "How can a spa take bookings when it is closed?",
+      "answer": "With an online booking page, customers choose the branch, service, staff member and a free slot at any hour. The booking lands in the same schedule the front desk uses."
+    },
+    {
+      "question": "Will online bookings clash with phone bookings?",
+      "answer": "No. Every booking checks the staff member, room and time together, whichever way it arrives."
+    },
+    {
+      "question": "Does it help with tourists?",
+      "answer": "Visitors can book from their phone before they arrive, without calling. See the spa booking guide for Kathmandu and Pokhara."
+    },
+    {
+      "question": "Do customers need to download an app?",
+      "answer": "No. Zennly is web-based, so booking works from a phone browser."
+    }
+  ],
+  "related": [
+    {
+      "url": "/businesses/features/booking",
+      "label": "Online booking software"
+    },
+    {
+      "url": "/businesses/blog/online-booking-system-nepal",
+      "label": "Online booking system guide"
+    },
+    {
+      "url": "/businesses/blog/spa-booking-app-nepal",
+      "label": "Spa booking app guide"
+    },
+    {
+      "url": "/businesses/blog/stop-taking-bookings-on-whatsapp-nepal",
+      "label": "Stop taking bookings on WhatsApp"
+    },
+    {
+      "url": "/businesses/blog/ai-receptionist-spa-salon-nepal",
+      "label": "An AI receptionist for a spa or salon: what it can and cannot do"
+    }
+  ],
+  "keepReading": [
+    {
+      "url": "/businesses/blog/online-booking-system-nepal",
+      "image": "/businesses/assets/images/feat-idx-booking.png",
+      "tag": "Guide",
+      "title": "Online booking system in Nepal: what it is and how to set one up",
+      "readTime": "5 min read",
+      "tone": 0
+    },
+    {
+      "url": "/businesses/blog/stop-taking-bookings-on-whatsapp-nepal",
+      "image": "/businesses/assets/images/feat-idx-self-booking.png",
+      "tag": "Operations",
+      "title": "Stop taking salon and spa bookings on WhatsApp",
+      "readTime": "5 min read",
+      "tone": 2
+    },
+    {
+      "url": "/businesses/blog/spa-booking-app-nepal",
+      "image": "/businesses/assets/images/solution-showcase-spa-3.png",
+      "tag": "Spa & Wellness",
+      "title": "Spa booking app in Nepal: online booking for residents and tourists",
+      "readTime": "5 min read",
+      "tone": 4
+    }
+  ]
+}

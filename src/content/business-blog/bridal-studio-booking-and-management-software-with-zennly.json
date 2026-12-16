@@ -1,0 +1,85 @@
+{
+  "title": "Bridal Studio Booking and Management Software with Zennly | Zennly",
+  "h1": "Bridal Studio Booking and Management Software with Zennly",
+  "description": "Bridal studio software should keep trials and wedding-day slots on one calendar, show which artist is free and record every deposit and balance.",
+  "published": "2026-12-10",
+  "updated": "2026-12-16",
+  "category": "Tattoo Studios",
+  "categoryAnchor": "tattoo-studios",
+  "readTime": "3 min read",
+  "subtitle": "Bridal studio software should keep trials and wedding-day slots on one calendar, show which artist is free and record every deposit and balance.",
+  "excerpt": "Bridal studio software should keep trials and wedding-day slots on one calendar, show which artist is free and record every deposit and balance.",
+  "image": "/businesses/assets/images/feat-idx-booking.png",
+  "imageAlt": "Spa receptionist at a laptop beside a Zennly bookings list showing appointments marked pending, confirmed, in-progress and completed",
+  "sidebarCta": {
+    "heading": "Running a tattoo or piercing studio?",
+    "text": "Book a 20-minute demo and see artist scheduling, deposits and payments."
+  },
+  "bottomCta": {
+    "heading": "Running a tattoo or piercing studio?",
+    "text": "Book a 20-minute demo and see artist scheduling, deposits and payments."
+  },
+  "body": "<p><strong>Bridal studio software should keep trials and wedding-day slots on one calendar, show which artist is free and record every deposit and balance.</strong></p>\n<h2>Why bridal bookings are different</h2>\n<p>A haircut booked twice is an awkward morning. A wedding morning booked twice cannot be moved. Trials, pre-wedding facials and the day itself are often booked months apart, sometimes by the bride and sometimes by a relative, so the details have to live somewhere the whole team can see.</p>\n<h2>What to look for</h2>\n<ul><li>One calendar for trials, prep sessions and the wedding day.</li><li>A named artist on each booking.</li><li>Services booked at their real length.</li><li>Deposits and balances recorded against the booking.</li><li>Packages for the run-up, with the remaining sessions tracked.</li></ul>\n<h2>How Zennly helps</h2>\n<p>Clients book through <a href=\"/businesses/features/booking\">online booking</a>, <a href=\"/businesses/features/staff-management\">staff scheduling</a> shows who is free, and <a href=\"/businesses/features/packages\">packages</a> are redeemed at checkout. Payments, including part-payments, are recorded against the booking, so the desk knows what is still due.</p>\n<h2>In wedding season</h2>\n<p>Block your artists’ leave first, open the peak dates second, and write your deposit and cancellation rule in one sentence that goes to every bride when she books.</p>\n<p>Zennly is quoted per business, with no setup fees. <a href=\"#try-free\" data-trial-open>Book a free 20-minute demo</a> to see it with your own services and staff, or read <a href=\"/businesses/pricing\">how pricing works</a>.</p>",
+  "faq": [
+    {
+      "question": "What booking software suits a bridal studio in Nepal?",
+      "answer": "One that keeps trials and wedding-day slots on one calendar and records deposits and balances. Zennly covers online booking, staff scheduling, packages and payment tracking."
+    },
+    {
+      "question": "How do I avoid double-booking a wedding date?",
+      "answer": "Keep every booking in one system, assign a named artist to each one, and stop taking dates by message without entering them."
+    },
+    {
+      "question": "How much does Zennly cost?",
+      "answer": "Zennly is quoted per business, based on your branches, team size and the features you use. There are no setup fees. Book a 20-minute demo and you receive a quote within 24 hours."
+    }
+  ],
+  "related": [
+    {
+      "url": "/businesses/solutions/tattoo",
+      "label": "Software for tattoo studios"
+    },
+    {
+      "url": "/businesses/blog/tattoo-studio-booking-and-deposits",
+      "label": "Tattoo booking and deposits guide"
+    },
+    {
+      "url": "/businesses/features/payment-tracking",
+      "label": "Payment tracking"
+    },
+    {
+      "url": "/businesses/features/booking",
+      "label": "Online booking software"
+    },
+    {
+      "url": "/businesses/blog/digital-consent-forms-tattoo-piercing-clinic-spa-nepal",
+      "label": "Digital consent forms for tattoo, piercing and clinic work"
+    }
+  ],
+  "keepReading": [
+    {
+      "url": "/businesses/blog/tattoo-studio-booking-and-deposits",
+      "image": "/businesses/assets/images/feat-idx-booking.png",
+      "tag": "Tattoo",
+      "title": "Tattoo studio booking and deposits in Nepal",
+      "readTime": "5 min read",
+      "tone": 0
+    },
+    {
+      "url": "/businesses/blog/two-customers-one-room-double-booking-nepal",
+      "image": "/businesses/assets/images/feat-idx-booking.png",
+      "tag": "Operations",
+      "title": "Two customers, one room: how to stop double-booking",
+      "readTime": "5 min read",
+      "tone": 2
+    },
+    {
+      "url": "/businesses/blog/customers-stopped-coming-back-win-back-salon-spa-nepal",
+      "image": "/businesses/assets/images/feat-idx-outreach.jpg",
+      "tag": "Growth",
+      "title": "Customers stopped coming back: how to win them back",
+      "readTime": "5 min read",
+      "tone": 4
+    }
+  ]
+}

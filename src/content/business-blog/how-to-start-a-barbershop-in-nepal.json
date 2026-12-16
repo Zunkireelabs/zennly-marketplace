@@ -1,0 +1,89 @@
+{
+  "title": "How to Start a Barbershop in Nepal: Checklist | Zennly",
+  "h1": "How to start a barbershop in Nepal: operations checklist",
+  "description": "Opening a barbershop in Nepal? An operations checklist: services and prices, barbers, walk-ins and appointments, payments and reporting from day one.",
+  "published": "2026-11-18",
+  "updated": "2026-11-18",
+  "category": "Barbershops",
+  "categoryAnchor": "barbershops",
+  "readTime": "5 min read",
+  "subtitle": "A barbershop runs on short appointments and busy walk-in hours. Set your services, barbers, queue and payments up before you open.",
+  "excerpt": "An operations checklist for opening a barbershop in Nepal: services, barbers, walk-ins, appointments and payments.",
+  "image": "/businesses/assets/images/solution-hero-barbershop.jpg",
+  "imageAlt": "A barbershop team in Kathmandu",
+  "sidebarCta": {
+    "heading": "Opening a barbershop?",
+    "text": "Book a 20-minute demo and see barber booking, walk-in queue and payments."
+  },
+  "bottomCta": {
+    "heading": "Opening a barbershop?",
+    "text": "Book a 20-minute demo and see barber booking, walk-in queue and payments."
+  },
+  "body": "<p><strong>To start a barbershop in Nepal, set your services and prices, schedule your barbers, plan for both walk-ins and appointments, and record every payment from the first day. Check registration, licence and tax rules with the relevant Nepali authorities.</strong></p>\n<p>This is an operations guide, not legal or tax advice. Confirm registration, licence, health and tax rules with the relevant authorities and your accountant.</p>\n<h2>1. Keep the service list short</h2>\n<p>Haircut, beard trim, shave, colour and a few combinations are enough to begin. Give each a realistic time, because that time decides how many clients one barber can serve.</p>\n<h2>2. Plan the barbers' chairs and shifts</h2>\n<p>Your chairs and barbers limit your revenue. Plan shifts and breaks, and track who did which service. See <a href=\"/businesses/features/staff-management\">staff management</a>.</p>\n<h2>3. Handle walk-ins and appointments together</h2>\n<p>Walk-ins are the core of many shops, but they collide with booked clients at busy hours. Read <a href=\"/businesses/blog/walk-in-queue-management-salon-barbershop-nepal\">how to manage a walk-in queue</a> and <a href=\"/businesses/blog/barbershop-booking-app-nepal\">how a barbershop booking app works</a>.</p>\n<h2>4. Let regulars book their own barber</h2>\n<p>Regulars ask for a specific barber. <a href=\"/businesses/features/booking\">Online booking</a> lets them choose the barber and a free time without a call.</p>\n<h2>5. Record every payment</h2>\n<p>Cash, card and online payments should all be recorded as they are taken. See <a href=\"/businesses/features/payment-tracking\">payment tracking</a>.</p>\n<h2>6. Decide how barbers are paid</h2>\n<p>Fixed salary, commission or both? Whichever you pick, record it before the first month ends. See <a href=\"/businesses/features/payroll\">payroll</a> and <a href=\"/businesses/blog/therapist-commission-payroll-nepal\">how commission and payroll work</a>.</p>\n<h2>7. Plan for a second shop</h2>\n<p>Choose software that scales. See <a href=\"/businesses/solutions/barbershop\">Zennly for barbershops</a>, or <a href=\"#try-free\" data-trial-open>try the free Zennly demo</a>.</p>",
+  "faq": [
+    {
+      "question": "What do I need to start a barbershop in Nepal?",
+      "answer": "Beyond the location and chairs, you need a clear service list with prices, barbers whose time is scheduled, a way to handle both walk-ins and appointments, and payments recorded. Check registration, licence and tax rules with the relevant Nepali authorities."
+    },
+    {
+      "question": "Should a barbershop take appointments or walk-ins?",
+      "answer": "Most do both. Appointments protect busy hours and walk-ins fill the gaps, so you need one view that shows both."
+    },
+    {
+      "question": "Can clients book a specific barber?",
+      "answer": "Yes. Bookings are tied to a named staff member."
+    },
+    {
+      "question": "Can I manage a walk-in queue?",
+      "answer": "Yes. Zennly supports walk-in queue management alongside online bookings."
+    },
+    {
+      "question": "Can I track each barber's commission?",
+      "answer": "Yes. Zennly tracks payroll and commission per staff member and branch."
+    }
+  ],
+  "related": [
+    {
+      "url": "/businesses/features/staff-management",
+      "label": "Staff management"
+    },
+    {
+      "url": "/businesses/blog/walk-in-queue-management-salon-barbershop-nepal",
+      "label": "How to manage a walk-in queue"
+    },
+    {
+      "url": "/businesses/blog/barbershop-booking-app-nepal",
+      "label": "How a barbershop booking app works"
+    },
+    {
+      "url": "/businesses/features/booking",
+      "label": "Online booking"
+    }
+  ],
+  "keepReading": [
+    {
+      "url": "/businesses/blog/barbershop-booking-app-nepal",
+      "image": "/businesses/assets/images/solution-hero-barbershop.jpg",
+      "tag": "Barbershops",
+      "title": "Barbershop booking app in Nepal",
+      "readTime": "5 min read",
+      "tone": 0
+    },
+    {
+      "url": "/businesses/blog/walk-in-queue-management-salon-barbershop-nepal",
+      "image": "/businesses/assets/images/feat-idx-staff.png",
+      "tag": "Salon & Spa",
+      "title": "Walk-in queue management for salons and barbershops",
+      "readTime": "5 min read",
+      "tone": 2
+    },
+    {
+      "url": "/businesses/blog/therapist-commission-payroll-nepal",
+      "image": "/businesses/assets/images/feat-idx-payroll.jpg",
+      "tag": "Finance",
+      "title": "Staff commission and payroll in Nepal",
+      "readTime": "5 min read",
+      "tone": 4
+    }
+  ]
+}

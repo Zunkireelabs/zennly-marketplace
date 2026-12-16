@@ -1,0 +1,85 @@
+{
+  "title": "Track Gift Voucher & Package Balances in a Spa | Zennly",
+  "h1": "Who tracks the gift voucher balance? How spas stop losing money on vouchers and packages",
+  "description": "Vouchers half used, packages forgotten, balances disputed? See how Nepal spas and salons track codes, balances, partial claims and expiry in one system.",
+  "published": "2026-10-28",
+  "updated": "2026-11-18",
+  "category": "Spa & Wellness",
+  "categoryAnchor": "spa-wellness",
+  "readTime": "5 min read",
+  "subtitle": "Vouchers and packages stop causing arguments when each has a unique code or record, a live balance and an expiry that every branch can see.",
+  "excerpt": "Vouchers half used, packages forgotten and balances disputed. See how spas track codes, balances, partial claims and expiry in one place.",
+  "image": "/businesses/assets/images/feat-idx-vouchers.jpg",
+  "imageAlt": "Hand holding a dark green gift box tied with a gold ribbon",
+  "sidebarCta": {
+    "heading": "Vouchers and packages a mess?",
+    "text": "Book a 20-minute demo and see vouchers, packages and memberships tracked."
+  },
+  "bottomCta": {
+    "heading": "Vouchers and packages a mess?",
+    "text": "Book a 20-minute demo and see vouchers, packages and memberships tracked."
+  },
+  "body": "<p><strong>Vouchers and packages stop causing arguments when each has a unique code or record, a live balance and an expiry that every branch can see.</strong></p>\n<p><em>The scene below is a typical one, not a single named customer.</em></p>\n<h2>\"I still have 2,000 on my voucher\"</h2>\n<p>A customer arrives with a gift voucher bought months ago. She believes there is a balance left. The front desk has a note in a book, but the voucher was sold at a different branch. Nobody can confirm. To avoid a scene, you honour it, and wonder how many others you have honoured twice.</p>\n<h2>Why it happens</h2>\n<ul><li>Balances live in notebooks or memory.</li><li>Each branch only sees its own sales.</li><li>Expiry dates are never checked, or never agreed.</li></ul>\n<h2>How it is solved</h2>\n<p><a href=\"/businesses/features/vouchers\">Vouchers</a> carry unique codes, balances, partial claims and expiry. <a href=\"/businesses/features/packages\">Packages</a> let you issue session bundles, redeem a session at checkout and see what remains. <a href=\"/businesses/features/memberships\">Memberships</a> track prepaid tiers, wallet balances, validity dates and renewals. All of it is shared across branches.</p>\n<h2>A quick fix you can start today</h2>\n<ol><li>Give every voucher a number and write down every use.</li><li>Put an expiry date on each one.</li><li>Keep the list somewhere every branch can read.</li></ol>\n<p>Read <a href=\"/businesses/blog/spa-memberships-packages-vouchers-nepal\">memberships, packages and vouchers for spas</a>, or <a href=\"#try-free\" data-trial-open>try the free Zennly demo</a>.</p>",
+  "faq": [
+    {
+      "question": "How can a spa track gift voucher balances?",
+      "answer": "Give each voucher a unique code and record each use against it. The balance and expiry are then known at any branch."
+    },
+    {
+      "question": "Can a voucher be used in parts?",
+      "answer": "Yes. Zennly supports partial claims, so the remaining balance carries forward."
+    },
+    {
+      "question": "How are session packages tracked?",
+      "answer": "Packages are issued to a customer, sessions are redeemed at checkout and the remaining balance is tracked."
+    },
+    {
+      "question": "Do memberships work the same way?",
+      "answer": "Memberships track prepaid tiers, wallet balances, validity dates and renewals."
+    }
+  ],
+  "related": [
+    {
+      "url": "/businesses/features/vouchers",
+      "label": "Gift voucher software"
+    },
+    {
+      "url": "/businesses/features/packages",
+      "label": "Package management"
+    },
+    {
+      "url": "/businesses/features/memberships",
+      "label": "Membership software"
+    },
+    {
+      "url": "/businesses/blog/spa-memberships-packages-vouchers-nepal",
+      "label": "Memberships, packages and vouchers guide"
+    }
+  ],
+  "keepReading": [
+    {
+      "url": "/businesses/blog/spa-memberships-packages-vouchers-nepal",
+      "image": "/businesses/assets/images/feat-idx-memberships.jpg",
+      "tag": "Spa & Wellness",
+      "title": "Memberships, packages and gift vouchers for spas in Nepal",
+      "readTime": "5 min read",
+      "tone": 0
+    },
+    {
+      "url": "/businesses/blog/customers-stopped-coming-back-win-back-salon-spa-nepal",
+      "image": "/businesses/assets/images/feat-idx-outreach.jpg",
+      "tag": "Growth",
+      "title": "Customers stopped coming back: how to win them back",
+      "readTime": "5 min read",
+      "tone": 2
+    },
+    {
+      "url": "/businesses/blog/best-spa-software-nepal",
+      "image": "/businesses/assets/images/solution-hero-spa.png",
+      "tag": "Buying Guide",
+      "title": "Best spa software in Nepal: how to choose in 2026",
+      "readTime": "6 min read",
+      "tone": 4
+    }
+  ]
+}

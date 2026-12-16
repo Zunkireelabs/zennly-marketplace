@@ -1,0 +1,89 @@
+{
+  "title": "Tattoo & Piercing Studio Booking Software Nepal | Zennly",
+  "h1": "Tattoo and piercing studio booking software in Nepal: artists, deposits and appointments",
+  "description": "Booking software for tattoo and piercing studios in Nepal: artist and piercer schedules, consultations, deposits and payments, with no double-booking.",
+  "published": "2026-10-28",
+  "updated": "2026-11-04",
+  "category": "Tattoo Studios",
+  "categoryAnchor": "tattoo-studios",
+  "readTime": "5 min read",
+  "subtitle": "A tattoo or piercing studio avoids clashes and no-show losses when each artist and piercer has a clear schedule, consultations and deposits are recorded, and payments are tracked.",
+  "excerpt": "How tattoo and piercing studios in Nepal can schedule artists and piercers, take consultation deposits and track every payment.",
+  "image": "/businesses/assets/images/feat-idx-booking.png",
+  "imageAlt": "Spa receptionist at a laptop beside a Zennly bookings list showing appointments marked pending, confirmed, in-progress and completed",
+  "sidebarCta": {
+    "heading": "Running a tattoo or piercing studio?",
+    "text": "Book a 20-minute demo and see artist scheduling, deposits and payments."
+  },
+  "bottomCta": {
+    "heading": "Running a tattoo or piercing studio?",
+    "text": "Book a 20-minute demo and see artist scheduling, deposits and payments."
+  },
+  "body": "<p><strong>A tattoo or piercing studio avoids clashes and no-show losses when each artist and piercer has a clear schedule, consultations and deposits are recorded, and every payment is tracked.</strong></p>\n\n<h2>The long session and the walk-in piercing</h2>\n<p>A six-hour back piece is booked for one artist. A walk-in wants a quick piercing, and the front desk squeezes it in. The consultation that was meant to happen is forgotten, the deposit is in someone's pocket notes, and the client who did not show up costs a full day of lost work.</p>\n<h2>What goes wrong in a studio</h2>\n<ul><li>Long sessions overlapped by short bookings.</li><li>Deposits and consultations kept in chats.</li><li>No-shows with nothing on record.</li></ul>\n<h2>How it is solved</h2>\n<p>Each booking checks the artist or piercer, room and time together, so long sessions stay protected. Deposits and part-payments are recorded against the booking with <a href=\"/businesses/features/payment-tracking\">payment tracking</a>. Read more on <a href=\"/businesses/solutions/tattoo\">software for tattoo studios</a> and the <a href=\"/businesses/blog/tattoo-studio-booking-and-deposits\">tattoo booking and deposits guide</a>.</p>\n<h2>A quick fix you can start today</h2>\n<ol><li>Take a deposit for every long session and write it down.</li><li>Keep consultations in the same schedule as sessions.</li><li>Record no-shows so you can see the pattern.</li></ol>\n<p><a href=\"#try-free\" data-trial-open>Try the free Zennly demo</a>.</p>",
+  "faq": [
+    {
+      "question": "What booking software works for tattoo and piercing studios in Nepal?",
+      "answer": "One that books the artist or piercer and time together, records consultations and deposits and tracks payments. Zennly does this and also works across several studios."
+    },
+    {
+      "question": "Can I take deposits for tattoo sessions?",
+      "answer": "Deposits and part-payments are recorded against the booking, so you know what is paid and what is due."
+    },
+    {
+      "question": "Can long tattoo sessions avoid clashes?",
+      "answer": "Yes. A booking checks the artist, room and time together, so a long session is not overlapped by another booking."
+    },
+    {
+      "question": "Does it handle piercing appointments too?",
+      "answer": "Yes. Piercing appointments are shorter bookings with a named piercer, in the same schedule."
+    }
+  ],
+  "related": [
+    {
+      "url": "/businesses/solutions/tattoo",
+      "label": "Software for tattoo studios"
+    },
+    {
+      "url": "/businesses/blog/tattoo-studio-booking-and-deposits",
+      "label": "Tattoo booking and deposits guide"
+    },
+    {
+      "url": "/businesses/features/payment-tracking",
+      "label": "Payment tracking"
+    },
+    {
+      "url": "/businesses/features/booking",
+      "label": "Online booking software"
+    },
+    {
+      "url": "/businesses/blog/digital-consent-forms-tattoo-piercing-clinic-spa-nepal",
+      "label": "Digital consent forms for tattoo, piercing and clinic work"
+    }
+  ],
+  "keepReading": [
+    {
+      "url": "/businesses/blog/tattoo-studio-booking-and-deposits",
+      "image": "/businesses/assets/images/feat-idx-booking.png",
+      "tag": "Tattoo",
+      "title": "Tattoo studio booking and deposits in Nepal",
+      "readTime": "5 min read",
+      "tone": 0
+    },
+    {
+      "url": "/businesses/blog/two-customers-one-room-double-booking-nepal",
+      "image": "/businesses/assets/images/feat-idx-booking.png",
+      "tag": "Operations",
+      "title": "Two customers, one room: how to stop double-booking",
+      "readTime": "5 min read",
+      "tone": 2
+    },
+    {
+      "url": "/businesses/blog/customers-stopped-coming-back-win-back-salon-spa-nepal",
+      "image": "/businesses/assets/images/feat-idx-outreach.jpg",
+      "tag": "Growth",
+      "title": "Customers stopped coming back: how to win them back",
+      "readTime": "5 min read",
+      "tone": 4
+    }
+  ]
+}
