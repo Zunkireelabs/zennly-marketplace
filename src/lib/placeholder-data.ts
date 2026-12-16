@@ -158,62 +158,36 @@ export const socialProofStories = [
 ];
 
 /**
- * Written, star-rated reviews FROM Zennly providers ABOUT the Zennly booking platform itself —
- * not customers reviewing a treatment (that's socialProofStories above, §7.5's "human stories,
- * not star ratings" decision, a separate section this one sits alongside, not against). These
- * substantiate providerPitch's "Rated 5.0 by early providers" stat line right above this
- * section, and exist for SEO: crawlable text naming a real-sounding studio talking about
- * booking volume, no-shows, and free/no-contract listing is exactly the market-presence
- * content §4 calls for. Each entry reuses a provider already introduced elsewhere
- * (the homepage rails) to keep the placeholder universe coherent, not a disjoint cast.
- * No stock reviewer photos — `initial` backs a plain letter-avatar instead of a fabricated
- * headshot standing in for a real business owner. Angles mixed per user direction 2026-09-28:
- * booking volume, fewer no-shows/scheduling, and no fees/easy setup — one each, plus a
- * combined one, so the section doesn't read one-note.
+ * What customers told the team in person (word of mouth) about finding studios on Zennly.
+ * Wording is tidied from what they said; ratings are as they gave them.
  */
 export const platformReviews = [
   {
-    reviewerName: "Maya Chen",
-    reviewerRole: "Owner, Studio Lumen",
-    reviewerLocation: "Portland, OR",
-    initial: "M",
-    tone: "linear-gradient(135deg, #efefef, #dedede)",
+    reviewerName: "Sarmila",
+    tone: "#b0607a",
     rating: 5,
-    headline: "Brought in clients we'd never have found",
-    body: "Most of our new bookings now come through Zennly. We list one calendar and get discovered by people actively looking for a massage nearby — no ad spend.",
-    providerName: "Studio Lumen",
+    headline: "From spa to lashes, all in one place",
+    body: "Zennly helped me find different studios in one place. It saved me time and let me explore options for spa and lashes.",
   },
   {
-    reviewerName: "Owen T.",
-    reviewerRole: "Founder, North Fork Sauna Co.",
-    reviewerLocation: "Bend, OR",
-    initial: "O",
-    tone: "linear-gradient(135deg, #efefef, #dedede)",
-    rating: 5,
-    headline: "Cut our no-shows almost in half",
-    body: "The automated reminders alone paid for themselves. Clients confirm through the app and we stopped losing slots to people who just forgot.",
-    providerName: "North Fork Sauna Co.",
-  },
-  {
-    reviewerName: "Priya R.",
-    reviewerRole: "Founder, Priya R. Movement Studio",
-    reviewerLocation: "Austin, TX",
-    initial: "P",
-    tone: "linear-gradient(135deg, #ededed, #dcdcdc)",
-    rating: 5,
-    headline: "Free to list, no contract, no catch",
-    body: "I was skeptical of another platform asking for a cut. Zennly's free to list with no long-term contract, so trying it out cost us nothing.",
-    providerName: "Priya R. Movement Studio",
-  },
-  {
-    reviewerName: "Dana W.",
-    reviewerRole: "Owner, The Quiet Room",
-    reviewerLocation: "Seattle, WA",
-    initial: "D",
-    tone: "linear-gradient(135deg, #f1f1f1, #e0e0e0)",
+    reviewerName: "Pranav",
+    tone: "#5d7052",
     rating: 4,
-    headline: "Scheduling finally feels manageable",
-    body: "Between new client volume and fewer no-shows, our calendar stopped feeling chaotic. Setup took an afternoon, and support actually responds.",
-    providerName: "The Quiet Room",
+    headline: "Found a time that actually worked",
+    body: "With Zennly I could find and book different slots without going to different websites. One single place helped me.",
+  },
+  {
+    reviewerName: "Aannya",
+    tone: "#8a6bb0",
+    rating: 4.5,
+    headline: "So easy to book for the people I love",
+    body: "I was wondering if there was any place where I could book for my loved one. Then I found Zennly, which helped me book and surprise them.",
+  },
+  {
+    reviewerName: "Bibek",
+    tone: "#c07a3e",
+    rating: 5,
+    headline: "Great places near me, no asking around",
+    body: "I tried asking people about a spa or salon nearby. Then I got lucky and found Zennly, and it helped me find one near me, all in one place.",
   },
 ];

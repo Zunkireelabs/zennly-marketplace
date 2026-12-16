@@ -3,6 +3,9 @@ import path from "node:path";
 import type { MetadataRoute } from "next";
 import { getCollectionSlugs } from "@/lib/collections";
 import { getProviders } from "@/lib/providers-data";
+import { allPosts } from "@/lib/blog/posts";
+import { businessPosts } from "@/lib/business-blog/posts";
+import { studioBranches } from "@/lib/studio-branches";
 
 // Production origin for every <loc> — sitemaps are read by crawlers against the canonical
 // domain, never against whatever host served the request, so this does not fall back to
@@ -39,17 +42,19 @@ function listBusinessesUrls(): string[] {
   return urls;
 }
 
-// Studios come from the database. Without this Next builds the sitemap once at build time, when no
-// database is reachable, and ships it without a single studio URL. Hourly is fresh enough.
-export const revalidate = 3600;
+// Studios come from the database. Built once at build time (no database) the sitemap shipped without
+// a single studio URL and, 2026-12-15, still served none live. Read on every request so it always
+// matches the database; crawlers fetch it rarely.
+export const dynamic = "force-dynamic";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const [collectionSlugs, providers] = await Promise.all([getCollectionSlugs(), getProviders()]);
+  const [collectionSlugs, providers] = await Promise.all([getCollectionSlugs(), getProviders().catch(() => [])]);
 
   const marketplaceEntries: MetadataRoute.Sitemap = [
     { url: `${SITE_URL}/`, changeFrequency: "daily", priority: 1 },
     { url: `${SITE_URL}/search`, changeFrequency: "daily", priority: 0.8 },
     { url: `${SITE_URL}/about-us`, changeFrequency: "yearly", priority: 0.5 },
+    { url: `${SITE_URL}/blogs`, changeFrequency: "weekly", priority: 0.8 },
     { url: `${SITE_URL}/refer`, changeFrequency: "yearly", priority: 0.3 },
     { url: `${SITE_URL}/terms`, changeFrequency: "yearly", priority: 0.3 },
     { url: `${SITE_URL}/privacy`, changeFrequency: "yearly", priority: 0.3 },
@@ -58,6 +63,19 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: "weekly" as const,
       priority: 0.7,
     })),
+    ...allPosts().map((post) => ({
+      url: `${SITE_URL}/blogs/${post.slug}`,
+      lastModified: post.updated ?? post.published,
+      changeFrequency: "monthly" as const,
+      priority: 0.7,
+    })),
+    ...providers.flatMap((provider) =>
+      (studioBranches[provider.slug] ?? []).map((branch) => ({
+        url: `${SITE_URL}/providers/${provider.slug}/locations/${branch.slug}`,
+        changeFrequency: "monthly" as const,
+        priority: 0.7,
+      })),
+    ),
     ...providers.map((provider) => ({
       url: `${SITE_URL}/providers/${provider.slug}`,
       changeFrequency: "weekly" as const,
@@ -71,5 +89,16 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: urlPath === "/businesses" ? 0.9 : 0.5,
   }));
 
-  return [...marketplaceEntries, ...businessesEntries];
+  // Business blogs are JSON files, so they have no index.html for the walk above to find.
+  const businessBlogEntries: MetadataRoute.Sitemap = [
+    { url: `${SITE_URL}/businesses/blog`, changeFrequency: "weekly", priority: 0.5 },
+    ...businessPosts().map((post) => ({
+      url: `${SITE_URL}/businesses/blog/${post.slug}`,
+      lastModified: post.updated,
+      changeFrequency: "monthly" as const,
+      priority: 0.5,
+    })),
+  ];
+
+  return [...marketplaceEntries, ...businessesEntries, ...businessBlogEntries];
 }

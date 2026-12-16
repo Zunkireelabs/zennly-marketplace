@@ -1,0 +1,89 @@
+{
+  "title": "Staff Scheduling Software for Salons & Spas Nepal | Zennly",
+  "h1": "Staff scheduling software for salons and spas in Nepal: rosters, transfers and attendance",
+  "description": "Schedule stylists and therapists, handle branch transfers and link attendance and payroll to bookings. Staff scheduling software for salons and spas in Nepal.",
+  "published": "2026-10-27",
+  "updated": "2026-10-27",
+  "category": "Operations",
+  "categoryAnchor": "operations",
+  "readTime": "5 min read",
+  "subtitle": "Staff scheduling software keeps every stylist and therapist on the right branch and shift, links their hours to bookings and carries attendance into payroll.",
+  "excerpt": "Staff scheduling for salons and spas in Nepal: stylist and therapist schedules, branch transfers, attendance and payroll linked to bookings.",
+  "image": "/businesses/assets/images/solution-showcase-spa-4.png",
+  "imageAlt": "Zennly multi-branch dashboard showing pending, confirmed and in-progress bookings across branches",
+  "sidebarCta": {
+    "heading": "Scheduling staff across branches?",
+    "text": "See staff schedules, transfers and attendance in one place."
+  },
+  "bottomCta": {
+    "heading": "Scheduling staff across branches?",
+    "text": "Book a 20-minute demo and see staff scheduling and transfers across branches."
+  },
+  "body": "<p><strong>Staff scheduling software for a salon or spa in Nepal records when each stylist or therapist works and at which branch, makes them bookable only while they are on shift, handles transfers between branches and carries attendance into payroll. It replaces the WhatsApp roster and the shared spreadsheet.</strong></p>\n<p>With one branch, a whiteboard roster can work. With two or more, staff cover each other, shifts change at short notice and the person taking bookings does not always know who is in. That is where bookings go wrong.</p>\n<h2>Schedules that drive booking</h2>\n<p>If the schedule and the booking calendar are separate, clients get booked with someone who is off. When the schedule is the source of truth, only working staff can be booked. See <a href=\"/businesses/features/staff-management\">staff management</a>.</p>\n<h2>Transfers between branches</h2>\n<p>A therapist covering another branch for a week should be bookable there, and their work should still count toward their pay. Look for software that supports transfers rather than treating each branch as a separate list.</p>\n<h2>Attendance into payroll</h2>\n<p>Late arrivals, absences and commission affect pay. When attendance and bookings live together, <a href=\"/businesses/features/payroll\">payroll</a> starts from real data. For the commission side, read <a href=\"/businesses/blog/therapist-commission-payroll-nepal\">how to calculate therapist commission and payroll in Nepal</a>.</p>\n<h2>Who can see and change what</h2>\n<p>Owners, managers and front desk need different access. See <a href=\"/businesses/features/role-based-access\">role-based access</a>.</p>\n<h2>Try it across branches</h2>\n<p><a href=\"#try-free\" data-trial-open>Try the free Zennly demo</a> and see schedules, transfers and attendance on a multi-branch setup.</p>",
+  "faq": [
+    {
+      "question": "What staff scheduling software can a salon in Nepal use?",
+      "answer": "Zennly keeps staff schedules in the same place as bookings, for one salon or several branches, so the front desk can see who is free before taking an appointment."
+    },
+    {
+      "question": "What is staff scheduling software for a salon or spa?",
+      "answer": "It records when each stylist or therapist works and where, makes them bookable only when they are on shift, and links attendance to payroll."
+    },
+    {
+      "question": "Can staff move between branches?",
+      "answer": "Yes. Zennly supports staff transfers between branches, so a therapist can cover another location and still be bookable there."
+    },
+    {
+      "question": "Does scheduling connect to payroll?",
+      "answer": "Yes. Attendance and commission feed payroll, so month-end does not start from a blank spreadsheet."
+    },
+    {
+      "question": "Can different staff see different things?",
+      "answer": "Yes. Role-based access gives owners, managers and front desk the access each role needs."
+    }
+  ],
+  "related": [
+    {
+      "url": "/businesses/features/staff-management",
+      "label": "Staff management software"
+    },
+    {
+      "url": "/businesses/features/payroll",
+      "label": "Payroll software for spas and salons"
+    },
+    {
+      "url": "/businesses/blog/therapist-commission-payroll-nepal",
+      "label": "How to calculate therapist commission and payroll in Nepal"
+    },
+    {
+      "url": "/businesses/blog/manage-multiple-spa-salon-branches-nepal",
+      "label": "Manage multiple spa or salon branches in Nepal"
+    }
+  ],
+  "keepReading": [
+    {
+      "url": "/businesses/blog/manage-multiple-spa-salon-branches-nepal",
+      "image": "/businesses/assets/images/solution-showcase-salon-3.png",
+      "tag": "Operations",
+      "title": "Manage multiple spa or salon branches in Nepal",
+      "readTime": "6 min read",
+      "tone": 0
+    },
+    {
+      "url": "/businesses/blog/therapist-commission-payroll-nepal",
+      "image": "/businesses/assets/images/solution-showcase-spa-4.png",
+      "tag": "Finance",
+      "title": "How to calculate therapist commission and payroll in Nepal",
+      "readTime": "5 min read",
+      "tone": 2
+    },
+    {
+      "url": "/businesses/blog/spreadsheets-stop-working",
+      "image": "/businesses/assets/images/solution-showcase-salon-4.png",
+      "tag": "Operations",
+      "title": "Why spreadsheets stop working after your second branch",
+      "readTime": "5 min read",
+      "tone": 4
+    }
+  ]
+}

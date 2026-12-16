@@ -1,0 +1,158 @@
+import type { Metadata } from "next";
+import Image from "next/image";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { SiteNav } from "@/components/layout/site-nav";
+import { Footer } from "@/components/layout/footer";
+import { BranchCards } from "@/components/provider/studio-guides";
+import { bookUrl } from "@/lib/booking/booking-route";
+import { getProvider } from "@/lib/providers-data";
+import { studioBranches } from "@/lib/studio-branches";
+
+export const dynamic = "force-dynamic";
+
+type Props = { params: Promise<{ slug: string; branch: string }> };
+
+async function load(params: Props["params"]) {
+  const { slug, branch: branchSlug } = await params;
+  const branches = studioBranches[slug] ?? [];
+  const branch = branches.find((b) => b.slug === branchSlug);
+  const provider = branch && (await getProvider(slug));
+  if (!branch || !provider) notFound();
+  return { provider, branch, others: branches.filter((b) => b !== branch) };
+}
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { provider, branch } = await load(params);
+  const title = `${provider.name} in ${branch.name}, ${branch.city} | Zennly`;
+  const description = `${provider.name} ${branch.name}: address, phone and opening hours. Book a massage or spa treatment at the ${branch.name}, ${branch.city} branch on Zennly.`;
+  const path = `/providers/${provider.slug}/locations/${branch.slug}`;
+  return {
+    title,
+    description,
+    alternates: { canonical: path },
+    openGraph: { type: "website", url: path, title, description, images: [{ url: branch.image }] },
+  };
+}
+
+export default async function BranchPage({ params }: Props) {
+  const { provider, branch, others } = await load(params);
+  const origin = process.env.NEXT_PUBLIC_SITE_URL || "https://zennly.io";
+  const studio = `${origin}/providers/${provider.slug}`;
+  // One service per category, so the list shows the range and not ten hair colours.
+  const services = [...new Map(provider.services.filter((s) => s.price > 0 && !["Other", "Packages", "Offer"].includes(s.category)).map((s) => [s.category, s])).values()];
+  const npr = (n: number) => `NPR ${n.toLocaleString("en-IN")}`;
+  const where = `${branch.name}, ${branch.city}`;
+  // Shown on the page and published as FAQPage data from the same array, so the two always match.
+  const faq = [
+    { q: `Where is ${provider.name} in ${branch.name}?`, a: `${provider.name} has a branch in ${where}. The listed address is ${branch.address}, and the phone number is ${branch.phone}.` },
+    { q: `What time is ${provider.name} ${branch.name} open?`, a: `${provider.name} ${branch.name} is open every day from 10:00 am to 7:00 pm.` },
+    { q: `How do I book a massage at ${provider.name} ${branch.name}?`, a: `Book online on Zennly: tap "Book at ${branch.name}", choose a service, pick a day and time, and confirm. You can also call the branch on ${branch.phone}.` },
+    ...(services.length ? [{ q: `How much does ${provider.name} cost?`, a: `Prices listed on Zennly include ${services.slice(0, 3).map((s) => `${s.name} at ${npr(s.price)}`).join("; ")}. The booking page shows the current price for ${branch.name} before you confirm.` }] : []),
+    { q: `Do I pay online?`, a: `No. You book on Zennly and pay at the spa.` },
+  ];
+  const crumbs = [
+    { name: "Zennly", url: origin },
+    { name: provider.name, url: studio },
+    { name: where, url: `${studio}/locations/${branch.slug}` },
+  ];
+  const directions = branch.googleUrl;
+  const business = {
+    "@type": "HealthAndBeautyBusiness",
+    areaServed: where,
+    currenciesAccepted: "NPR",
+    hasMap: directions,
+    sameAs: [branch.googleUrl],
+    makesOffer: services.map((s) => ({ "@type": "Offer", price: s.price, priceCurrency: "NPR", itemOffered: { "@type": "Service", name: s.name } })),
+    "@id": `${studio}/locations/${branch.slug}#business`,
+    name: `${provider.name} ${branch.name}`,
+    url: `${studio}/locations/${branch.slug}`,
+    image: `${origin}${branch.image}`,
+    telephone: branch.phone,
+    address: { "@type": "PostalAddress", streetAddress: branch.address, addressLocality: branch.city, addressCountry: "NP" },
+    openingHours: "Mo-Su 10:00-19:00",
+    parentOrganization: { "@id": `${studio}#business` },
+  };
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@graph": [
+      business,
+      { "@type": "FAQPage", mainEntity: faq.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })) },
+      { "@type": "BreadcrumbList", itemListElement: crumbs.map((c, i) => ({ "@type": "ListItem", position: i + 1, name: c.name, item: c.url })) },
+    ],
+  };
+  return (
+    <div className="flex min-h-full flex-col bg-background">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
+      <SiteNav variant="solid" />
+      <main className="mx-auto w-full max-w-5xl flex-1 px-6 pb-16 pt-6">
+        <Link href={`/providers/${provider.slug}`} className="text-sm text-muted-foreground hover:underline">
+          ← {provider.name}
+        </Link>
+        <div className="mt-4 grid items-center gap-8 md:grid-cols-2">
+          <div className="relative aspect-[4/3] overflow-hidden rounded-[var(--radius-lg)] bg-muted">
+            <Image src={branch.image} alt={provider.name} fill priority sizes="(min-width: 768px) 480px, 100vw" className="object-cover" />
+          </div>
+          <div>
+            <h1 className="text-3xl leading-tight sm:text-4xl">
+              {provider.name} in {branch.name}, {branch.city}
+            </h1>
+            <p className="mt-4 leading-relaxed text-foreground/80">
+              {provider.name} has a spa in {where}, open every day from 10 am to 7 pm. You can book a Thai massage, facial, waxing, hair or nail service at this branch online on Zennly and pay at the spa.
+            </p>
+            <dl className="mt-6 space-y-3 text-sm">
+              <div><dt className="font-semibold">Address</dt><dd>{branch.address}</dd></div>
+              <div><dt className="font-semibold">Phone</dt><dd><a href={`tel:${branch.phone}`} className="underline underline-offset-2">{branch.phone}</a></dd></div>
+              <div><dt className="font-semibold">Opening hours</dt><dd>Every day, 10:00 am – 7:00 pm</dd></div>
+            </dl>
+            <div className="mt-8 flex flex-wrap gap-2 lg:flex-nowrap">
+              <Link href={bookUrl(provider.slug, "services", { branch: branch.id })} className="inline-flex min-h-12 items-center rounded-[var(--radius-full)] bg-accent whitespace-nowrap px-4 text-sm font-semibold text-accent-foreground">
+                Book at {branch.name}
+              </Link>
+              <a href={directions} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-12 items-center rounded-[var(--radius-full)] border border-border whitespace-nowrap px-4 text-sm font-semibold">
+                Get directions
+              </a>
+              <a href={branch.googleUrl} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-12 items-center rounded-[var(--radius-full)] border border-border whitespace-nowrap px-4 text-sm font-semibold">
+                Google reviews
+              </a>
+            </div>
+          </div>
+        </div>
+        {services.length > 0 && (
+          <>
+            <h2 className="mt-14 text-2xl">Services and prices</h2>
+            <ul className="mt-4 divide-y divide-border rounded-[var(--radius-lg)] border border-border">
+              {services.map((s) => (
+                <li key={s.id} className="flex items-baseline justify-between gap-4 px-5 py-3">
+                  <span>
+                    {s.name}
+                    <span className="block text-xs text-muted-foreground">{s.category} · {s.durations[0]} min</span>
+                  </span>
+                  <span className="shrink-0 font-semibold tabular-nums">{npr(s.price)}</span>
+                </li>
+              ))}
+            </ul>
+            <p className="mt-3 text-sm text-muted-foreground">
+              A sample of what {provider.name} lists. <Link href={bookUrl(provider.slug, "services", { branch: branch.id })} className="underline underline-offset-2">See every service at {branch.name}</Link>
+            </p>
+          </>
+        )}
+        <h2 className="mt-14 text-2xl">Questions about {provider.name} in {branch.name}</h2>
+        <div className="mt-4 flex flex-col gap-3">
+          {faq.map((f) => (
+            <details key={f.q} className="group rounded-[var(--radius-lg)] border border-border bg-card p-5">
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-semibold">
+                {f.q}
+                <span aria-hidden className="text-muted-foreground transition-transform duration-150 group-open:rotate-45">+</span>
+              </summary>
+              <p className="mt-3 text-sm leading-relaxed text-muted-foreground">{f.a}</p>
+            </details>
+          ))}
+        </div>
+        <h2 className="mt-14 text-2xl">Other {provider.name} branches</h2>
+        <BranchCards slug={provider.slug} name={provider.name} branches={others} />
+      </main>
+      <Footer />
+    </div>
+  );
+}

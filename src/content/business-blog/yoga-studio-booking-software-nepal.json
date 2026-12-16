@@ -1,0 +1,93 @@
+{
+  "title": "Yoga Studio Booking Software Nepal: Classes, Passes | Zennly",
+  "h1": "Yoga studio booking software in Nepal: classes, memberships and payments",
+  "description": "Yoga studio booking software for Nepal: class and instructor booking, memberships, class packages and payments, for one studio or several.",
+  "published": "2026-10-28",
+  "updated": "2026-11-18",
+  "category": "Gym & Fitness",
+  "categoryAnchor": "gym-fitness",
+  "readTime": "5 min read",
+  "subtitle": "A yoga studio keeps order when students book classes and instructors online, memberships and class packages have clear balances and validity, and every payment is recorded.",
+  "excerpt": "How yoga and fitness studios in Nepal can take class bookings online, sell memberships and class packages and track payments.",
+  "image": "/businesses/assets/images/feat-idx-memberships.jpg",
+  "imageAlt": "A customer tapping a card against a phone card reader to pay",
+  "sidebarCta": {
+    "heading": "Running a yoga studio?",
+    "text": "Book a 20-minute demo and see class booking, memberships and payments."
+  },
+  "bottomCta": {
+    "heading": "Running a yoga studio?",
+    "text": "Book a 20-minute demo and see class booking, memberships and payments."
+  },
+  "body": "<p><strong>A yoga studio keeps order when students book classes and instructors online, memberships and class packages have clear balances and validity, and every payment is recorded.</strong></p>\n\n<h2>The class everybody thought they were in</h2>\n<p>Bookings come through messages and the front desk. A student turns up on a pass that ended last week. Another believes she has three classes left, but nobody can check. The instructor does not know who is coming until the room fills.</p>\n<h2>What goes wrong in a studio</h2>\n<ul><li>Class passes and memberships tracked in a notebook.</li><li>Expiry and balances nobody can verify at the door.</li><li>Instructor and room schedules kept apart from bookings.</li></ul>\n<h2>How it is solved</h2>\n<p>Students book through <a href=\"/businesses/features/booking\">online booking</a>. <a href=\"/businesses/features/memberships\">Memberships</a> hold tiers, wallet balances, validity dates and renewals. <a href=\"/businesses/features/packages\">Class packages</a> are redeemed at checkout, with the balance tracked. Payments are recorded per booking, and the owner sees every studio in one dashboard. See <a href=\"/businesses/solutions/fitness\">software for gyms and fitness studios</a>.</p>\n<h2>A quick fix you can start today</h2>\n<ol><li>Write down each student's pass type, balance and expiry date.</li><li>Put one booking link on your Instagram and Google profile.</li><li>Check balances at the door.</li></ol>\n<p>Read about <a href=\"/businesses/blog/gym-membership-management-software-nepal\">gym and studio membership software</a>, or <a href=\"#try-free\" data-trial-open>try the free Zennly demo</a>.</p>",
+  "faq": [
+    {
+      "question": "What booking software suits a yoga studio in Nepal?",
+      "answer": "One that lets students book classes and instructors online, sells memberships and class packages, and records payments. Zennly covers all of these for yoga, fitness and wellness studios."
+    },
+    {
+      "question": "Can I sell class packages and memberships?",
+      "answer": "Yes. Memberships track tiers, wallet balances, validity dates and renewals, and session packages are redeemed at checkout."
+    },
+    {
+      "question": "Can students book from their phone?",
+      "answer": "Yes. Zennly is web-based, so booking works from a phone browser."
+    },
+    {
+      "question": "Does it work for a single studio?",
+      "answer": "Yes, and it scales to several studios with one dashboard for the owner."
+    }
+  ],
+  "related": [
+    {
+      "url": "/businesses/features/memberships",
+      "label": "Membership software"
+    },
+    {
+      "url": "/businesses/features/packages",
+      "label": "Class packages"
+    },
+    {
+      "url": "/businesses/solutions/fitness",
+      "label": "Software for gyms and fitness studios"
+    },
+    {
+      "url": "/businesses/blog/gym-membership-management-software-nepal",
+      "label": "Gym and studio membership guide"
+    },
+    {
+      "url": "/businesses/blog/class-capacity-limits-full-class-yoga-gym-nepal",
+      "label": "Class capacity limits: stopping a full class being overbooked"
+    },
+    {
+      "url": "/businesses/blog/gym-members-expired-still-training-nepal",
+      "label": "Expired members still training: catching it at the door"
+    }
+  ],
+  "keepReading": [
+    {
+      "url": "/businesses/blog/gym-membership-management-software-nepal",
+      "image": "/businesses/assets/images/feat-idx-memberships.jpg",
+      "tag": "Gym & Fitness",
+      "title": "Gym membership software in Nepal",
+      "readTime": "5 min read",
+      "tone": 0
+    },
+    {
+      "url": "/businesses/blog/gym-management-nepal",
+      "image": "/businesses/assets/images/feat-idx-staff.png",
+      "tag": "Gym & Fitness",
+      "title": "Gym management in Nepal: trainers, classes and payments",
+      "readTime": "5 min read",
+      "tone": 2
+    },
+    {
+      "url": "/businesses/blog/wellness-center-booking-software-nepal",
+      "image": "/businesses/assets/images/solution-showcase-spa-3.png",
+      "tag": "Spa & Wellness",
+      "title": "Wellness center booking software in Nepal",
+      "readTime": "6 min read",
+      "tone": 4
+    }
+  ]
+}

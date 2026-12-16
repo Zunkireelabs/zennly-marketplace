@@ -1,0 +1,89 @@
+{
+  "title": "Stop Taking Salon & Spa Bookings on WhatsApp | Zennly",
+  "h1": "Why salons and spas in Nepal should stop taking bookings on WhatsApp",
+  "description": "Bookings by WhatsApp, Viber and calls cause double-bookings and lost messages. See how a salon or spa in Nepal can move to online booking.",
+  "published": "2026-10-04",
+  "updated": "2026-11-04",
+  "category": "Booking",
+  "categoryAnchor": "booking",
+  "readTime": "4 min read",
+  "subtitle": "An online booking link checks the stylist or therapist and the time, refuses clashes and records the booking, so a salon or spa can keep chatting with clients without the calendar living in WhatsApp.",
+  "excerpt": "Taking bookings on WhatsApp, Viber and calls leads to double-bookings and lost messages. Here is how a salon or spa in Nepal can move to online booking.",
+  "image": "/businesses/assets/images/hero-v2-phone-bookings.png",
+  "imageAlt": "A phone showing the Zennly bookings screen with today's massage, hair colour and discount-request items",
+  "sidebarCta": {
+    "heading": "Still booking on WhatsApp?",
+    "text": "See online booking replace chat and calls in Zennly."
+  },
+  "bottomCta": {
+    "heading": "See Zennly running your kind of business.",
+    "text": "Book a 20-minute demo and we'll walk you through it."
+  },
+  "body": "<p><strong>Salons and spas in Nepal can stop taking bookings on WhatsApp, Viber and phone calls by giving clients an online booking link that checks the stylist or therapist and the time, refuses clashes and records the booking. Clients can still message you, but the calendar stays correct.</strong></p>\n\n<h2>Why chat bookings break</h2>\n<p>A chat does not check whether the stylist is free. Messages get buried, a booking lives in one person's phone, and nobody can see another branch's day. The same slot gets promised twice, and the client finds out at the door.</p>\n\n<h2>Keep the chat, change where bookings live</h2>\n<p>You do not need to stop using WhatsApp or Viber. Share a booking link in your chat replies, on Facebook and Instagram, and on Google. Clients choose a branch, a service and a time, and the system holds the slot.</p>\n\n<h2>What to move first</h2>\n<p>Start with online booking and payment recording, then add discount approval and reports. Many businesses begin with one branch and expand. See <a href=\"/businesses/blog/salon-booking-system-nepal\">how to take salon bookings without phone calls</a>.</p>\n\n<h2>What changes for your team</h2>\n<p>Front-desk staff stop copying messages into a notebook. Managers see the whole day in one view, and the owner can check every branch without phoning each manager.</p>\n\n<h2>A simple switch plan</h2>\n<ul>\n<li>Put your services and prices into the system</li>\n<li>Share one booking link in chat, on Facebook, Instagram and Google</li>\n<li>Enter walk-ins into the same calendar</li>\n<li>Record every payment against its booking</li>\n</ul>\n\n<h2>What to do instead, step by step</h2>\n<ol>\n<li><strong>Keep WhatsApp for conversation.</strong> It is fine for questions and reminders. Stop using it as the diary.</li>\n<li><strong>Share one booking link</strong> in your WhatsApp status, Instagram bio and Google Business Profile.</li>\n<li><strong>Answer enquiries with the link.</strong> \"You can pick a time here and get a confirmation straight away.\"</li>\n<li><strong>Record walk-ins and phone bookings in the same system</strong> so there is only one schedule.</li>\n<li><strong>Check each evening.</strong> Compare the day's bookings and payments before closing.</li>\n</ol>\n<p>Regulars will adapt faster than you expect once the link is the easiest way to book. See <a href=\"/businesses/blog/reduce-no-shows-salon-spa-nepal\">how to reduce missed appointments</a> and <a href=\"/businesses/blog/online-booking-system-nepal\">what an online booking system does</a>.</p>",
+  "faq": [
+    {
+      "question": "How can a salon in Nepal take bookings without WhatsApp?",
+      "answer": "Give clients an online booking link. They pick the service, stylist and time, the slot is locked, and you can still answer questions by chat."
+    },
+    {
+      "question": "Can I keep using WhatsApp and Viber with online booking?",
+      "answer": "Yes. Use chat for questions and send the booking link, so the booking itself is recorded in one calendar."
+    }
+  ],
+  "related": [
+    {
+      "url": "/businesses/blog/salon-enquiry-management-nepal",
+      "label": "Salon enquiry management: turn enquiries into bookings"
+    },
+    {
+      "url": "/businesses/blog/google-business-profile-for-salons-and-spas-in-nepal",
+      "label": "Google Business Profile for salons and spas in Nepal"
+    },
+    {
+      "url": "/businesses/solutions/salon",
+      "label": "Salon and beauty parlour booking software for Nepal"
+    },
+    {
+      "url": "/businesses/solutions/spa",
+      "label": "Spa booking and management software for Nepal"
+    },
+    {
+      "url": "/businesses/blog/spreadsheets-stop-working",
+      "label": "Why spreadsheets stop working after your second branch"
+    },
+    {
+      "url": "/businesses/compare",
+      "label": "Zennly versus spreadsheets, WhatsApp and paper"
+    },
+    {
+      "url": "/businesses/blog/ai-receptionist-spa-salon-nepal",
+      "label": "An AI receptionist for a spa or salon: what it can and cannot do"
+    }
+  ],
+  "keepReading": [
+    {
+      "url": "/businesses/blog/how-to-choose-booking-software-nepal",
+      "image": "/businesses/assets/images/feat-bookings-real.png",
+      "tag": "Buying Guide",
+      "title": "How to choose booking software for a spa, salon or gym in Nepal",
+      "readTime": "5 min read",
+      "tone": 1
+    },
+    {
+      "url": "/businesses/blog/spreadsheets-stop-working",
+      "image": "/businesses/assets/images/feat-reports.png",
+      "tag": "Operations",
+      "title": "Why spreadsheets stop working after your second branch",
+      "readTime": "5 min read",
+      "tone": 3
+    },
+    {
+      "url": "/businesses/blog/discount-leakage",
+      "image": "/businesses/assets/images/feat-idx-discount.png",
+      "tag": "Finance",
+      "title": "The real cost of undocumented staff discounts",
+      "readTime": "4 min read",
+      "tone": 5
+    }
+  ]
+}

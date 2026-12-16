@@ -8,6 +8,11 @@ layout: base.njk
   { question: "Can I run more than one branch from one account?", answer: "Yes. Zennly runs one branch or many from a single account, with one daily report across all of them." }
 ] %}
 {% set cityFaq = cityFaq.concat(city.faqs) %}
+{% if city.slug in ["kathmandu", "lalitpur", "pokhara"] %}{% set cityFaq = cityFaq.concat([
+  { question: "What is the best spa software in " + city.name + "?", answer: "It depends on how your spa works. If you need the therapist, the room and the time booked together, with every payment recorded, Zennly does this for spas in " + city.name + ". A free 20-minute demo is the quickest way to tell." },
+  { question: "What is the best salon software in " + city.name + "?", answer: "Look for online booking, staff schedules, packages and recorded payments in one place. Zennly covers these for hair, beauty, nail, lash and brow salons in " + city.name + "." },
+  { question: "Is there software for yoga, pilates and fitness studios in " + city.name + "?", answer: "Yes. Zennly handles class and session booking, packages, memberships and payments for yoga, pilates and fitness studios in " + city.name + "." }
+]) %}{% endif %}
 {% from "schema/breadcrumb.njk" import breadcrumbSchema with context %}
 {% from "schema/faq.njk" import faqSchema %}
 {{ breadcrumbSchema([{ name: "Home", url: "/" }, { name: "Nepal", url: "/nepal/" }, { name: city.name, url: "/nepal/" + city.slug + "/" }]) }}
@@ -93,13 +98,15 @@ layout: base.njk
     <h2 class="pg-h2">Common <em>questions.</em></h2>
     <p class="pg-sub">Booking software in {{ city.name }}, answered.</p>
     <div class="pg-faq">
-      {% for f in cityFaq %}
+      {% for f in cityFaq %}{% if loop.index0 == 5 %}</div>
+    <div class="pg-faq" hidden>{% endif %}
       <details>
         <summary>{{ f.question }}</summary>
         <p>{{ f.answer }}</p>
       </details>
       {% endfor %}
     </div>
+    {% if cityFaq.length > 5 %}<p style="text-align:center; margin-top:24px;"><button type="button" class="v2-btn" onclick="this.parentElement.previousElementSibling.hidden = false; this.parentElement.remove()">Read more</button></p>{% endif %}
   </section>
 
   <section class="pg-section pg-end">

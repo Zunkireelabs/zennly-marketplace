@@ -60,9 +60,10 @@ export const realProviders: RealProvider[] = [
     gallery: [
       "/images/providers/nuad-thai-spa/hero.jpg",
       "/images/providers/nuad-thai-spa/lazimpat.jpg",
-      "/images/providers/nuad-thai-spa/sanepa.jpg",
-      "/images/providers/nuad-thai-spa/bhaisepati.jpg",
-      "/images/providers/nuad-thai-spa/thamel.jpg",
+      "/images/providers/nuad-thai-spa/treatment-room.jpg",
+      "/images/providers/nuad-thai-spa/lounge.jpg",
+      "/images/providers/nuad-thai-spa/jacuzzi.jpg",
+      "/images/providers/nuad-thai-spa/pedicure.jpg",
     ],
     intro: [],
     greatFor: [],
@@ -109,9 +110,9 @@ export const realProviders: RealProvider[] = [
     included: [],
     addOns: [],
     amenities: [],
-    // Lazimpat branch's real hours from book-spa, shared across all four outlets in the data.
+    // The hours customers can book at all four outlets, as bookX's location step shows them.
     address: "Lazimpat Road, Kathmandu 44600, Nepal",
-    hours: [{ day: "Every day", open: "9:00 am – 9:00 pm" }],
+    hours: [{ day: "Every day", open: "10:00 am – 7:00 pm" }],
     nearby: [],
     reviewSummary: "",
     reviews: [],

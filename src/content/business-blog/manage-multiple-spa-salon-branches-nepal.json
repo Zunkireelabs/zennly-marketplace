@@ -1,0 +1,93 @@
+{
+  "title": "Manage Multiple Spa or Salon Branches in Nepal | Zennly",
+  "h1": "How to manage multiple spa or salon branches in Nepal: a practical checklist",
+  "description": "Running more than one branch? A practical checklist for spa and salon owners in Nepal: bookings, staff transfers, discounts and daily close, all in one place.",
+  "published": "2026-10-04",
+  "updated": "2026-11-04",
+  "category": "Operations",
+  "categoryAnchor": "operations",
+  "readTime": "5 min read",
+  "subtitle": "Managing multiple spa or salon branches in Nepal means running every branch from one booking calendar, keeping one service menu, scheduling staff transfers in advance, approving discounts through managers, and checking one daily report across branches.",
+  "excerpt": "A practical checklist for owners running more than one spa or salon branch in Nepal: bookings, staff transfers, discounts and daily close in one place.",
+  "image": "/businesses/assets/images/feat-operations.png",
+  "imageAlt": "Zennly operations dashboard showing the day across branches",
+  "sidebarCta": {
+    "heading": "See Zennly running your kind of business.",
+    "text": "We'll walk you through it in a 20-minute demo."
+  },
+  "bottomCta": {
+    "heading": "See Zennly running your kind of business.",
+    "text": "Book a 20-minute demo and we'll walk you through it."
+  },
+  "body": "<p><strong>To manage multiple spa or salon branches in Nepal, run every branch from one booking calendar, keep one service menu, schedule staff transfers in advance, require manager approval for discounts, and check one daily report across branches. Zennly is built for this.</strong></p>\n\n<h2>1. One calendar for every branch</h2>\n<p>The first sign you have outgrown notebooks is when branch A does not know what branch B promised. Put every booking, in every branch, into one system so a therapist or stylist cannot be booked twice and any branch can see the day.</p>\n\n<h2>2. One service menu and one price list</h2>\n<p>Keep services, durations and prices consistent across branches, then allow differences only where you mean them. When prices live in each manager's head, discounts and mistakes multiply.</p>\n\n<h2>3. Plan staff transfers, do not text them</h2>\n<p>Staff often cover more than one branch. A transfer with an effective date lets managers at both branches see it coming, instead of finding out when a client is already waiting. See <a href=\"/businesses/features/staff-management\">staff scheduling and transfers</a>.</p>\n\n<h2>4. Make discounts a request, not a decision</h2>\n<p>Staff can still offer a discount, but it applies only after a manager approves it, with the exact percentage and amount recorded. That protects margin without banning discounts. Read about <a href=\"/businesses/blog/discount-leakage\">discount leakage</a>.</p>\n\n<h2>5. Close the day the same way everywhere</h2>\n<p>At the end of the day each branch should check recorded payments by method (cash, card, online) against what was received. When every payment is recorded against its booking at the time, the close takes minutes. See <a href=\"/businesses/blog/daily-reconciliation\">daily reconciliation</a>.</p>\n\n<h2>What the owner should check each morning</h2>\n<ul>\n<li>Yesterday's bookings by branch</li>\n<li>Revenue by payment method</li>\n<li>Discounts given and who approved them</li>\n<li>Staff transfers coming up this week</li>\n</ul>",
+  "faq": [
+    {
+      "question": "How do I manage more than one spa branch in Nepal?",
+      "answer": "Use one booking system for all branches, keep one service menu, schedule staff transfers ahead of time, approve discounts through managers and compare each branch's daily payments in one report."
+    },
+    {
+      "question": "What is the best way to track revenue across salon branches?",
+      "answer": "Record every payment by method against its booking, then use a report that shows revenue by branch. This replaces calling each branch manager each morning."
+    }
+  ],
+  "related": [
+    {
+      "url": "/businesses/blog/multi-location-booking-software",
+      "label": "Multi-location booking software: what to look for"
+    },
+    {
+      "url": "/businesses/features/operational-visibility",
+      "label": "One dashboard for every branch"
+    },
+    {
+      "url": "/businesses/case-study",
+      "label": "Case study: Nuad Thai Spa runs four branches on Zennly"
+    },
+    {
+      "url": "/businesses/solutions/spa",
+      "label": "Spa booking and management software for Nepal"
+    },
+    {
+      "url": "/businesses/solutions/salon",
+      "label": "Salon and beauty parlour booking software for Nepal"
+    },
+    {
+      "url": "/businesses/features/payroll",
+      "label": "Monthly payroll per branch"
+    },
+    {
+      "url": "/businesses/nepal",
+      "label": "Booking software by city across Nepal"
+    },
+    {
+      "url": "/businesses/blog/opening-second-branch-kathmandu-salon-spa",
+      "label": "Opening a second branch in Kathmandu: what changes on day one"
+    }
+  ],
+  "keepReading": [
+    {
+      "url": "/businesses/blog/booking-software-price-nepal",
+      "image": "/businesses/assets/images/feat-finance.png",
+      "tag": "Buying guide",
+      "title": "Booking software price in Nepal: what affects the cost and what to ask",
+      "readTime": "4 min read",
+      "tone": 1
+    },
+    {
+      "url": "/businesses/blog/stop-taking-bookings-on-whatsapp-nepal",
+      "image": "/businesses/assets/images/hero-v2-phone-bookings.png",
+      "tag": "Booking",
+      "title": "Why salons and spas in Nepal should stop taking bookings on WhatsApp",
+      "readTime": "4 min read",
+      "tone": 3
+    },
+    {
+      "url": "/businesses/blog/how-to-choose-booking-software-nepal",
+      "image": "/businesses/assets/images/feat-bookings-real.png",
+      "tag": "Buying Guide",
+      "title": "How to choose booking software for a spa, salon or gym in Nepal",
+      "readTime": "5 min read",
+      "tone": 5
+    }
+  ]
+}

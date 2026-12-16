@@ -1,0 +1,89 @@
+{
+  "title": "Bridal Makeup Booking Software Nepal: Wedding Rush | Zennly",
+  "h1": "Bridal makeup booking in Nepal: managing wedding-season dates and deposits",
+  "description": "Handle the wedding-season rush without double-booking a date: artist schedules, advance payments and packages for bridal and makeup studios in Nepal.",
+  "published": "2026-10-12",
+  "updated": "2026-11-18",
+  "category": "Bridal & Makeup",
+  "categoryAnchor": "bridal-makeup",
+  "readTime": "5 min read",
+  "subtitle": "A bridal makeup booking system locks each artist to a date and time so no artist is ever promised to two weddings, and tracks advances and packages against each booking.",
+  "excerpt": "How bridal and makeup studios in Nepal can manage wedding-season bookings, artist schedules, advance payments and packages without double-booking a date.",
+  "image": "/businesses/assets/images/solution-hero-bridal-makeup.jpg",
+  "imageAlt": "Makeup artist preparing a bride before her wedding",
+  "sidebarCta": {
+    "heading": "Run a bridal or makeup studio?",
+    "text": "See artist scheduling and deposits in Zennly."
+  },
+  "bottomCta": {
+    "heading": "Run a bridal or makeup studio?",
+    "text": "Book a 20-minute demo and see artist scheduling and deposits in Zennly."
+  },
+  "body": "<p><strong>Bridal makeup studios in Nepal should book each artist by date and time so one artist is never promised to two weddings, record the advance against every booking, track trial and wedding-day sessions as a package, and see what is still owed. Zennly supports this for bridal and makeup studios.</strong></p>\n<p>Wedding dates in Nepal cluster around auspicious days, so a studio can have many brides wanting the same morning. The cost of a mistake is enormous: a double-booked artist is a ruined wedding and a lost reputation. This is the clearest case for replacing the phone and the notebook with a system that locks the slot.</p>\n<h2>Four things a bridal studio must control</h2>\n<ul>\n<li><strong>The artist's date and time.</strong> Once booked, it stays booked. See <a href=\"/businesses/features/booking\">booking management</a>.</li>\n<li><strong>The advance.</strong> Record what the bride paid and what is still due on the booking.</li>\n<li><strong>The package.</strong> Trial session, wedding day, and extras for family are one bundle. See <a href=\"/businesses/features/packages\">packages</a>.</li>\n<li><strong>Travel and location.</strong> Note outside-studio bookings so the artist is not also booked in the studio.</li>\n</ul>\n<h2>Wedding season is a rush, not a normal week</h2>\n<p>Dashain-to-Tihar and the wedding months are when many Nepal studios earn most of their year. Set up artists, services, packages and prices before the peak, and let brides book online so the phone is free for exceptions. Learn more about <a href=\"/businesses/solutions/bridal-makeup\">booking software for bridal and makeup studios</a>.</p>\n<h2>Related studio types</h2>\n<p>Many parlours offer bridal work too. See <a href=\"/businesses/blog/beauty-parlour-software-nepal\">beauty parlour software</a> and <a href=\"/businesses/solutions/beauty-clinic\">beauty clinics</a>.</p>\n\n<h2>A bridal booking checklist</h2>\n<ol>\n<li><strong>Confirm the date and the muhurat time</strong> before you promise the artist. Record both on the booking.</li>\n<li><strong>Take the advance and write it down.</strong> The booking should show total, advance paid and balance due.</li>\n<li><strong>Book the trial.</strong> Treat the trial as its own booking inside the package so the artist's calendar is accurate.</li>\n<li><strong>Record the location.</strong> A home or venue booking needs travel time on both sides, so the artist is not also scheduled in the studio.</li>\n<li><strong>Assign a backup.</strong> For high-value dates, note who covers if an artist falls ill.</li>\n<li><strong>Send a confirmation.</strong> The bride and her family should have the date, time, artist and advance on record.</li>\n</ol>\n<p>For wedding-season peaks, review the next four weeks every Monday: which dates are full, which artists have gaps and which balances are still unpaid.</p>",
+  "faq": [
+    {
+      "question": "How can a bridal makeup studio avoid double-booking a wedding date?",
+      "answer": "Use booking software that locks each artist for the date and time, so the same artist cannot be promised to two brides."
+    },
+    {
+      "question": "How should a makeup studio handle advance payments?",
+      "answer": "Record the advance against the booking so the studio can see what has been paid and what is still due."
+    },
+    {
+      "question": "Can a studio sell bridal packages?",
+      "answer": "Yes. Packages can bundle sessions, such as a trial and the wedding-day service, with the amount paid and due tracked."
+    },
+    {
+      "question": "Is there booking software for makeup artists in Nepal?",
+      "answer": "Zennly has a solution for bridal and makeup studios, covering artist scheduling, packages and payments."
+    },
+    {
+      "question": "Does Zennly send follow-up reminders to brides and clients?",
+      "answer": "Yes. Zennly has follow-up reminders, so clients are reminded about their next step, such as a trial or the wedding date, without staff having to chase them."
+    }
+  ],
+  "related": [
+    {
+      "url": "/businesses/solutions/bridal-makeup",
+      "label": "Bridal and makeup studio booking software"
+    },
+    {
+      "url": "/businesses/blog/beauty-parlour-software-nepal",
+      "label": "Beauty parlour software in Nepal"
+    },
+    {
+      "url": "/businesses/features/packages",
+      "label": "Session packages"
+    },
+    {
+      "url": "/businesses/blog/reduce-no-shows-salon-spa-nepal",
+      "label": "How to reduce missed appointments"
+    }
+  ],
+  "keepReading": [
+    {
+      "url": "/businesses/blog/best-salon-software-nepal",
+      "image": "/businesses/assets/images/solution-hero-salon.png",
+      "tag": "Buying guide",
+      "title": "Best salon software in Nepal: how to choose the right one in 2026",
+      "readTime": "6 min read",
+      "tone": 2
+    },
+    {
+      "url": "/businesses/blog/how-to-start-a-salon-business-in-nepal",
+      "image": "/businesses/assets/images/solution-showcase-salon-1.png",
+      "tag": "Salons",
+      "title": "How to start a salon or beauty parlour business in Nepal: operations checklist",
+      "readTime": "6 min read",
+      "tone": 4
+    },
+    {
+      "url": "/businesses/blog/beauty-parlour-software-nepal",
+      "image": "/businesses/assets/images/solution-hero-beauty-clinic.jpg",
+      "tag": "Beauty parlours",
+      "title": "Beauty parlour software in Nepal: what to look for before you buy",
+      "readTime": "6 min read",
+      "tone": 0
+    }
+  ]
+}
