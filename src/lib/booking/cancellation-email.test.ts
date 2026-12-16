@@ -39,6 +39,7 @@ describe("renderBookingCancellation", () => {
     expect(text).toContain("2:00 PM Lash lift: with Sami\n3:00 PM Brow tint\n");
     expect(text).toContain("When: Sun 20 Dec 2026, 2:00 – 3:30 PM");
     expect(text).toContain("Booking nos. BK-20261220-0003, BK-20261220-0004");
+    expect(html).toContain('<span style="white-space:nowrap">BK-20261220-0003</span>, <span style="white-space:nowrap">BK-20261220-0004</span>');
   });
 
   it("never mentions refunds or payment", () => {

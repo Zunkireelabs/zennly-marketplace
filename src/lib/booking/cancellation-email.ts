@@ -58,7 +58,7 @@ export function renderBookingCancellation(input: CancellationInput): { subject: 
     date: whole.date,
     time: whole.time,
     rows: items.map(([label, main, small], i) => line(label, esc(main), small, i === items.length - 1)),
-    grey: number ? [`${numberLabel} <strong style="font-family:Menlo,Consolas,monospace;color:#1C1C1C">${esc(number)}</strong>`] : [],
+    grey: number ? [`${numberLabel} <strong style="font-family:Menlo,Consolas,monospace;color:#1C1C1C">${number.split(", ").map((n) => `<span style="white-space:nowrap">${esc(n)}</span>`).join(", ")}</strong>`] : [],
     cta: "View my appointments",
     didnt: "cancel",
   });

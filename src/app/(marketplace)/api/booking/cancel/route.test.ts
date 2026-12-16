@@ -163,6 +163,13 @@ describe("the verified emails, one at a time", () => {
   });
 });
 
+describe("a refusal with no message", () => {
+  it.each(["TOO_LATE", "PAID"])("%s gets a neutral line, not the not-found one", async (code) => {
+    bookx.mockImplementation(async () => json({ success: false, error_code: code }));
+    expect(await (await call()).json()).toEqual({ ok: false, errorCode: code, message: "This booking can't be cancelled online. Please contact the studio.", phone: null, cutoffHours: null });
+  });
+});
+
 describe("RETRY, transport failures and the time budget", () => {
   const retry = () => json({ success: false, error_code: "RETRY" }, 503);
 

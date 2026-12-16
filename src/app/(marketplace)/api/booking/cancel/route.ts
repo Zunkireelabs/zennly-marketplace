@@ -156,7 +156,7 @@ export async function POST(request: NextRequest) {
         {
           ok: false,
           errorCode: code,
-          message: text(json.message) ?? MESSAGES.BOOKING_NOT_FOUND,
+          message: text(json.message) ?? "This booking can't be cancelled online. Please contact the studio.",
           phone: text(json.branch?.phone),
           cutoffHours: typeof json.cutoff_hours === "number" ? json.cutoff_hours : null,
         },
