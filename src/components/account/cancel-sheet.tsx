@@ -96,7 +96,8 @@ export function CancelSheet({
         <button type="button" onClick={onClose} className={outline}>
           Done
         </button>
-        <Link href={bookUrl(visit.slug, "services", { branch: info?.branchId ?? undefined, service: serviceIds.join(",") || undefined })} className={primary}>
+        {/* replace: takes over the sheet's own history entry, or Back would stop on Appointments twice. */}
+        <Link replace href={bookUrl(visit.slug, "services", { branch: info?.branchId ?? undefined, service: serviceIds.join(",") || undefined })} className={primary}>
           Book again
         </Link>
       </div>
