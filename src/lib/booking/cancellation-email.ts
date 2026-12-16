@@ -89,8 +89,8 @@ export async function sendBookingCancellation(
 ): Promise<void> {
   const to = str(args.to);
   if (!to) return;
-  // Same in-memory guard as the confirmation email, with the same limit (one server instance).
+  // The in-memory guard stops a repeat on this instance; Resend's Idempotency-Key stops one after a restart (24h, max 256 chars).
   if (alreadySent(`cancel:${args.onceKey}`)) return;
   const lines = args.branchId ? await fetchBranchLines(args.branchId) : null;
-  await deliver(to, renderBookingCancellation({ ...args, branchName: str(args.branchName) ?? lines?.name, branchAddress: lines?.address }), "booking cancellation");
+  await deliver(to, renderBookingCancellation({ ...args, branchName: str(args.branchName) ?? lines?.name, branchAddress: lines?.address }), "booking cancellation", `booking-cancel/${args.onceKey}`.slice(0, 256));
 }

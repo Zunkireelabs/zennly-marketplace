@@ -150,10 +150,48 @@ describe("createCanceller", () => {
   const ok = { body: { ok: true, alreadyCancelled: false } };
   const no = (errorCode: string, status = 200): Answer => ({ status, body: { ok: false, errorCode, message: "", phone: null, cutoffHours: null } });
 
-  it("sends only the studio, a booking number and the key", async () => {
+  it("sends only the studio, a booking number, the key and the start shown", async () => {
     const { sent, cancel } = setup(ok);
     await cancel(visit("BK-1"));
-    expect(sent).toEqual([{ providerSlug: "sami", bookingNumber: "BK-1", idempotencyKey: "key-1" }]);
+    expect(sent).toEqual([{ providerSlug: "sami", bookingNumber: "BK-1", idempotencyKey: "key-1", expectedStart: "2027-01-01T10:00" }]);
+  });
+
+  it.each<[string, LookupRow[], string]>([
+    ["one service", [row("1", "2027-01-05", "14:30:00", "15:30:00")], "2027-01-05T14:30"],
+    ["a visit, rows out of order", [row("2", "2027-01-05", "11:15:00", "12:00:00", { visit_id: "v" }), row("1", "2027-01-05", "10:15:00", "11:15:00", { visit_id: "v" })], "2027-01-05T10:15"],
+    ["a visit whose first service is already cancelled", [row("1", "2027-01-05", "10:15:00", "11:15:00", { visit_id: "v", status: "Cancelled" }), row("2", "2027-01-05", "11:15:00", "12:00:00", { visit_id: "v" })], "2027-01-05T11:15"],
+  ])("expectedStart is the start the sheet shows: %s", async (_, rows, expected) => {
+    const { sent, cancel } = setup(ok);
+    const [shown] = split(rows, "2026-12-16").upcoming;
+    // The sheet prints visit.active[0]'s date and start_time.
+    expect(`${shown.active[0].date}T${String(shown.active[0].start_time).slice(0, 5)}`).toBe(expected);
+    await cancel(shown);
+    expect(sent[0].expectedStart).toBe(expected);
+  });
+
+  it.each<[string, LookupRow]>([
+    ["no date", { booking_number: "1", start_time: "10:00:00" }],
+    ["no time", { booking_number: "1", date: "2027-01-05" }],
+    ["a time we can't read", { booking_number: "1", date: "2027-01-05", start_time: "morning" }],
+  ])("leaves expectedStart out with %s", async (_, only) => {
+    const { sent, cancel } = setup(ok);
+    await cancel({ key: "k", slug: "sami", rows: [only], active: [only] });
+    expect(sent[0]).not.toHaveProperty("expectedStart");
+  });
+
+  it("reads expectedStart again on every attempt, under the same key", async () => {
+    const { sent, cancel } = setup("drop", ok);
+    const before = visit("BK-1");
+    await cancel(before);
+    await cancel({ ...before, active: [{ ...before.active[0], start_time: "16:45:00" }] });
+    expect(sent.map((s) => [s.idempotencyKey, s.expectedStart])).toEqual([["key-1", "2027-01-01T10:00"], ["key-1", "2027-01-01T16:45"]]);
+  });
+
+  it("after BOOKING_CHANGED, the next cancel has a new key and the new start", async () => {
+    const { sent, cancel } = setup(no("BOOKING_CHANGED"), ok);
+    expect(await cancel(visit("BK-1"))).toEqual({ kind: "refused", code: "BOOKING_CHANGED", phone: null, cutoffHours: null });
+    await cancel(split([row("BK-1", "2027-01-02", "15:30:00", "16:30:00")], "2026-12-16").upcoming[0]);
+    expect(sent.map((s) => [s.idempotencyKey, s.expectedStart])).toEqual([["key-1", "2027-01-01T10:00"], ["key-2", "2027-01-02T15:30"]]);
   });
 
   it.each<[string, Answer]>([
@@ -185,7 +223,7 @@ describe("createCanceller", () => {
     const before = split([row("BK-1", "2027-01-01", "10:00:00", "11:00:00", { visit_id: "v" }), row("BK-2", "2027-01-01", "11:00:00", "12:00:00", { visit_id: "v" })], "2026-12-16").upcoming[0];
     await cancel(before);
     await cancel({ ...before, active: before.active.slice(1) });
-    expect(sent[1]).toEqual(sent[0]);
+    expect(sent[1]).toEqual({ ...sent[0], expectedStart: "2027-01-01T11:00" });
   });
 
   it.each(["TOO_LATE", "PAID", "STARTED", "NOT_UPCOMING", "LOCKED", "SELF_SERVICE_OFF", "BOOKING_NOT_FOUND", "IDEMPOTENCY_KEY_CONFLICT", "SERVER_MISCONFIGURED"])("%s is a definite refusal: the next try gets a new key", async (code) => {

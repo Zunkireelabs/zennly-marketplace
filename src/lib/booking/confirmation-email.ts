@@ -360,7 +360,7 @@ export async function sendBookingConfirmation(args: SendArgs): Promise<void> {
   await deliver(to, message, "booking confirmation");
 }
 
-export async function deliver(to: string, { subject, html, text }: { subject: string; html: string; text: string }, what: string): Promise<void> {
+export async function deliver(to: string, { subject, html, text }: { subject: string; html: string; text: string }, what: string, idempotencyKey?: string): Promise<void> {
   const apiKey = process.env.RESEND_API_KEY || "";
   if (!apiKey) {
     console.log(`[dev] ${what} not sent (no RESEND_API_KEY): "${subject}"`);
@@ -368,7 +368,7 @@ export async function deliver(to: string, { subject, html, text }: { subject: st
   }
   const res = await fetch("https://api.resend.com/emails", {
     method: "POST",
-    headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
+    headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json", ...(idempotencyKey && { "Idempotency-Key": idempotencyKey }) },
     body: JSON.stringify({ from: FROM, to: [to], subject, text, html }),
     signal: AbortSignal.timeout(SEND_TIMEOUT_MS),
   });

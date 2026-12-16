@@ -106,10 +106,13 @@ export function CancelSheet({
     title = "This booking wasn’t cancelled";
     body = (
       <>
-        {summary}
+        {/* The summary is the booking as it was when the sheet opened: not true any more once it has changed. */}
+        {outcome.code !== "BOOKING_CHANGED" && summary}
         <div role="alert" className="flex flex-col gap-3 text-sm">
           <p>
-            {outcome.code === "BOOKING_NOT_FOUND"
+            {outcome.code === "BOOKING_CHANGED"
+              ? "The studio changed this booking, so we didn’t cancel it. Check the new details, then cancel it if you still want to."
+              : outcome.code === "BOOKING_NOT_FOUND"
               ? "We couldn’t find a booking of yours that can be cancelled online."
               : outcome.code === "IDEMPOTENCY_KEY_CONFLICT"
                 ? "Something went wrong on our side. Go back and try once more."

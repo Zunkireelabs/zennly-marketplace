@@ -111,6 +111,13 @@ export function reasonLine(code: string | null, cutoffHours: number | null): str
   }
 }
 
+/** "YYYY-MM-DDTHH:MM" of the start the cancel sheet shows, or undefined when it can't be read. */
+function expectedStartOf(visit: Visit): string | undefined {
+  const first = visit.active[0];
+  const start = `${text(first?.date)}T${text(first?.start_time).slice(0, 5)}`;
+  return /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])T([01]\d|2[0-3]):[0-5]\d$/.test(start) ? start : undefined;
+}
+
 export type CancelOutcome =
   | { kind: "cancelled" }
   | { kind: "refused"; code: string; phone: string | null; cutoffHours: number | null }
@@ -128,6 +135,7 @@ const REFUSALS = new Set([
   "LOCKED",
   "TOO_LATE",
   "IDEMPOTENCY_KEY_CONFLICT",
+  "BOOKING_CHANGED",
   "SERVER_MISCONFIGURED",
 ]);
 
@@ -147,7 +155,7 @@ export function createCanceller(newId: () => string = () => crypto.randomUUID())
       const res = await fetch("/api/booking/cancel", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ providerSlug: visit.slug, ...attempt }),
+        body: JSON.stringify({ providerSlug: visit.slug, ...attempt, expectedStart: expectedStartOf(visit) }),
         signal: AbortSignal.timeout(30_000),
       });
       // Read whatever the status: our route sends the same body with its 401, 403, 400 and 503.

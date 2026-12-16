@@ -20,11 +20,16 @@ const Body = z.object({
   providerSlug: z.string().min(1).max(200),
   bookingNumber: z.string().min(1).max(100),
   idempotencyKey: z.string().uuid(),
+  // ZMKT-113: the start the customer was shown. bookX refuses with BOOKING_CHANGED if it has moved since.
+  expectedStart: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])T([01]\d|2[0-3]):[0-5]\d$/).optional(),
 });
 
 // One time budget for the whole call: every email and every retry included.
 const CANCEL_TIMEOUT_MS = 10000;
 const RETRY_WAIT_MS = 300;
+// A first try that hangs must leave time for the second.
+const FIRST_TRY_MS = 6000;
+const MIN_RETRY_MS = 2000;
 
 const MESSAGES = {
   FORBIDDEN: "Please refresh the page and try again.",
@@ -88,13 +93,13 @@ export async function POST(request: NextRequest) {
 
   const deadline = Date.now() + CANCEL_TIMEOUT_MS;
   /** null = no answer. */
-  const ask = async (email: string): Promise<{ status: number; json: Reply | null } | null> => {
+  const ask = async (email: string, limitMs = Infinity): Promise<{ status: number; json: Reply | null } | null> => {
     try {
       const res = await fetch(`${functionsUrl}/marketplace-cancel-booking`, {
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${secret}` },
-        body: JSON.stringify({ org_slug: orgSlug, booking_number: body.bookingNumber, email, idempotency_key: body.idempotencyKey }),
-        signal: AbortSignal.timeout(Math.max(0, deadline - Date.now())),
+        body: JSON.stringify({ org_slug: orgSlug, booking_number: body.bookingNumber, email, idempotency_key: body.idempotencyKey, expected_start: body.expectedStart }),
+        signal: AbortSignal.timeout(Math.min(limitMs, Math.max(0, deadline - Date.now()))),
       });
       const raw = await res.text();
       let json: unknown = null;
@@ -111,12 +116,15 @@ export async function POST(request: NextRequest) {
 
   // One email at a time. Only a definite "not found" moves on to the next one.
   for (const email of emails) {
-    let answer = await ask(email);
-    if (answer?.status === 503 && answer.json?.error_code === "RETRY") {
+    let answer = await ask(email, FIRST_TRY_MS);
+    const lost = () => !answer || answer.status === 502 || answer.status === 504;
+    const firstLost = lost();
+    // One more try at most, same email and key: bookX replays its first answer for a key.
+    if ((answer?.status === 503 && answer.json?.error_code === "RETRY") || (firstLost && deadline - Date.now() >= RETRY_WAIT_MS + MIN_RETRY_MS)) {
       await new Promise((r) => setTimeout(r, RETRY_WAIT_MS));
       answer = await ask(email);
     }
-    if (!answer || answer.status === 502 || answer.status === 504) return no("UNREACHABLE");
+    if (!answer || lost()) return no("UNREACHABLE");
 
     const { status, json } = answer;
     if (status === 200 && json?.success === true) {
@@ -167,7 +175,8 @@ export async function POST(request: NextRequest) {
     if (status === 503 && code === "RETRY") return no("RETRY");
     console.error(`booking cancel: marketplace-cancel-booking answered ${status} ${code ?? "(no code)"}`);
     // 400/401/404/405: our request, secret, studio link or their deploy is wrong. bookX did nothing.
-    if ([400, 401, 404, 405].includes(status) || code === "SERVER_MISCONFIGURED") return no("SERVER_MISCONFIGURED");
+    // Not after a lost first try: that one may have cancelled, and SERVER_MISCONFIGURED tells the customer it didn't.
+    if ([400, 401, 404, 405].includes(status) || code === "SERVER_MISCONFIGURED") return no(firstLost ? "UNREACHABLE" : "SERVER_MISCONFIGURED");
     return no("UNEXPECTED_ERROR");
   }
 
