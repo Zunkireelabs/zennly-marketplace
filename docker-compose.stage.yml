@@ -1,0 +1,37 @@
+# dev-web.zennly.io. Deployed by .github/workflows/deploy-stage.yml from the `stage` branch.
+name: zennly-marketplace-stage
+services:
+  app:
+    container_name: zennly-marketplace-app-stage
+    image: ghcr.io/zunkireelabs/zennly-marketplace:stage
+    env_file:
+      - .env
+    restart: unless-stopped
+    mem_limit: 768m
+    networks:
+      - hosting
+    healthcheck:
+      test: ["CMD", "wget", "--spider", "-q", "http://127.0.0.1:3000/"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 15s
+    labels:
+      - "traefik.enable=true"
+      - "traefik.docker.network=hosting"
+      - "traefik.http.routers.zennly-marketplace-app-stage.rule=Host(`dev-web.zennly.io`)"
+      - "traefik.http.routers.zennly-marketplace-app-stage.entrypoints=websecure"
+      - "traefik.http.routers.zennly-marketplace-app-stage.tls=true"
+      - "traefik.http.routers.zennly-marketplace-app-stage.tls.certresolver=letsencrypt"
+      # A copy of zennly.io must never appear in Google next to the real one.
+      - "traefik.http.routers.zennly-marketplace-app-stage.middlewares=zennly-marketplace-app-stage-noindex"
+      - "traefik.http.middlewares.zennly-marketplace-app-stage-noindex.headers.customresponseheaders.X-Robots-Tag=noindex, nofollow"
+      - "traefik.http.routers.zennly-marketplace-app-stage-http.rule=Host(`dev-web.zennly.io`)"
+      - "traefik.http.routers.zennly-marketplace-app-stage-http.entrypoints=web"
+      - "traefik.http.routers.zennly-marketplace-app-stage-http.middlewares=zennly-marketplace-app-stage-redirect"
+      - "traefik.http.middlewares.zennly-marketplace-app-stage-redirect.redirectscheme.scheme=https"
+      - "traefik.http.services.zennly-marketplace-app-stage.loadbalancer.server.port=3000"
+
+networks:
+  hosting:
+    external: true
