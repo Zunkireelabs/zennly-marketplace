@@ -47,7 +47,7 @@ const FAQ = [
   { q: "Do I pay on Zennly?", a: "No. The marketplace does not take payment. You pay at the studio." },
   { q: "Does Zennly provide the treatments?", a: "No. Studios are independent businesses. You arrange the visit with the studio, and Zennly passes your booking details to it." },
   { q: "Do I need an account to book?", a: "You can browse and search without one. To book, you sign in with your email or with Google." },
-  { q: "Can I cancel or change a booking?", a: "Cancellation and no-show rules are set by each studio. To change or cancel, go to Appointments in your account or contact the studio. If you need help, email info@zennly.io and we will help where we reasonably can." },
+  { q: "Can I cancel or change a booking?", a: "Cancellation and no-show rules are set by each studio. To cancel, go to Appointments in your account. To change your booking, contact the studio. If you need help, email info@zennly.io and we will help where we reasonably can." },
   { q: "Where do the ratings come from?", a: "Ratings and review summaries come from third-party listings, such as Google Business profiles. People cannot post reviews on Zennly itself yet." },
   { q: "How do I delete my account or get my data?", a: "In your account settings you can download your data and delete your account yourself. Bookings are kept by the booking system and the studio; email info@zennly.io about those." },
   { q: "I run a spa, salon or gym. Can I use Zennly?", a: "Zennly also makes booking and operations software for businesses: bookings, staff, payments and reports. See Zennly for businesses, or email info@zennly.io." },

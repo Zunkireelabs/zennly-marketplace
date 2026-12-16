@@ -259,7 +259,7 @@ const POLICY_FAQ = [
 const CONNECTED_POLICY_FAQ = [
   {
     q: "How does booking work?",
-    a: "Choose a service, pick a day and time, and confirm. You'll see your booking number on screen. To change or cancel, go to Appointments in your account or contact the studio.",
+    a: "Choose a service, pick a day and time, and confirm. You'll see your booking number on screen. To cancel, go to Appointments in your account. To change your booking, contact the studio.",
   },
   {
     q: "How do I pay?",
@@ -277,7 +277,7 @@ export function Policies({ provider }: { provider: Provider }) {
 
       {connected ? (
         <p className="mt-5 rounded-[var(--radius-md)] border border-border bg-card p-4 text-sm">
-          You pay at the studio. To change or cancel, go to Appointments in your account or contact the studio.
+          You pay at the studio. To cancel, go to Appointments in your account. To change your booking, contact the studio.
         </p>
       ) : (
         <ol className="mt-5 grid gap-3 sm:grid-cols-3">
