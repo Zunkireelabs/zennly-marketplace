@@ -72,7 +72,7 @@ export function BookingCard() {
       <p className="mt-3 flex items-start gap-2 text-xs text-muted-foreground">
         <ShieldIcon width={16} height={16} className="mt-px shrink-0" />
         {isEngineActive(provider.engineProviderId)
-          ? "You pay at the studio. To change or cancel, contact the studio."
+          ? "You pay at the studio. To change or cancel, go to Appointments in your account or contact the studio."
           : "Free cancellation until 24 hours before. You pay at the studio."}
       </p>
         </>

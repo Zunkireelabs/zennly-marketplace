@@ -253,12 +253,13 @@ const POLICY_FAQ = [
   },
 ];
 
-// A connected studio has no online payment and no cancel path on this site, so none of the demo
-// refund tiers, "you get an email", or "we hold your slot" promises apply. Only what is true.
+// A connected studio has no online payment, and whether a customer can cancel online is the studio's own
+// bookX setting, so none of the demo refund tiers or "we hold your slot" promises apply. Only what is true
+// whether that setting is on or off.
 const CONNECTED_POLICY_FAQ = [
   {
     q: "How does booking work?",
-    a: "Choose a service, pick a day and time, and confirm. You'll see your booking number on screen. To change or cancel, contact the studio.",
+    a: "Choose a service, pick a day and time, and confirm. You'll see your booking number on screen. To change or cancel, go to Appointments in your account or contact the studio.",
   },
   {
     q: "How do I pay?",
@@ -276,7 +277,7 @@ export function Policies({ provider }: { provider: Provider }) {
 
       {connected ? (
         <p className="mt-5 rounded-[var(--radius-md)] border border-border bg-card p-4 text-sm">
-          You pay at the studio. To change or cancel, contact the studio.
+          You pay at the studio. To change or cancel, go to Appointments in your account or contact the studio.
         </p>
       ) : (
         <ol className="mt-5 grid gap-3 sm:grid-cols-3">
