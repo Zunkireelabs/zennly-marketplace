@@ -46,10 +46,16 @@ async function lookupOrgAcrossEmails(
   emails: string[],
   functionsUrl: string,
   secret: string,
-  context: { orgSlug: string; userId: string }
+  context: { orgSlug: string; userId: string; via: "list" | "studio" }
 ): Promise<LookupResult> {
+  const started = Date.now();
   const results = await Promise.all(emails.map((email) => lookupOne(orgSlug, email, functionsUrl, secret)));
-  return mergeLookupResults(results, context);
+  const merged = mergeLookupResults(results, context);
+  // One line per lookup so "No visits yet" can be told apart from "bookX didn't answer". No emails, names or booking numbers.
+  console.log(
+    `[studio-history] via=${context.via} org=${orgSlug} user=${context.userId} emails=${emails.length} reachable=${results.filter((r) => r.reachable).length}/${emails.length} found=${merged.found} bookings=${merged.bookings.length} ms=${Date.now() - started}`
+  );
+  return merged;
 }
 
 export async function POST(request: NextRequest) {
@@ -89,7 +95,7 @@ export async function POST(request: NextRequest) {
       slugs.map(async (slug) => {
         const orgSlug = orgSlugBySlug.get(slug);
         if (!orgSlug) return [slug, emptyResult] as const;
-        return [slug, await lookupOrgAcrossEmails(orgSlug, emails, functionsUrl, secret, { orgSlug, userId: user.id })] as const;
+        return [slug, await lookupOrgAcrossEmails(orgSlug, emails, functionsUrl, secret, { orgSlug, userId: user.id, via: "list" })] as const;
       })
     );
     return NextResponse.json({ ok: true, data: Object.fromEntries(entries) }, { headers: noStore });
@@ -107,6 +113,6 @@ export async function POST(request: NextRequest) {
   const emails = await verifiedEmails(user.id, user.email);
   if (emails.length === 0) return NextResponse.json({ ok: true, data: emptyResult }, { headers: noStore });
 
-  const result = await lookupOrgAcrossEmails(orgSlug, emails, functionsUrl, secret, { orgSlug, userId: user.id });
+  const result = await lookupOrgAcrossEmails(orgSlug, emails, functionsUrl, secret, { orgSlug, userId: user.id, via: "studio" });
   return NextResponse.json({ ok: true, data: result }, { headers: noStore });
 }
