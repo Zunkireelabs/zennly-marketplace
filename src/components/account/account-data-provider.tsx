@@ -19,6 +19,9 @@ type AccountData = {
    * no-op — see the module doc comment below for why that has to hold even under React
    * StrictMode's double-invoke. */
   ensureLoaded: () => void;
+  /** Reads the studios again, after something changed a booking. What's on screen stays until the
+   * answer lands, and a studio that doesn't answer keeps what it showed before. */
+  reload: () => void;
 };
 
 const Ctx = createContext<AccountData | null>(null);
@@ -120,6 +123,30 @@ export function AccountDataProvider({
       });
   }, [results, connectedStudios, userId]);
 
+  const reload = useCallback(() => {
+    if (connectedStudios.length === 0) return;
+    const forUserId = userId;
+    fetch("/api/account/studio-history", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ providerSlugs: connectedStudios.map((s) => s.slug) }),
+    })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((json) => {
+        if (activeUserId.current !== forUserId || !json?.ok || !json.data) return;
+        const fresh = json.data as Record<string, LookupResult>;
+        setResults((prev) =>
+          Object.fromEntries(
+            connectedStudios.flatMap(({ slug }) => {
+              const next = fresh[slug]?.reachable ? fresh[slug] : (prev?.[slug] ?? fresh[slug]);
+              return next ? [[slug, next]] : [];
+            })
+          )
+        );
+      })
+      .catch(() => {});
+  }, [connectedStudios, userId]);
+
   // A MISSING entry counts as unreachable, not as "nothing found" — that distinction is the
   // whole point of this flag and it is easy to lose here. The catch and the !res.ok paths above
   // both fall back to `{}`, so when OUR route fails (as opposed to book-spa failing behind it)
@@ -132,8 +159,8 @@ export function AccountDataProvider({
     connectedStudios.every((s) => !results[s.slug]?.reachable);
 
   const value = useMemo<AccountData>(
-    () => ({ connectedStudios, results, loading, unreachable, ensureLoaded }),
-    [connectedStudios, results, loading, unreachable, ensureLoaded]
+    () => ({ connectedStudios, results, loading, unreachable, ensureLoaded, reload }),
+    [connectedStudios, results, loading, unreachable, ensureLoaded, reload]
   );
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
