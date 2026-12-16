@@ -12,6 +12,25 @@ export function readCancelCutoff(settings: unknown): number | null {
   return c?.enabled === true && typeof h === "number" && Number.isFinite(h) && h >= 0 ? h : null;
 }
 
+const hoursText = (h: number) => `${h} ${h === 1 ? "hour" : "hours"}`;
+const cancelOpenText = (h: number) => (h === 0 ? "You can cancel online until it starts." : `You can cancel online up to ${hoursText(h)} before.`);
+
+/** ZMKT-112: the studio page's one-line rule (booking card, first FAQ answer), before any time is picked. */
+export function studioCancelText(cutoffHours: number | null | undefined): string {
+  return cutoffHours === null || cutoffHours === undefined ? changeOrCancelText(null) : `${cancelOpenText(cutoffHours)} To change your booking, contact the studio.`;
+}
+
+/** ZMKT-112: the list under "You pay at the studio." in the studio page's Policies, when the switch is on. */
+export function studioCancelPolicy(h: number): string[] {
+  const online = "cancel online in Appointments in your account.";
+  return [
+    ...(h === 0 ? [`Until it starts: ${online}`] : [`Up to ${hoursText(h)} before: ${online}`, `Less than ${hoursText(h)} before: contact the studio.`]),
+    "Services booked together are cancelled together.",
+    "If you've already paid, contact the studio to cancel.",
+    "To change your booking, contact the studio.",
+  ];
+}
+
 /** null = nothing to say (switch off, or no readable date and time). Exactly at the deadline is still allowed. */
 export function cancelDeadline(
   cutoffHours: number | null | undefined,
@@ -26,7 +45,7 @@ export function cancelDeadline(
   if (now > start - cutoffHours * 3_600_000) return { open: false, text: "This booking can't be cancelled online." };
   return {
     open: true,
-    text: cutoffHours === 0 ? "You can cancel online until it starts." : `You can cancel online up to ${cutoffHours} ${cutoffHours === 1 ? "hour" : "hours"} before.`,
+    text: cancelOpenText(cutoffHours),
   };
 }
 

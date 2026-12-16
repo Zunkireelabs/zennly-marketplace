@@ -76,6 +76,8 @@ export type Provider = {
   /** Connected studios only: each branch's weekly hours, from book-spa by the drawer's own rule.
    *  Replaces `hours`, which for a connected studio is a stale seed copy. Unset = hide the block. */
   branchHours?: { branch: string; hours: { day: string; open: string }[] }[];
+  /** ZMKT-112: connected studios only, from book-spa: online cancelling closes this many hours before. Unset = off or unknown. */
+  cancelCutoffHours?: number;
   nearby: { label: string; time: string }[];
   reviewSummary: string;
   reviews: Review[];

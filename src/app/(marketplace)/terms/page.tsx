@@ -44,8 +44,8 @@ export default function TermsPage() {
             confirmation is what counts.
           </li>
           <li>
-            Cancellation, refunds and complaints about a service go to the studio first. We will help where we
-            reasonably can; email info@zennly.io. This help is not a guarantee of any outcome.
+            You can cancel some bookings online in your account. Otherwise, cancellation, refunds and complaints
+            about a service go to the studio first. We will help where we reasonably can; email info@zennly.io. This help is not a guarantee of any outcome.
           </li>
         </LegalList>
       </LegalSection>

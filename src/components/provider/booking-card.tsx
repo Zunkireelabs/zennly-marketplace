@@ -2,6 +2,7 @@
 
 import { formatDuration } from "@/lib/providers";
 import { isEngineActive } from "@/lib/booking/engine-flag";
+import { studioCancelText } from "@/lib/booking/cancel-deadline";
 import { directionsUrl } from "@/lib/directions";
 import { PinIcon, ShieldIcon, StarIcon } from "./icons";
 import { useProviderUi } from "./provider-shell";
@@ -72,7 +73,7 @@ export function BookingCard() {
       <p className="mt-3 flex items-start gap-2 text-xs text-muted-foreground">
         <ShieldIcon width={16} height={16} className="mt-px shrink-0" />
         {isEngineActive(provider.engineProviderId)
-          ? "You pay at the studio. To cancel, go to Appointments in your account. To change your booking, contact the studio."
+          ? `You pay at the studio. ${studioCancelText(provider.cancelCutoffHours)}`
           : "Free cancellation until 24 hours before. You pay at the studio."}
       </p>
         </>

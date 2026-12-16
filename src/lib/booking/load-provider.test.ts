@@ -37,3 +37,11 @@ describe("applyLive sets the Book branch (ZMKT-58)", () => {
     expect(p.bookBranchId).toBeUndefined();
   });
 });
+
+describe("applyLive copies the cancel setting (ZMKT-112)", () => {
+  it.each([[12, 12], [0, 0], [null, undefined]])("%s → %s", (read, expected) => {
+    const p = {} as Parameters<typeof applyLive>[0];
+    applyLive(p, { ...live(null), cancelCutoffHours: read });
+    expect(p.cancelCutoffHours).toBe(expected);
+  });
+});
