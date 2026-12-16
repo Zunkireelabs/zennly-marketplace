@@ -9,7 +9,8 @@ import { fieldClass } from "@/components/ui/field";
 import { clearResume, slotStillOffered } from "@/lib/booking/booking-resume";
 import { earliestMissingStep } from "@/lib/booking/booking-route";
 import { minutesToTime12, timeToMinutes } from "@/lib/booking/engine-availability";
-import { bookingErrorMessage, changeOrCancelText, unknownOutcomeMessage } from "@/lib/booking/engine-errors";
+import { cancelLine } from "@/lib/booking/cancel-deadline";
+import { bookingErrorMessage, unknownOutcomeMessage } from "@/lib/booking/engine-errors";
 import { formatDuration } from "@/lib/providers";
 import type { ForWhom } from "@/lib/booking/start-booking";
 import { LockIcon } from "@/components/provider/icons";
@@ -315,7 +316,7 @@ export function ConfirmStep() {
             </>
           )}
 
-          <Notice>You pay at the studio. {changeOrCancelText(studioPhone)}</Notice>
+          <Notice>You pay at the studio. {cancelLine(engine.cancelCutoffHours, params.date, params.time, studioPhone)}</Notice>
           {outcomeUnknown && <Notice tone="error" role="alert">{unknownOutcomeMessage(branch?.name ?? provider.name, studioPhone)}</Notice>}
           {confirmError && !outcomeUnknown && <Notice tone="error" role="alert">{confirmError}</Notice>}
           {!multi && recovery && !outcomeUnknown && (

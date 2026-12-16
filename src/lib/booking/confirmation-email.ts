@@ -1,5 +1,6 @@
 import "server-only";
 import { formatLookupDate, formatLookupTimeRange } from "@/lib/account/studio-lookup";
+import { cancelDeadline, readCancelCutoff } from "./cancel-deadline";
 
 /**
  * ZMKT-66: the "you're booked" email. Customer only, sent from Zennly, same look as
@@ -34,26 +35,31 @@ export type ConfirmationInput = {
   booking: unknown;
   /** ZMKT-87: professional id → name, for a visit's named rows. bookX sends ids only there. */
   staffNames?: Record<string, string>;
+  /** ZMKT-110: the studio's online-cancel cutoff. null or absent = say nothing about cancelling. */
+  cancelCutoffHours?: number | null;
 };
 
-type Read = {
+export type Read = {
   number?: string;
   service?: string;
   therapist?: string;
   date?: string;
   time?: string;
+  /** As bookX sent them, for the cancel deadline. */
+  startDate?: string;
+  startTime?: string;
   minutes?: number;
   amount?: number;
 };
 
-const str = (v: unknown): string | undefined => (typeof v === "string" && v.trim() ? v.trim() : undefined);
+export const str = (v: unknown): string | undefined => (typeof v === "string" && v.trim() ? v.trim() : undefined);
 
 function minutesOf(hhmm: string | undefined): number | undefined {
   const m = hhmm ? /^(\d{2}):(\d{2})/.exec(hhmm) : null;
   return m ? Number(m[1]) * 60 + Number(m[2]) : undefined;
 }
 
-function readBooking(raw: unknown): Read {
+export function readBooking(raw: unknown): Read {
   const b = raw && typeof raw === "object" ? (raw as Record<string, unknown>) : {};
   const start = str(b.start_time);
   const end = str(b.end_time);
@@ -67,6 +73,8 @@ function readBooking(raw: unknown): Read {
     therapist: str(b.therapist_name_snapshot),
     date: formatLookupDate(b.date),
     time: formatLookupTimeRange(start, end),
+    startDate: str(b.date),
+    startTime: start,
     minutes,
     // 0 or a non-number is left out rather than shown as "NPR 0", which could read as a mistake.
     amount: Number.isFinite(amountRaw) && amountRaw > 0 ? amountRaw : undefined,
@@ -96,22 +104,22 @@ function readVisit(raw: unknown): { lines: Line[]; read: Read } | null {
 
 const npr = (n: number) => `NPR ${n.toLocaleString("en-US", { maximumFractionDigits: 2 })}`;
 
-const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+export const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 
 export function firstNameOf(profileFirstName: string | null | undefined, formName: string | null | undefined): string {
   const pick = str(profileFirstName) ?? str(formName)?.split(/\s+/)[0] ?? "";
   return pick;
 }
 
-const dur = (m: number) => (m >= 60 ? `${Math.floor(m / 60)} hr${m % 60 ? ` ${m % 60} min` : ""}` : `${m} min`);
+export const dur = (m: number) => (m >= 60 ? `${Math.floor(m / 60)} hr${m % 60 ? ` ${m % 60} min` : ""}` : `${m} min`);
 
-const labelTd = "padding:12px 0;font-size:13px;color:#8a8d85;width:76px";
-const valueTd = "padding:12px 0;font-size:15px;line-height:1.35;font-weight:600;color:#1C1C1C";
-const rule = "border-bottom:1px solid #E8DFCC;";
+export const labelTd = "padding:12px 0;font-size:13px;color:#8a8d85;width:76px";
+export const valueTd = "padding:12px 0;font-size:15px;line-height:1.35;font-weight:600;color:#1C1C1C";
+export const rule = "border-bottom:1px solid #E8DFCC;";
 // Gmail drops the `background` shorthand and force-inverts in dark mode, so every colour is set several
 // ways: bgcolor attribute (set at each call site), background-color + background, and a gradient image.
 const bg = (hex: string) => `background-color:${hex};background:${hex};background-image:linear-gradient(${hex},${hex});`;
-const sub = (t: string) => `<br><span style="font-weight:400;font-size:13px;color:#6A6E65">${esc(t)}</span>`;
+export const sub = (t: string) => `<br><span style="font-weight:400;font-size:13px;color:#6A6E65">${esc(t)}</span>`;
 
 export function renderBookingConfirmation(input: Omit<ConfirmationInput, "to">): { subject: string; html: string; text: string } {
   const visit = readVisit(input.booking);
@@ -156,39 +164,24 @@ export function renderBookingConfirmation(input: Omit<ConfirmationInput, "to">):
     !visit && r.amount !== undefined && npr(r.amount),
   ].filter(Boolean) as string[];
 
-  const when = r.date || r.time
-    ? `<tr><td style="padding:18px 16px 0"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#F7F2E8" style="${bg("#F7F2E8")}border-radius:20px;overflow:hidden"><tr><td align="center" bgcolor="#F7F2E8" style="${bg("#F7F2E8")}border-radius:20px;padding:22px 14px">
-  <p style="margin:0 0 6px;font-size:12px;letter-spacing:1.4px;font-weight:700;text-transform:uppercase;color:#3F6839">When</p>
-  ${r.date ? `<p style="margin:0;font-family:'Instrument Serif',Georgia,serif;font-size:28px;line-height:1.2;color:#1C1C1C">${esc(r.date)}</p>` : ""}
-  ${r.time ? `<p style="margin:4px 0 0;font-size:20px;font-weight:700;color:#1C1C1C">${esc(r.time)}</p>` : ""}
-  <p style="margin:6px 0 0;font-size:12px;color:#6A6E65">Kathmandu time (NPT)</p>
- </td></tr></table></td></tr>`
-    : "";
+  const note = cancelDeadline(input.cancelCutoffHours, r.startDate, r.startTime);
+  const noteText = note && (note.open ? note.text : `${note.text} To cancel, contact the studio.`);
 
-  const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light only"><meta name="supported-color-schemes" content="light"><style>:root{color-scheme:light only;supported-color-schemes:light}</style></head>
-<body bgcolor="#F0E6D3" style="margin:0;${bg("#F0E6D3")}font-family:'Helvetica Neue',Helvetica,Arial,sans-serif">
-<div style="display:none;max-height:0;overflow:hidden;opacity:0">${esc(`You're booked${preheader ? `: ${preheader}` : ""}.`)}</div>
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#F0E6D3" style="${bg("#F0E6D3")}"><tr><td align="center" bgcolor="#F0E6D3" style="${bg("#F0E6D3")}padding:20px 10px">
-<table role="presentation" width="560" cellpadding="0" cellspacing="0" bgcolor="#FFFFFF" style="max-width:560px;width:100%;${bg("#FFFFFF")}border-radius:28px;overflow:hidden">
- <tr><td align="center" bgcolor="#2F5229" style="${bg("#2F5229")}border-radius:28px 28px 0 0;padding:32px 20px 36px">
-  <img src="${LOGO_WHITE_URL}" alt="Zennly" width="120" style="display:block;width:120px;height:auto;margin:0 auto 24px;color:#FFFFFF;font-family:Georgia,serif;font-size:30px">
-  <h1 style="margin:0 0 8px;font-family:'Instrument Serif',Georgia,'Times New Roman',serif;font-weight:400;font-size:34px;line-height:1.15;color:#FFFFFF">${headline}</h1>
-  <p style="margin:0;font-size:15px;line-height:1.5;color:#CFE3CB">${hello}</p>
- </td></tr>
- <tr><td bgcolor="#FFFFFF" style="${bg("#FFFFFF")}padding:28px 22px 0;text-align:center" align="center">
-  <span style="display:inline-block;padding:6px 14px;border-radius:999px;${bg("#DCEBDC")}font-size:11px;letter-spacing:1.6px;text-transform:uppercase;color:#3F6839;font-weight:700">&#10003; Booking confirmed</span>
-  ${service ? `<h2 style="margin:14px 0 6px;font-family:'Instrument Serif',Georgia,'Times New Roman',serif;font-weight:400;font-size:32px;line-height:1.15;color:#1C1C1C">${esc(service)}</h2>` : ""}
-  ${studio ? `<p style="margin:${service ? "0" : "14px 0 0"};font-size:15px;line-height:1.5;color:#6A6E65">${service ? "at " : ""}<strong style="color:#1C1C1C">${esc(studio)}</strong></p>` : ""}
- </td></tr>
- ${when}
- <tr><td style="padding:12px 16px 0"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#F7F2E8" style="${bg("#F7F2E8")}border-radius:20px;overflow:hidden"><tr><td bgcolor="#F7F2E8" style="${bg("#F7F2E8")}border-radius:20px;padding:4px 18px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0">
-  ${rows.join("\n  ")}
- </table></td></tr></table></td></tr>
- ${grey.length ? `<tr><td align="center" style="padding:14px 22px 0;font-size:13px;color:#8a8d85;text-align:center">${grey.join(" &middot; ")}</td></tr>` : ""}
- <tr><td align="center" style="padding:24px 20px 6px"><table role="presentation" cellpadding="0" cellspacing="0" width="300" align="center" style="width:100%;max-width:300px;margin:0 auto"><tr><td align="center" bgcolor="#1C1C1C" style="${bg("#1C1C1C")}border-radius:999px"><a href="${SITE_URL}/account/appointments" style="display:block;${bg("#1C1C1C")}color:#FFFFFF;text-decoration:none;font-size:17px;font-weight:600;padding:18px 20px;border-radius:999px">View my appointment &rarr;</a></td></tr></table></td></tr>
- <tr><td style="padding:22px 24px 28px;text-align:center;font-size:13px;line-height:1.6;color:#8a8d85">Didn&rsquo;t book this? Email <a href="mailto:info@zennly.io" style="color:#3F6839;font-weight:700;text-decoration:none">info@zennly.io</a> and we&rsquo;ll look into it.</td></tr>
- <tr><td style="border-top:1px solid #EFE7D8;padding:20px 24px;text-align:center;font-size:12px;line-height:1.7;color:#6A6E65">Zennly &middot; Book spas, salons &amp; studios<br><a href="https://zennly.io" style="color:#3F6839;text-decoration:none;font-weight:700">zennly.io</a> &middot; <a href="mailto:info@zennly.io" style="color:#3F6839;text-decoration:none;font-weight:700">info@zennly.io</a></td></tr>
-</table></td></tr></table></body></html>`;
+  const html = emailHtml({
+    preview: `You're booked${preheader ? `: ${preheader}` : ""}.`,
+    headline,
+    hello,
+    badge: "&#10003; Booking confirmed",
+    service,
+    studio,
+    date: r.date,
+    time: r.time,
+    rows,
+    grey,
+    note: noteText,
+    cta: "View my appointment",
+    didnt: "book",
+  });
 
   const lines = [
     first ? `Hi ${first},` : "Hi there,",
@@ -203,6 +196,7 @@ export function renderBookingConfirmation(input: Omit<ConfirmationInput, "to">):
     whereMain && `Where: ${[studio, branch && branch !== studio ? branch : undefined, address].filter(Boolean).join(", ")}`,
     "",
     grey.length ? [r.number && `${visit ? "Booking nos." : "Booking no."} ${r.number}`, !visit && r.amount !== undefined && npr(r.amount)].filter(Boolean).join(" · ") : "",
+    noteText,
     `View my appointment: ${SITE_URL}/account/appointments`,
     "",
     "Didn't book this? Email info@zennly.io and we'll look into it.",
@@ -211,6 +205,59 @@ export function renderBookingConfirmation(input: Omit<ConfirmationInput, "to">):
   ].filter((l): l is string => typeof l === "string");
 
   return { subject, html, text: lines.join("\n") };
+}
+
+/** The look both booking emails share (ZMKT-110: the cancellation email is the second). `headline`, `hello`, `badge`, `rows` and `grey` are HTML; the rest is escaped here. */
+export function emailHtml(p: {
+  preview: string;
+  headline: string;
+  hello: string;
+  badge: string;
+  service?: string;
+  studio?: string;
+  date?: string;
+  time?: string;
+  rows: string[];
+  grey: string[];
+  note?: string | null;
+  cta: string;
+  /** "Didn’t <book> this?" */
+  didnt: string;
+}): string {
+  const { service, studio } = p;
+  const when = p.date || p.time
+    ? `<tr><td style="padding:18px 16px 0"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#F7F2E8" style="${bg("#F7F2E8")}border-radius:20px;overflow:hidden"><tr><td align="center" bgcolor="#F7F2E8" style="${bg("#F7F2E8")}border-radius:20px;padding:22px 14px">
+  <p style="margin:0 0 6px;font-size:12px;letter-spacing:1.4px;font-weight:700;text-transform:uppercase;color:#3F6839">When</p>
+  ${p.date ? `<p style="margin:0;font-family:'Instrument Serif',Georgia,serif;font-size:28px;line-height:1.2;color:#1C1C1C">${esc(p.date)}</p>` : ""}
+  ${p.time ? `<p style="margin:4px 0 0;font-size:20px;font-weight:700;color:#1C1C1C">${esc(p.time)}</p>` : ""}
+  <p style="margin:6px 0 0;font-size:12px;color:#6A6E65">Kathmandu time (NPT)</p>
+ </td></tr></table></td></tr>`
+    : "";
+
+  return `<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light only"><meta name="supported-color-schemes" content="light"><style>:root{color-scheme:light only;supported-color-schemes:light}</style></head>
+<body bgcolor="#F0E6D3" style="margin:0;${bg("#F0E6D3")}font-family:'Helvetica Neue',Helvetica,Arial,sans-serif">
+<div style="display:none;max-height:0;overflow:hidden;opacity:0">${esc(p.preview)}</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#F0E6D3" style="${bg("#F0E6D3")}"><tr><td align="center" bgcolor="#F0E6D3" style="${bg("#F0E6D3")}padding:20px 10px">
+<table role="presentation" width="560" cellpadding="0" cellspacing="0" bgcolor="#FFFFFF" style="max-width:560px;width:100%;${bg("#FFFFFF")}border-radius:28px;overflow:hidden">
+ <tr><td align="center" bgcolor="#2F5229" style="${bg("#2F5229")}border-radius:28px 28px 0 0;padding:32px 20px 36px">
+  <img src="${LOGO_WHITE_URL}" alt="Zennly" width="120" style="display:block;width:120px;height:auto;margin:0 auto 24px;color:#FFFFFF;font-family:Georgia,serif;font-size:30px">
+  <h1 style="margin:0 0 8px;font-family:'Instrument Serif',Georgia,'Times New Roman',serif;font-weight:400;font-size:34px;line-height:1.15;color:#FFFFFF">${p.headline}</h1>
+  <p style="margin:0;font-size:15px;line-height:1.5;color:#CFE3CB">${p.hello}</p>
+ </td></tr>
+ <tr><td bgcolor="#FFFFFF" style="${bg("#FFFFFF")}padding:28px 22px 0;text-align:center" align="center">
+  <span style="display:inline-block;padding:6px 14px;border-radius:999px;${bg("#DCEBDC")}font-size:11px;letter-spacing:1.6px;text-transform:uppercase;color:#3F6839;font-weight:700">${p.badge}</span>
+  ${service ? `<h2 style="margin:14px 0 6px;font-family:'Instrument Serif',Georgia,'Times New Roman',serif;font-weight:400;font-size:32px;line-height:1.15;color:#1C1C1C">${esc(service)}</h2>` : ""}
+  ${studio ? `<p style="margin:${service ? "0" : "14px 0 0"};font-size:15px;line-height:1.5;color:#6A6E65">${service ? "at " : ""}<strong style="color:#1C1C1C">${esc(studio)}</strong></p>` : ""}
+ </td></tr>
+ ${when}
+ <tr><td style="padding:12px 16px 0"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#F7F2E8" style="${bg("#F7F2E8")}border-radius:20px;overflow:hidden"><tr><td bgcolor="#F7F2E8" style="${bg("#F7F2E8")}border-radius:20px;padding:4px 18px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+  ${p.rows.join("\n  ")}
+ </table></td></tr></table></td></tr>
+ ${p.grey.length ? `<tr><td align="center" style="padding:14px 22px 0;font-size:13px;color:#8a8d85;text-align:center">${p.grey.join(" &middot; ")}</td></tr>` : ""}${p.note ? `\n <tr><td align="center" style="padding:12px 26px 0;font-size:13px;line-height:1.5;color:#6A6E65;text-align:center">${esc(p.note)}</td></tr>` : ""}
+ <tr><td align="center" style="padding:24px 20px 6px"><table role="presentation" cellpadding="0" cellspacing="0" width="300" align="center" style="width:100%;max-width:300px;margin:0 auto"><tr><td align="center" bgcolor="#1C1C1C" style="${bg("#1C1C1C")}border-radius:999px"><a href="${SITE_URL}/account/appointments" style="display:block;${bg("#1C1C1C")}color:#FFFFFF;text-decoration:none;font-size:17px;font-weight:600;padding:18px 20px;border-radius:999px">${p.cta} &rarr;</a></td></tr></table></td></tr>
+ <tr><td style="padding:22px 24px 28px;text-align:center;font-size:13px;line-height:1.6;color:#8a8d85">Didn&rsquo;t ${p.didnt} this? Email <a href="mailto:info@zennly.io" style="color:#3F6839;font-weight:700;text-decoration:none">info@zennly.io</a> and we&rsquo;ll look into it.</td></tr>
+ <tr><td style="border-top:1px solid #EFE7D8;padding:20px 24px;text-align:center;font-size:12px;line-height:1.7;color:#6A6E65">Zennly &middot; Book spas, salons &amp; studios<br><a href="https://zennly.io" style="color:#3F6839;text-decoration:none;font-weight:700">zennly.io</a> &middot; <a href="mailto:info@zennly.io" style="color:#3F6839;text-decoration:none;font-weight:700">info@zennly.io</a></td></tr>
+</table></td></tr></table></body></html>`;
 }
 
 /**
@@ -247,11 +294,29 @@ export async function fetchBranchLines(branchId: string): Promise<{ name: string
  */
 const SENT_MAX = 500;
 const sent = new Set<string>();
-function alreadySent(id: string): boolean {
+export function alreadySent(id: string): boolean {
   if (sent.has(id)) return true;
   sent.add(id);
   if (sent.size > SENT_MAX) sent.delete(sent.values().next().value as string);
   return false;
+}
+
+/** The studio's online-cancel cutoff, from the same anon read the booking pages use. null on any failure. */
+export async function fetchCancelCutoff(orgSlug: string): Promise<number | null> {
+  const url = process.env.NEXT_PUBLIC_BOOK_SPA_ENGINE_URL;
+  const key = process.env.NEXT_PUBLIC_BOOK_SPA_ENGINE_ANON_KEY;
+  if (!url || !key) return null;
+  try {
+    const res = await fetch(`${url.replace(/\/$/, "")}/rest/v1/rpc/public_get_online_booking_settings`, {
+      method: "POST",
+      headers: { apikey: key, Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ p_org_slug: orgSlug }),
+      signal: AbortSignal.timeout(BRANCH_TIMEOUT_MS),
+    });
+    return res.ok ? readCancelCutoff(await res.json()) : null;
+  } catch {
+    return null;
+  }
 }
 
 /** Names for a visit's chosen professionals, from the same anon read the booking pages use. {} on any failure. */
@@ -282,6 +347,7 @@ export async function sendBookingConfirmation(args: SendArgs): Promise<void> {
   if (!to) return;
   if (alreadySent(args.clientRequestId)) return;
 
+  const cutoff = args.orgSlug ? fetchCancelCutoff(args.orgSlug) : null; // alongside the reads below
   let { branchName, branchAddress } = args;
   if (args.branchId && !branchName && !branchAddress) {
     const lines = await fetchBranchLines(args.branchId);
@@ -290,11 +356,14 @@ export async function sendBookingConfirmation(args: SendArgs): Promise<void> {
   }
   const named = readVisit(args.booking)?.lines.some((l) => l.therapistId);
   const staffNames = named && args.orgSlug && args.branchId ? await fetchStaffNames(args.orgSlug, args.branchId) : args.staffNames;
-  const { subject, html, text } = renderBookingConfirmation({ ...args, branchName, branchAddress, staffNames });
+  const message = renderBookingConfirmation({ ...args, branchName, branchAddress, staffNames, cancelCutoffHours: await cutoff });
+  await deliver(to, message, "booking confirmation");
+}
 
+export async function deliver(to: string, { subject, html, text }: { subject: string; html: string; text: string }, what: string): Promise<void> {
   const apiKey = process.env.RESEND_API_KEY || "";
   if (!apiKey) {
-    console.log(`[dev] booking confirmation not sent (no RESEND_API_KEY): "${subject}"`);
+    console.log(`[dev] ${what} not sent (no RESEND_API_KEY): "${subject}"`);
     return;
   }
   const res = await fetch("https://api.resend.com/emails", {
