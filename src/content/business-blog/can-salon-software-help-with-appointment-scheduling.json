@@ -1,0 +1,81 @@
+{
+  "title": "Can Salon Software Help With Appointment Scheduling? | Zennly",
+  "h1": "Can Salon Software Help With Appointment Scheduling?",
+  "description": "Yes. Salon software helps with appointment scheduling by checking staff, room and service length together and letting clients book online.",
+  "published": "2026-11-25",
+  "updated": "2026-12-16",
+  "category": "Salons",
+  "categoryAnchor": "salons",
+  "readTime": "3 min read",
+  "subtitle": "Yes. Salon software helps with appointment scheduling by checking staff, room and service length together and letting clients book online.",
+  "excerpt": "Yes. Salon software helps with appointment scheduling by checking staff, room and service length together and letting clients book online.",
+  "image": "/businesses/assets/images/feat-idx-self-booking.png",
+  "imageAlt": "Zennly online self-booking page for a salon",
+  "sidebarCta": {
+    "heading": "Losing enquiries?",
+    "text": "Book a 20-minute demo and see online booking you can link from Instagram and WhatsApp."
+  },
+  "bottomCta": {
+    "heading": "Losing enquiries?",
+    "text": "Book a 20-minute demo and see online booking you can link from Instagram and WhatsApp."
+  },
+  "body": "<p><strong>Yes. Salon software helps with appointment scheduling by checking staff, room and service length together and letting clients book online.</strong></p>\n<h2>What it does</h2>\n<ul><li>Blocks the real length of each service.</li><li>Shows which staff member is free.</li><li>Keeps walk-ins, phone bookings and online bookings in one calendar.</li><li>Shows each branch its own day, and the owner all of them.</li></ul>\n<h2>What you still decide</h2>\n<p>Opening hours, how long each service takes, who can do what, and your cancellation rule. Software applies those; it cannot choose them for you.</p>\n<h2>Setting it up</h2>\n<p>Write down your ten most booked services with a time and a price, add your staff and their working days, then test a booking from your own phone before you share the link.</p>\n<h2>With Zennly</h2>\n<p>Zennly has <a href=\"/businesses/features/booking\">online booking</a> and <a href=\"/businesses/features/staff-management\">staff scheduling</a>, with packages and payment tracking in the same system.</p>\n<p>Zennly is quoted per business, with no setup fees. <a href=\"#try-free\" data-trial-open>Book a free 20-minute demo</a> to see it with your own services and staff, or read <a href=\"/businesses/pricing\">how pricing works</a>.</p>",
+  "faq": [
+    {
+      "question": "Can salon software stop double bookings?",
+      "answer": "It can stop the ones that come from two diaries, as long as every booking, including phone and walk-in, is entered in it."
+    },
+    {
+      "question": "Can clients choose their own stylist?",
+      "answer": "Yes. A booking can be made with a named staff member."
+    },
+    {
+      "question": "How much does Zennly cost?",
+      "answer": "Zennly is quoted per business, based on your branches, team size and the features you use. There are no setup fees. Book a 20-minute demo and you receive a quote within 24 hours."
+    }
+  ],
+  "related": [
+    {
+      "url": "/businesses/features/booking",
+      "label": "Online booking software"
+    },
+    {
+      "url": "/businesses/blog/stop-taking-bookings-on-whatsapp-nepal",
+      "label": "Why stop taking bookings on WhatsApp"
+    },
+    {
+      "url": "/businesses/blog/salon-booking-system-nepal",
+      "label": "How to take salon bookings without phone calls"
+    },
+    {
+      "url": "/businesses/blog/waiting-list-management-spa-salon-nepal",
+      "label": "Waiting list management for spas and salons"
+    }
+  ],
+  "keepReading": [
+    {
+      "url": "/businesses/blog/salon-booking-system-nepal",
+      "image": "/businesses/assets/images/solution-showcase-salon-3.png",
+      "tag": "Salons",
+      "title": "How to take salon and beauty parlour bookings without phone calls",
+      "readTime": "4 min read",
+      "tone": 1
+    },
+    {
+      "url": "/businesses/blog/stop-taking-bookings-on-whatsapp-nepal",
+      "image": "/businesses/assets/images/feat-idx-outreach.jpg",
+      "tag": "Booking",
+      "title": "Stop taking bookings on WhatsApp",
+      "readTime": "5 min read",
+      "tone": 2
+    },
+    {
+      "url": "/businesses/blog/reduce-no-shows-salon-spa-nepal",
+      "image": "/businesses/assets/images/feat-idx-outreach.jpg",
+      "tag": "Salon & Spa",
+      "title": "How to reduce no-shows at a salon or spa in Nepal",
+      "readTime": "5 min read",
+      "tone": 4
+    }
+  ]
+}

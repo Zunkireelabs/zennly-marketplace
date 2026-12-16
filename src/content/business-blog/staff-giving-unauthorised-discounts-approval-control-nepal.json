@@ -1,0 +1,85 @@
+{
+  "title": "Staff Giving Discounts? Discount Approval Control | Zennly",
+  "h1": "Staff giving unauthorised discounts? How discount approvals protect your salon or spa",
+  "description": "Staff giving discounts you never approved? See how salons and spas in Nepal can set discount limits and approvals so money stops leaking at the counter.",
+  "published": "2026-10-28",
+  "updated": "2026-11-04",
+  "category": "Finance",
+  "categoryAnchor": "finance",
+  "readTime": "5 min read",
+  "subtitle": "Discounts leak when anyone can give any amount and nobody sees it until the month ends. The fix is a limit staff cannot pass, an approval for anything above it, and a report the owner can read.",
+  "excerpt": "Discounts nobody approved. How a salon or spa can set limits and approvals so money stops leaking at the counter.",
+  "image": "/businesses/assets/images/feat-idx-discount.png",
+  "imageAlt": "Manager at a laptop beside a Zennly discount request card offering approve or decline on a 15 percent discount",
+  "sidebarCta": {
+    "heading": "Discounts you never approved?",
+    "text": "Book a 20-minute demo and see discount approvals in Zennly."
+  },
+  "bottomCta": {
+    "heading": "Discounts you never approved?",
+    "text": "Book a 20-minute demo and see discount approvals in Zennly."
+  },
+  "body": "<p><strong>Discounts leak when anyone can give any amount and nobody sees it until the month ends. The fix is a limit staff cannot pass, an approval for anything above it, and a report the owner can read.</strong></p>\n<p><em>The scene below is a typical one, not a single named customer.</em></p>\n<h2>The total is lower and nobody knows why</h2>\n<p>Sales look fine, but the cash at the end of the month is lower than it should be. A receptionist gave a friend 30% off. A therapist rounded a bill down for a regular. Each one is small. Together they are a salary.</p>\n<h2>Why this happens</h2>\n<ul><li>Anyone can type any discount.</li><li>Nothing is recorded as a discount, only a lower price.</li><li>The owner is not there to say no.</li></ul>\n<h2>How to control discounts</h2>\n<ol><li><strong>Set a limit by role.</strong> A receptionist can give 5%, a manager 15%, and the owner anything.</li><li><strong>Require approval above the limit.</strong></li><li><strong>Record every discount</strong> with who gave it and why.</li><li><strong>Read the discounts by staff member</strong> once a week.</li></ol>\n<h2>How Zennly helps</h2>\n<p>Zennly has <a href=\"/businesses/features/discount-management\">discount control</a> with approvals, tied to <a href=\"/businesses/features/role-based-access\">role-based access</a> so each person sees and does only what their role allows. Discounts are recorded, and <a href=\"/businesses/features/reports\">reports</a> show who gave them, so an owner away from the branch can still see where money went.</p>\n<h2>A quick fix you can start today</h2>\n<ol><li>Decide the most each role may give.</li><li>Tell the team that anything above needs your yes.</li><li>Write every discount down with a reason, even on paper.</li></ol>\n<p>Read how <a href=\"/businesses/blog/discount-leakage\">discount leakage</a> happens, or <a href=\"#try-free\" data-trial-open>try the free Zennly demo</a>.</p>",
+  "faq": [
+    {
+      "question": "How do I stop staff giving unauthorised discounts?",
+      "answer": "Set a limit per role, require approval above it, and review discounts by staff member in a report so patterns show up."
+    },
+    {
+      "question": "Why do discounts leak money?",
+      "answer": "Small discounts given freely to friends, regulars and walk-ins add up, and without a record the owner only sees the lower daily total."
+    },
+    {
+      "question": "Does Zennly have discount approvals?",
+      "answer": "Yes. Zennly has discount control with approvals, role-based access and reports, so an owner can see who gave what. Book a demo to see it."
+    },
+    {
+      "question": "Should I ban discounts?",
+      "answer": "No. Discounts are useful when they are chosen. The goal is that every discount is deliberate, approved and recorded."
+    }
+  ],
+  "related": [
+    {
+      "url": "/businesses/features/discount-management",
+      "label": "Discount control"
+    },
+    {
+      "url": "/businesses/features/role-based-access",
+      "label": "Role-based access"
+    },
+    {
+      "url": "/businesses/blog/discount-leakage",
+      "label": "How discount leakage happens"
+    },
+    {
+      "url": "/businesses/blog/cash-short-at-closing-spa-salon-nepal",
+      "label": "Cash short at closing"
+    }
+  ],
+  "keepReading": [
+    {
+      "url": "/businesses/blog/discount-leakage",
+      "image": "/businesses/assets/images/feat-idx-discount.png",
+      "tag": "Money",
+      "title": "Discount leakage",
+      "readTime": "5 min read",
+      "tone": 0
+    },
+    {
+      "url": "/businesses/blog/cash-short-at-closing-spa-salon-nepal",
+      "image": "/businesses/assets/images/feat-idx-payment.png",
+      "tag": "Money",
+      "title": "Cash short at closing",
+      "readTime": "5 min read",
+      "tone": 2
+    },
+    {
+      "url": "/businesses/blog/owner-away-run-branches-without-calling-managers-nepal",
+      "image": "/businesses/assets/images/feat-idx-roles.png",
+      "tag": "Multi-branch",
+      "title": "Run branches without calling managers",
+      "readTime": "5 min read",
+      "tone": 4
+    }
+  ]
+}

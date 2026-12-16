@@ -1,0 +1,85 @@
+{
+  "title": "Spa Salary Takes Days? Payroll Without Spreadsheets | Zennly",
+  "h1": "Month-end salary takes days: how a spa or salon can run payroll in minutes",
+  "description": "Month-end salary and commission taking days? See how Nepal spas and salons calculate pay from attendance and bookings per branch, without spreadsheets.",
+  "published": "2026-10-28",
+  "updated": "2026-10-28",
+  "category": "Operations",
+  "categoryAnchor": "operations",
+  "readTime": "5 min read",
+  "subtitle": "Payroll stops taking days when salary, absence deductions and commission are calculated from the same attendance and booking records that the branch already keeps.",
+  "excerpt": "Month-end salary and commission can take days of spreadsheet work. See how pay is calculated from attendance and completed bookings per branch.",
+  "image": "/businesses/assets/images/feat-idx-payroll.jpg",
+  "imageAlt": "A calculator and pen resting on an open notebook beside a laptop",
+  "sidebarCta": {
+    "heading": "Month-end taking days?",
+    "text": "Book a 20-minute demo and see payroll and commission calculated per branch."
+  },
+  "bottomCta": {
+    "heading": "Month-end taking days?",
+    "text": "Book a 20-minute demo and see payroll and commission calculated per branch."
+  },
+  "body": "<p><strong>Payroll stops taking days when salary, absence deductions and commission come from the same attendance and booking records the branch already keeps, instead of being rebuilt from three spreadsheets at month end.</strong></p>\n<p><em>The scene below is a typical one, not a single named customer.</em></p>\n<h2>The last week of the month</h2>\n<p>The accountant asks for payroll. Attendance is on a sheet at each branch, commission is in a spreadsheet someone updates when they remember, and the bookings are in a register. Two therapists disagree about how many treatments they did. The total is finally agreed on the 5th, and everyone is a little unhappy.</p>\n<h2>Why it takes so long</h2>\n<ul><li>Three sources of truth that never quite match.</li><li>Commission depends on completed, paid bookings, which have to be counted by hand.</li><li>Every branch has its own sheet and its own way of marking absence.</li></ul>\n<h2>How it is solved</h2>\n<p>In Zennly, <a href=\"/businesses/features/payroll\">payroll</a> is calculated each month per branch from attendance and completed, paid bookings. It covers monthly salary, absence deductions and therapist commission. You <strong>review a draft run and finalise it</strong> to lock the numbers, so nobody edits them afterwards.</p>\n<h2>What changes for the team</h2>\n<ul><li>Therapists see commission that matches the bookings they completed.</li><li>Managers stop collecting sheets.</li><li>The owner reads one result per branch.</li></ul>\n<h2>A quick fix you can start today</h2>\n<ol><li>Mark attendance every day in one place.</li><li>Count commission only on completed, paid bookings.</li><li>Agree the rule in writing before the month starts.</li></ol>\n<p>Read the full guide to <a href=\"/businesses/blog/therapist-commission-payroll-nepal\">therapist commission and payroll</a>, or <a href=\"#try-free\" data-trial-open>try the free Zennly demo</a>.</p>",
+  "faq": [
+    {
+      "question": "Why does spa payroll take so long?",
+      "answer": "Attendance sits on one sheet, commission on another and bookings in a register. Someone has to match them by hand each month, per branch."
+    },
+    {
+      "question": "How does Zennly calculate payroll?",
+      "answer": "Payroll is calculated each month per branch from attendance and completed, paid bookings. It covers monthly salary, absence deductions and therapist commission."
+    },
+    {
+      "question": "Can I review payroll before it is final?",
+      "answer": "Yes. You review a draft run and finalise it to lock the numbers."
+    },
+    {
+      "question": "Does it work for more than one branch?",
+      "answer": "Yes. Pay is calculated per branch, and the owner can still see the whole business in one place."
+    }
+  ],
+  "related": [
+    {
+      "url": "/businesses/features/payroll",
+      "label": "Payroll and commission software"
+    },
+    {
+      "url": "/businesses/blog/therapist-commission-payroll-nepal",
+      "label": "Therapist commission and payroll guide"
+    },
+    {
+      "url": "/businesses/features/staff-management",
+      "label": "Staff scheduling and attendance"
+    },
+    {
+      "url": "/businesses/features/reports",
+      "label": "Business reports"
+    }
+  ],
+  "keepReading": [
+    {
+      "url": "/businesses/blog/therapist-commission-payroll-nepal",
+      "image": "/businesses/assets/images/feat-idx-payroll.jpg",
+      "tag": "Operations",
+      "title": "How to calculate therapist commission and payroll in Nepal",
+      "readTime": "5 min read",
+      "tone": 0
+    },
+    {
+      "url": "/businesses/blog/reduce-paperwork-spa-salon-nepal",
+      "image": "/businesses/assets/images/feat-idx-payment.png",
+      "tag": "Operations",
+      "title": "How to reduce paperwork in a spa or salon in Nepal",
+      "readTime": "5 min read",
+      "tone": 2
+    },
+    {
+      "url": "/businesses/blog/staff-scheduling-software-salon-spa-nepal",
+      "image": "/businesses/assets/images/feat-idx-staff.png",
+      "tag": "Operations",
+      "title": "Staff scheduling software for salons and spas in Nepal",
+      "readTime": "6 min read",
+      "tone": 4
+    }
+  ]
+}
