@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { ChevronLeftIcon } from "@/components/provider/icons";
-import { Price } from "@/components/ui/price";
 import { primaryButtonClass } from "@/components/booking/ui";
 
 /** "NPR 2,500", as the Appointments page writes it. */
@@ -103,7 +102,7 @@ export function ReschedulePanel({
           <div className="flex items-baseline justify-between gap-3 border-t border-border pt-3">
             <span className="font-semibold">Total</span>
             <span className="text-right font-mono text-lg font-semibold tabular-nums">
-              {price === null ? "Price at studio" : <Price amount={price} />}
+              {price === null ? "Price at studio" : npr(price)}
               {changed && <span className="block font-[family-name:var(--font-outfit)] text-xs font-normal text-muted-foreground">was {npr(was)}</span>}
             </span>
           </div>
@@ -113,7 +112,7 @@ export function ReschedulePanel({
       <div data-bottom-bar className="fixed inset-x-0 bottom-0 z-30 flex min-h-[var(--bottom-bar-h)] items-center justify-between gap-4 border-t border-border bg-background/95 px-5 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur xl:hidden">
         <div className="min-w-0">
           <p className="truncate text-xs text-muted-foreground">{summary}</p>
-          <p className="font-mono text-lg font-semibold tabular-nums">{price === null ? "Price at studio" : <Price amount={price} />}</p>
+          <p className="font-mono text-lg font-semibold tabular-nums">{price === null ? "Price at studio" : npr(price)}</p>
           {changed && <p className="text-xs text-muted-foreground">was {npr(was)}</p>}
         </div>
         <div className="w-40 shrink-0">{button}</div>

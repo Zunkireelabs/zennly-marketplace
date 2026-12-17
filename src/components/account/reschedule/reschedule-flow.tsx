@@ -248,7 +248,8 @@ function RescheduleBooking({
   const personName = (id: string | null) => (id ? (people?.find((t) => t.id === id)?.name ?? "…") : null);
   const who = canChoosePerson ? (personName(choice.personId) ?? "Any professional") : null;
   const when = chosen ? `${dateLabel(activeISO)} · ${chosen.time12}` : null;
-  const blocked = outcome?.kind === "refused" && CONTACT_STUDIO.has(outcome.refusal.code);
+  // A refusal after which this screen can't be used any more: only the notice and its way out are shown.
+  const blocked = outcome?.kind === "refused" && (CONTACT_STUDIO.has(outcome.refusal.code) || outcome.refusal.code === "BOOKING_CHANGED");
 
   const confirm = async () => {
     if (busy.current || !chosen || !priceReady) return;
@@ -305,6 +306,18 @@ function RescheduleBooking({
   const cutoff = chosen && insideCutoff(activeISO, chosen.time24, info.cutoffHours, new Date()) ? { hours: info.cutoffHours! } : null;
   const lines = rows.map((r) => ({ name: r.name, detail: [formatMinutes(r.minutes), who ?? r.personName].filter(Boolean).join(" · "), price: single ? newTotal : r.price }));
   const review = step === "review" && chosen;
+
+  if (blocked && outcome) {
+    return (
+      <section aria-labelledby="reschedule-title" className="flex flex-col gap-6">
+        <h1 id="reschedule-title" className="sr-only">
+          Reschedule your booking
+        </h1>
+        <RescheduleHeader step="review" bookingNumber={bookingNumber} studioName={provider.name} onBack={null} />
+        <OutcomeNotice outcome={outcome} token={token} studioName={provider.name} phone={info.phone} cutoffHours={info.cutoffHours} onLogIn={() => openLogin("login")} onBackToTimes={() => {}} />
+      </section>
+    );
+  }
 
   return (
     <section aria-labelledby="reschedule-title" className="flex flex-col gap-8">
@@ -405,7 +418,7 @@ function RescheduleBooking({
           was={review || personChanged ? oldTotal : null}
           actionLabel={review ? (sending ? "Moving…" : "Confirm reschedule") : "Continue"}
           onAction={review ? confirm : () => { fresh(); setStep("review"); }}
-          disabled={review ? sending || blocked : !chosen || times.checking || !priceReady}
+          disabled={review ? sending : !chosen || times.checking || !priceReady}
         />
       </div>
     </section>

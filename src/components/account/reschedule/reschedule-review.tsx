@@ -27,11 +27,13 @@ export type ReviewProps = {
 };
 
 const cell = "grid grid-cols-[4rem_minmax(0,1fr)_minmax(0,1.1fr)] items-center gap-2 px-3 py-2.5 text-sm sm:grid-cols-[6rem_minmax(0,1fr)_minmax(0,1.1fr)]";
+// Two services: the label is a service name, so it gets room (and breaks long words) on a phone too.
+const wideCell = "grid grid-cols-[6rem_minmax(0,1fr)_minmax(0,1.1fr)] items-center gap-2 px-3 py-2.5 text-sm";
 
-function Line({ label, was, now, changed, mono = false }: { label: string; was: string; now: string; changed: boolean; mono?: boolean }) {
+function Line({ label, was, now, changed, mono = false, wide = false }: { label: string; was: string; now: string; changed: boolean; mono?: boolean; wide?: boolean }) {
   return (
-    <div role="row" className={`${cell} border-t border-border`}>
-      <span role="rowheader" className="text-muted-foreground">
+    <div role="row" className={`${wide ? wideCell : cell} border-t border-border`}>
+      <span role="rowheader" className="min-w-0 break-words text-muted-foreground">
         {label}
       </span>
       <span role="cell" className={`${mono ? "font-mono text-[13px] font-semibold tabular-nums" : ""} text-muted-foreground`}>
@@ -83,7 +85,7 @@ export function RescheduleReview(p: ReviewProps) {
               <span role="columnheader">Professional</span>
             </div>
             {p.rows.map((r, i) => (
-              <Line key={r.serviceId} label={r.name} was={wasWho(r)} now={newWho(i)} changed={newWho(i) !== wasWho(r)} />
+              <Line wide key={r.serviceId} label={r.name} was={wasWho(r)} now={newWho(i)} changed={newWho(i) !== wasWho(r)} />
             ))}
           </>
         ) : (
