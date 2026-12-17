@@ -95,3 +95,95 @@ describe("supabase adapter isReady", () => {
     expect([a.isReady(), a.getUser()]).toEqual([true, null]);
   });
 });
+
+describe("supabase adapter retry after a timeout (ZMKT-122)", () => {
+  // Node's AbortSignal.timeout ignores fake timers; same contract, faked clock (as in the 8 s test above).
+  let timeout: { mockRestore(): void };
+  beforeEach(() => {
+    vi.useFakeTimers();
+    timeout = vi.spyOn(AbortSignal, "timeout").mockImplementation((ms) => {
+      const c = new AbortController();
+      setTimeout(() => c.abort(), ms);
+      return c.signal;
+    });
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    timeout.mockRestore();
+  });
+  const hangsUntilAborted = (_: string, init: RequestInit) =>
+    new Promise((_res, rej) => init.signal!.addEventListener("abort", () => rej(new DOMException("aborted", "AbortError"))));
+
+  it("AC1: after the 8 s abort it is ready and signed out, then the retry's user signs in and listeners fire", async () => {
+    fetchMock.mockImplementationOnce(hangsUntilAborted);
+    const late = pending();
+    const a = createSupabaseAdapter();
+    const seen: Array<[boolean, string | undefined]> = [];
+    a.onChange(() => seen.push([a.isReady(), a.getUser()?.id]));
+    await vi.advanceTimersByTimeAsync(8000);
+    expect([a.isReady(), a.getUser()]).toEqual([true, null]);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(fetchMock.mock.calls[1][1].signal).toBeUndefined(); // no deadline on the retry
+    late.resolve(reply({ ok: true, data: user }));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(a.getUser()).toEqual(user);
+    expect(seen).toEqual([[true, undefined], [true, "u1"]]);
+  });
+
+  it("AC2: retries at most once: a second hang does not trigger a third call", async () => {
+    fetchMock.mockImplementationOnce(hangsUntilAborted);
+    pending(); // the retry never answers
+    createSupabaseAdapter();
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it("a failed or empty retry changes nothing", async () => {
+    fetchMock.mockImplementationOnce(hangsUntilAborted);
+    const late = pending();
+    const a = createSupabaseAdapter();
+    await vi.advanceTimersByTimeAsync(8000);
+    late.reject(new TypeError("offline"));
+    await vi.advanceTimersByTimeAsync(0);
+    expect([a.isReady(), a.getUser()]).toEqual([true, null]);
+  });
+
+  it("AC3: no retry after a server error, bad JSON or being offline", async () => {
+    for (const first of [
+      () => Promise.resolve(reply({ ok: false, error: { code: "unavailable", message: "x" } })),
+      () => Promise.resolve({ json: async () => { throw new SyntaxError("bad"); } } as unknown as Response),
+      () => Promise.reject(new TypeError("offline")),
+    ]) {
+      fetchMock.mockReset();
+      fetchMock.mockImplementationOnce(first);
+      createSupabaseAdapter();
+      await vi.advanceTimersByTimeAsync(60_000);
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+    }
+  });
+
+  it("AC6: a sign-in while the retry is pending wins over the retry's user", async () => {
+    const userB = { ...user, id: "u2", email: "b@b.co" };
+    fetchMock.mockImplementationOnce(hangsUntilAborted);
+    const late = pending();
+    const a = createSupabaseAdapter();
+    await vi.advanceTimersByTimeAsync(8000);
+    fetchMock.mockResolvedValueOnce(reply({ ok: true, data: userB })); // verifyCode's POST
+    await a.verifyCode({ kind: "email", value: "b@b.co" }, "123456");
+    late.resolve(reply({ ok: true, data: user }));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(a.getUser()).toEqual(userB);
+  });
+
+  it("AC7: a sign-out while the retry is pending wins over the retry's user", async () => {
+    fetchMock.mockImplementationOnce(hangsUntilAborted);
+    const late = pending();
+    const a = createSupabaseAdapter();
+    await vi.advanceTimersByTimeAsync(8000);
+    fetchMock.mockResolvedValueOnce(reply({ ok: true, data: null })); // signOut's POST
+    await a.signOut();
+    late.resolve(reply({ ok: true, data: user }));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(a.getUser()).toBeNull();
+  });
+});

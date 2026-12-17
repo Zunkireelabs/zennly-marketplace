@@ -33,26 +33,38 @@ export function createSupabaseAdapter(): AuthAdapter {
   let user: AuthUser | null = null;
   // True once the first session check has settled, however it ended. Never goes back to false.
   let checked = false;
+  // Bumped by every set(), so a slow answer can tell that a newer sign-in, sign-out or check landed first.
+  let gen = 0;
   const listeners = new Set<() => void>();
   // User and `checked` change before any listener runs, so a subscriber never sees ready with a stale user.
   const set = (next: AuthUser | null) => {
     user = next;
     checked = true;
+    gen++;
     listeners.forEach((l) => l());
   };
 
+  const fetchMe = async (signal?: AbortSignal) => {
+    const res = await fetch("/api/auth/me", { credentials: "same-origin", cache: "no-store", signal });
+    return (await res.json()) as AuthResult<AuthUser | null>;
+  };
+
   const refresh = async () => {
+    const signal = AbortSignal.timeout(SESSION_CHECK_TIMEOUT_MS);
     try {
-      const res = await fetch("/api/auth/me", {
-        credentials: "same-origin",
-        cache: "no-store",
-        signal: AbortSignal.timeout(SESSION_CHECK_TIMEOUT_MS),
-      });
-      const json = (await res.json()) as AuthResult<AuthUser | null>;
+      const json = await fetchMe(signal);
       set(json.ok ? json.data : null);
     } catch {
       // Offline or server error: keep whatever user we have (null on first load); the cookie is untouched.
       set(user);
+      // Timed out, not failed: a slow connection may still answer, so ask once more with no deadline.
+      if (signal.aborted) {
+        const seen = gen;
+        fetchMe().then(
+          (json) => json.ok && json.data && gen === seen && set(json.data),
+          () => {},
+        );
+      }
     }
   };
   if (typeof window !== "undefined") {
