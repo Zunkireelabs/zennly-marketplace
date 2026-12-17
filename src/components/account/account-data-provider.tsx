@@ -2,6 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { useAuth } from "@/lib/auth/auth-provider";
+import { createReloader } from "@/lib/account/history-reload";
 import type { LookupResult } from "@/lib/account/studio-lookup";
 
 export type ConnectedStudio = { slug: string; name: string; city: string; image: string };
@@ -22,8 +23,10 @@ type AccountData = {
    * StrictMode's double-invoke. */
   ensureLoaded: () => void;
   /** Reads the studios again, after something changed a booking. What's on screen stays until the
-   * answer lands, and a studio that doesn't answer keeps what it showed before. */
-  reload: () => void;
+   * answer lands, and a studio that doesn't answer keeps what it showed before. Resolves true once
+   * the answer is in (one retry on a failed read), false if both reads failed. An older answer that
+   * lands after a newer one is dropped. */
+  reload: () => Promise<boolean>;
 };
 
 const Ctx = createContext<AccountData | null>(null);
@@ -127,18 +130,22 @@ export function AccountDataProvider({
       });
   }, [results, connectedStudios, userId]);
 
+  // One for the page's life, so every reload shares one "newest answer wins" counter.
+  const [reloader] = useState(createReloader);
   const reload = useCallback(() => {
-    if (connectedStudios.length === 0) return;
     const forUserId = userId;
-    fetch("/api/account/studio-history", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ providerSlugs: connectedStudios.map((s) => s.slug) }),
-    })
-      .then((res) => (res.ok ? res.json() : null))
-      .then((json) => {
-        if (activeUserId.current !== forUserId || !json?.ok || !json.data) return;
-        const fresh = json.data as Record<string, LookupResult>;
+    return reloader<Record<string, LookupResult>>(
+      () =>
+        connectedStudios.length === 0
+          ? Promise.resolve({})
+          : fetch("/api/account/studio-history", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ providerSlugs: connectedStudios.map((s) => s.slug) }),
+            })
+              .then((res) => (res.ok ? res.json() : null))
+              .then((json) => (json?.ok && json.data ? (json.data as Record<string, LookupResult>) : null)),
+      (fresh) =>
         setResults((prev) =>
           Object.fromEntries(
             connectedStudios.flatMap(({ slug }) => {
@@ -146,10 +153,10 @@ export function AccountDataProvider({
               return next ? [[slug, next]] : [];
             })
           )
-        );
-      })
-      .catch(() => {});
-  }, [connectedStudios, userId]);
+        ),
+      () => activeUserId.current === forUserId
+    );
+  }, [reloader, connectedStudios, userId]);
 
   // A MISSING entry counts as unreachable, not as "nothing found" — that distinction is the
   // whole point of this flag and it is easy to lose here. The catch and the !res.ok paths above

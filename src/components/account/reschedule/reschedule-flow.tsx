@@ -7,6 +7,7 @@ import { useStudioHistory } from "@/components/account/account-data-provider";
 import { CallLink } from "@/components/account/cancel-sheet";
 import { useVisitTimes } from "@/components/booking/visit-times";
 import { useAuth } from "@/lib/auth/auth-provider";
+import { getNepalToday } from "@/lib/booking/engine-availability";
 import {
   bookedRows,
   bookedTotal,
@@ -16,6 +17,8 @@ import {
   type Choice,
   findVisit,
   insideCutoff,
+  newPrices,
+  startDay,
   CONTACT_STUDIO,
   refusalLine,
   rescheduleInfoOf,
@@ -118,7 +121,7 @@ function RescheduleBooking({
   bookingNumber: string;
   visit: Visit;
   info: RescheduleInfo;
-  onChanged: () => void;
+  onChanged: () => Promise<boolean>;
 }) {
   const branchId = info.branchId!;
   const orgSlug = provider.engineProviderId!;
@@ -161,6 +164,8 @@ function RescheduleBooking({
   const [token, setToken] = useState(0);
   const [moved, setMoved] = useState<Moved | null>(null);
   const [sending, setSending] = useState(false);
+  // Appointments has caught up with the move, so Done may send the customer back to it.
+  const [synced, setSynced] = useState(false);
   const busy = useRef(false);
   // The price the route last said is the right one. Confirm sends it, with a new key (the mover makes one for a new ask).
   const [priceOverride, setPriceOverride] = useState<{ now: number; was: number | null } | null>(null);
@@ -171,6 +176,10 @@ function RescheduleBooking({
     setPriceOverride(null);
   };
 
+  // One starting day, for what the screen shows and for the times asked about (never "today" for one and the booking's day for the other).
+  const today = useMemo(() => getNepalToday(), []);
+  const activeISO = startDay(choice.date, current.date, today);
+
   const timesRows = rows.map((r) => ({ serviceId: r.serviceId, minutes: r.minutes, personId: single && info.mode === "full" ? choice.personId : r.personId }));
   const times = useVisitTimes({
     engine,
@@ -179,7 +188,7 @@ function RescheduleBooking({
     branchReady,
     rows: timesRows,
     lists,
-    date: choice.date,
+    date: activeISO,
     time: choice.time,
     picking: step === "time",
     refused: undefined,
@@ -209,7 +218,6 @@ function RescheduleBooking({
   // ---- the day, the time, the tip ----
   const minISO = times.minISO;
   const currentISO = current.date;
-  const activeISO = choice.date && choice.date >= minISO ? choice.date : currentISO >= minISO ? currentISO : minISO;
   const chosen = chosenSlot(times.days, activeISO, choice.time);
   const [lost, setLost] = useState<{ date: string; time: string } | null>(null);
   const dropped = Boolean(times.days && !times.checking && choice.time && !chosen);
@@ -242,9 +250,9 @@ function RescheduleBooking({
   const oldTotal = bookedTotal(rows)!;
   const personChanged = single && info.mode === "full" && choice.personId !== current.personId;
   const picked = personChanged ? priceOf(choice.personId) : oldTotal;
-  // An unread price: go with the current one. The route compares, and PRICE_CHANGED is the safety net.
-  const computedTotal = picked ?? oldTotal;
-  const newTotal = priceOverride?.now ?? computedTotal;
+  // newTotal is what we show (null: the price couldn't be read). askedTotal is what Confirm sends to be compared: an unread
+  // price falls back to the old total, and PRICE_CHANGED is the safety net.
+  const { shown: newTotal, asked: askedTotal } = newPrices(priceOverride?.now, picked, oldTotal);
   const priceReady = !personChanged || picked !== undefined;
   const personName = (id: string | null) => (id ? (people?.find((t) => t.id === id)?.name ?? "…") : null);
   const who = canChoosePerson ? (personName(choice.personId) ?? "Any professional") : null;
@@ -262,7 +270,7 @@ function RescheduleBooking({
       newDate: activeISO,
       newStart: chosen.time24.slice(0, 5),
       professionalId: single && info.mode === "full" ? choice.personId : null,
-      expectedPrice: newTotal,
+      expectedPrice: askedTotal,
       expectedStarts: startsOf(visit)!,
     });
     busy.current = false;
@@ -271,7 +279,7 @@ function RescheduleBooking({
     if (out.kind === "moved") {
       setOutcome(null);
       setMoved(out.moved);
-      onChanged();
+      onChanged().then(() => setSynced(true));
       return;
     }
     setOutcome(out);
@@ -284,7 +292,14 @@ function RescheduleBooking({
       times.refresh();
       setStep("time");
     }
-    if (r.code === "BOOKING_CHANGED") onChanged();
+    if (r.code === "BOOKING_CHANGED") void onChanged();
+  };
+
+  // Not while a move is out: a different selection must never take the answer of one still being sent.
+  const back = () => {
+    if (busy.current) return;
+    fresh();
+    setStep("time");
   };
 
   // A new screen: focus its heading, so a screen reader says where it is and the page starts at the top.
@@ -300,7 +315,7 @@ function RescheduleBooking({
 
   if (moved) {
     return (
-      <RescheduleDone moved={moved} studioName={provider.name} studioImage={provider.image || null} rows={rows} onDone={() => router.push("/account/appointments")} />
+      <RescheduleDone moved={moved} studioName={provider.name} studioImage={provider.image || null} rows={rows} ready={synced} onDone={() => router.push("/account/appointments")} />
     );
   }
 
@@ -329,7 +344,8 @@ function RescheduleBooking({
         step={review ? "review" : "time"}
         bookingNumber={bookingNumber}
         studioName={provider.name}
-        onBack={review ? () => { fresh(); setStep("time"); } : null}
+        onBack={review ? back : null}
+        backDisabled={sending}
       />
       <div className="grid gap-8 xl:grid-cols-[minmax(0,1fr)_320px]">
         <div className="flex min-w-0 flex-col gap-6 pb-24 xl:pb-0">
@@ -341,10 +357,7 @@ function RescheduleBooking({
               phone={info.phone}
               cutoffHours={info.cutoffHours}
               onLogIn={() => openLogin("login")}
-              onBackToTimes={() => {
-                fresh();
-                setStep("time");
-              }}
+              onBackToTimes={back}
             />
           )}
           {review ? (
@@ -421,7 +434,7 @@ function RescheduleBooking({
           was={review || personChanged ? oldTotal : null}
           actionLabel={review ? (sending ? "Moving…" : "Confirm reschedule") : "Continue"}
           onAction={review ? confirm : () => { fresh(); setStep("review"); }}
-          disabled={review ? sending : !chosen || times.checking || !priceReady}
+          disabled={sending || (!review && (!chosen || times.checking || !priceReady))}
         />
       </div>
     </section>

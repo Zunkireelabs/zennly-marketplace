@@ -113,7 +113,9 @@ export type MoveOutcome =
   | { kind: "again"; code: "RETRY" | "UNAVAILABLE" | "RATE_LIMITED" }
   | { kind: "signed-out" }
   /** No usable answer: it may have gone through. The same key stays, so trying again can't move it twice. */
-  | { kind: "unconfirmed" };
+  | { kind: "unconfirmed" }
+  /** A different ask for this booking is still out. Nothing new was sent; wait for that one to settle. */
+  | { kind: "pending" };
 
 export type MoveInput = Omit<MoveRequest, "action" | "key">;
 
@@ -143,7 +145,7 @@ function readMoved(v: unknown): Moved | null {
  */
 export function createMover(newId: () => string = () => crypto.randomUUID(), fetchImpl: typeof fetch = (...a) => fetch(...a)) {
   const attempts = new Map<string, { key: string; ask: MoveInput }>();
-  const inFlight = new Map<string, Promise<MoveOutcome>>();
+  const inFlight = new Map<string, { ask: MoveInput; p: Promise<MoveOutcome> }>();
 
   async function send(input: MoveInput): Promise<MoveOutcome> {
     const id = `${input.studio}:${input.bookingNumber}`;
@@ -183,12 +185,26 @@ export function createMover(newId: () => string = () => crypto.randomUUID(), fet
     move(input: MoveInput): Promise<MoveOutcome> {
       const id = `${input.studio}:${input.bookingNumber}`;
       const running = inFlight.get(id);
-      if (running) return running;
+      // Only an identical ask joins the one that is out. A different one is not sent and not given that one's answer.
+      if (running) return sameAsk(running.ask, input) ? running.p : Promise.resolve({ kind: "pending" });
       const p = send(input).catch((): MoveOutcome => ({ kind: "unconfirmed" })).finally(() => inFlight.delete(id));
-      inFlight.set(id, p);
+      inFlight.set(id, { ask: input, p });
       return p;
     },
   };
+}
+
+/** The day the Time step opens on, for what is shown AND for the times asked about: the pick, else the booking's own day, never before today. */
+export const startDay = (picked: string | undefined, current: string, today: string) => (picked && picked >= today ? picked : current >= today ? current : today);
+
+/**
+ * `shown`: the new price to put on screen; null = we couldn't read it (never the old total passed off as the new one).
+ * `asked`: what Confirm sends for the route to compare. An unread price falls back to the old total; PRICE_CHANGED is the safety net.
+ * `override` is the price the route last refused with; `picked` is what the professional's price read gave (undefined = still loading).
+ */
+export function newPrices(override: number | undefined | null, picked: number | undefined | null, oldTotal: number) {
+  const shown = override ?? picked ?? null;
+  return { shown, asked: shown ?? oldTotal };
 }
 
 // ---- words ----

@@ -9,6 +9,7 @@ vi.mock("next/navigation", () => ({ usePathname: () => "/account/appointments/re
 vi.mock("@/components/booking/flow", () => ({ useBookFlow: () => ({}) }));
 
 import { OutcomeNotice, RescheduleDone, type Unmoved } from "./reschedule-outcome";
+import { RescheduleHeader } from "./reschedule-parts";
 import { RescheduleReview, type ReviewProps } from "./reschedule-review";
 import { RescheduleTime, type RescheduleTimeProps } from "./reschedule-time";
 
@@ -263,7 +264,7 @@ describe("Done (AC7)", () => {
     movesLeft: 1,
     replayed: false,
   };
-  const html = renderToStaticMarkup(<RescheduleDone moved={moved} studioName="Sami's" studioImage={null} rows={[row({ date: "2099-12-18", start: "14:00" })]} onDone={() => {}} />);
+  const html = renderToStaticMarkup(<RescheduleDone moved={moved} studioName="Sami's" studioImage={null} rows={[row({ date: "2099-12-18", start: "14:00" })]} ready onDone={() => {}} />);
 
   it("the new date, time and number, the old number, and what it was", () => {
     for (const w of ["Your booking is rescheduled", "ZB-20490", "was <span", "ZB-20481", "Sat 19 Dec 2099 at 11:30 AM", "NPR 3,000", "Brow Lamination with Pooja Tamang", "Was: Fri 18 Dec 2099 at 2:00 PM with Anita Gurung.", "The price was NPR 2,500.", "Back to appointments"])
@@ -287,5 +288,35 @@ describe("Change row state (AC2)", () => {
     const open = togglePersons(c);
     expect(pickPerson(open, "t2")).toEqual({ date: "2099-01-02", time: "16:00", personId: "t2", personOpen: false });
     expect(pickPerson(open, null)).toMatchObject({ personId: null, personOpen: false });
+  });
+});
+
+describe("CodeRabbit on PR #73 (ZMKT-125)", () => {
+  it("F2: an unread price says so: not the old total as the new one, no 'stays the same', no up/down box", () => {
+    const html = review({ newPeople: ["Pooja Tamang"], newTotal: null });
+    expect(html).toContain("We couldn’t read this professional’s price.");
+    expect(html).not.toContain("The price stays the same.");
+    expect(html).not.toContain("The price goes");
+    expect(html.match(/NPR 2,500/g)).toHaveLength(1); // only the Was column
+  });
+
+  it("F3: while a move is sending, Back is switched off", () => {
+    const back = (backDisabled: boolean) => renderToStaticMarkup(<RescheduleHeader step="review" bookingNumber="ZB-1" studioName="Sami's" onBack={() => {}} backDisabled={backDisabled} />);
+    expect(back(true)).toMatch(/<button[^>]*aria-label="Back"[^>]*disabled=""|<button[^>]*disabled=""[^>]*aria-label="Back"/);
+    expect(back(false)).not.toContain('disabled=""');
+  });
+
+  it("F4: a second ask while the first is out says the first is still being sent, and that nothing new was sent", () => {
+    const html = notice({ kind: "pending" });
+    expect(html).toContain("still being sent");
+    expect(html).toContain('role="alert"');
+  });
+
+  it("F5: Done's way back waits until the appointments list has caught up", () => {
+    const moved = { bookingNumber: "ZB-2", previousBookingNumber: "ZB-1", start: "2099-12-19T11:30:00+05:45", end: "2099-12-19T12:30:00+05:45", professional: { id: "t1", name: "A" }, services: [], price: { old: 1, new: 1, changed: false }, movesLeft: 1, replayed: false };
+    const done = (ready: boolean) => renderToStaticMarkup(<RescheduleDone moved={moved} studioName="Sami's" studioImage={null} rows={[row()]} ready={ready} onDone={() => {}} />);
+    expect(done(false)).toMatch(/<button[^>]*disabled=""[^>]*>Updating your appointments…/);
+    expect(done(true)).not.toContain('disabled=""');
+    expect(done(true)).toContain("Back to appointments");
   });
 });

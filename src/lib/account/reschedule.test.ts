@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { splitAppointments } from "./appointments";
-import { bookedRows, bookedTotal, createMover, findVisit, insideCutoff, refusalLine, rescheduleInfoOf, startsOf, type MoveInput } from "./reschedule";
+import { bookedRows, bookedTotal, createMover, findVisit, insideCutoff, newPrices, refusalLine, rescheduleInfoOf, startDay, startsOf, type MoveInput } from "./reschedule";
 import type { LookupResult, LookupRow } from "./studio-lookup";
 
 const row = (over: LookupRow = {}): LookupRow => ({
@@ -149,5 +149,44 @@ describe("sending a move (ZMKT-125 AC5, AC7)", () => {
     const { mover, sent } = setup([() => ({ body: { ok: true, moved } })]);
     await mover.move(ask());
     expect(sent[0]).toEqual({ ...ask(), action: "move", key: "key-1" });
+  });
+});
+
+describe("CodeRabbit on PR #73 (ZMKT-125)", () => {
+  it("F1: one starting day for the screen and the times read: the pick, else the booking's own day, never before today", () => {
+    expect(startDay(undefined, "2099-12-23", "2099-12-18")).toBe("2099-12-23");
+    expect(startDay("2099-12-20", "2099-12-23", "2099-12-18")).toBe("2099-12-20");
+    expect(startDay("2099-12-10", "2099-12-23", "2099-12-18")).toBe("2099-12-23");
+    expect(startDay(undefined, "2099-12-10", "2099-12-18")).toBe("2099-12-18");
+  });
+
+  it("F2: an unread price is shown as unknown, never as the old total; what Confirm compares falls back to the old total", () => {
+    expect(newPrices(undefined, undefined, 2500)).toEqual({ shown: null, asked: 2500 });
+    expect(newPrices(undefined, null, 2500)).toEqual({ shown: null, asked: 2500 });
+    expect(newPrices(undefined, 3000, 2500)).toEqual({ shown: 3000, asked: 3000 });
+    expect(newPrices(3200, null, 2500)).toEqual({ shown: 3200, asked: 3200 });
+    expect(newPrices(undefined, 2500, 2500)).toEqual({ shown: 2500, asked: 2500 });
+  });
+
+  it("F4: a different ask for the same booking while one is out is NOT given the first one's answer, and is never sent", async () => {
+    let release!: () => void;
+    const gate = new Promise<void>((r) => (release = r));
+    const sent: { newStart: string }[] = [];
+    const f = vi.fn(async (_u: string, init: RequestInit) => {
+      sent.push(JSON.parse(String(init.body)));
+      await gate;
+      return { status: 200, json: async () => ({ ok: true, moved }) } as Response;
+    });
+    const mover = createMover(() => "k", f as unknown as typeof fetch);
+    const first = mover.move(ask({ newStart: "11:30" }));
+    expect(await mover.move(ask({ newStart: "16:00" }))).toEqual({ kind: "pending" });
+    const same = mover.move(ask({ newStart: "11:30" })); // an identical retry still joins the first
+    release();
+    expect((await first).kind).toBe("moved");
+    expect((await same).kind).toBe("moved");
+    expect(sent.map((s) => s.newStart)).toEqual(["11:30"]);
+    // once the first has settled, the different ask can go
+    expect((await mover.move(ask({ newStart: "16:00" }))).kind).toBe("moved");
+    expect(sent.map((s) => s.newStart)).toEqual(["11:30", "16:00"]);
   });
 });

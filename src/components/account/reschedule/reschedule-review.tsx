@@ -14,7 +14,8 @@ export type ReviewProps = {
   newPeople: (string | null)[];
   /** Full mode, one service: the "With" row. null: no professional row (the studio has no choice, or nobody is named). */
   oldTotal: number;
-  newTotal: number;
+  /** null = the new professional's price couldn't be read. */
+  newTotal: number | null;
   /** A booking's price depends on who the studio assigns ("Any" on a staff-priced service). */
   priceMayChange: boolean;
   /** The price the route just refused with: shown in the callout, and the one sent next. */
@@ -56,7 +57,7 @@ export function RescheduleReview(p: ReviewProps) {
   const nowDate = formatLookupDate(p.newDate) ?? p.newDate;
   const wasTime = formatLookupTimeRange(first.start) ?? first.start;
   const nowTime = formatLookupTimeRange(p.newTime) ?? p.newTime;
-  const delta = p.newTotal - p.oldTotal;
+  const delta = p.newTotal === null ? 0 : p.newTotal - p.oldTotal;
   const multi = p.rows.length > 1;
   const who = (name: string | null) => name ?? "Any professional";
   const wasWho = (r: BookedRow) => r.personName ?? "Studio assigns";
@@ -91,13 +92,14 @@ export function RescheduleReview(p: ReviewProps) {
         ) : (
           <Line label="With" was={wasWho(first)} now={newWho(0)} changed={whoChanged} />
         )}
-        <Line label="Price" was={npr(p.oldTotal)} now={npr(p.newTotal)} changed={delta !== 0} mono />
+        <Line label="Price" was={npr(p.oldTotal)} now={p.newTotal === null ? "Not known yet" : npr(p.newTotal)} changed={delta !== 0} mono />
       </div>
 
       {p.priceMayChange && <p className="-mt-2 text-xs text-muted-foreground">Final price may change depending on who the studio assigns.</p>}
-      {delta === 0 && !p.priceMayChange && !p.priceRefused && <p className="-mt-2 text-sm text-muted-foreground">The price stays the same.</p>}
+      {p.newTotal === null && <p className="-mt-2 text-sm text-muted-foreground">We couldn’t read this professional’s price. We’ll check it when you confirm, and tell you if it’s different.</p>}
+      {p.newTotal !== null && delta === 0 && !p.priceMayChange && !p.priceRefused && <p className="-mt-2 text-sm text-muted-foreground">The price stays the same.</p>}
 
-      {delta !== 0 && !p.priceRefused && (
+      {p.newTotal !== null && delta !== 0 && !p.priceRefused && (
         <div
           className={`rounded-[var(--radius-md)] border px-4 py-3 text-sm leading-5 ${delta > 0 ? "border-warning/40 bg-warning/10 text-foreground" : "border-primary/30 bg-primary/10 text-foreground"}`}
         >

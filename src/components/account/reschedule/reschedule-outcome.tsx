@@ -57,6 +57,14 @@ export function OutcomeNotice({
         Log in
       </button>
     );
+  } else if (outcome.kind === "pending") {
+    title = "Your earlier change is still being sent";
+    body = "We haven’t sent this new one. Wait a moment, then check Appointments to see where your booking is.";
+    next = (
+      <Link href="/account/appointments" className={linkClass}>
+        Back to appointments
+      </Link>
+    );
   } else if (outcome.kind === "unconfirmed") {
     title = "We couldn’t confirm the change";
     body = "We didn’t hear back, so we don’t know yet if it went through. Try again: it won’t move your booking twice.";
@@ -144,6 +152,7 @@ export function RescheduleDone({
   studioName,
   studioImage,
   rows,
+  ready,
   onDone,
 }: {
   moved: Moved;
@@ -151,6 +160,8 @@ export function RescheduleDone({
   studioImage: string | null;
   /** The booking as it was before. */
   rows: BookedRow[];
+  /** Appointments has the new booking: only then is the way back offered, so it never shows the old card. */
+  ready: boolean;
   onDone: () => void;
 }) {
   const title = useRef<HTMLHeadingElement>(null);
@@ -206,8 +217,8 @@ export function RescheduleDone({
         )}
       </p>
       <p className="rounded-[var(--radius-md)] bg-muted px-4 py-3 text-muted-foreground">You pay at the studio.</p>
-      <button type="button" onClick={onDone} className={primaryButtonClass}>
-        Back to appointments
+      <button type="button" onClick={onDone} disabled={!ready} className={primaryButtonClass}>
+        {ready ? "Back to appointments" : "Updating your appointments…"}
       </button>
     </div>
   );

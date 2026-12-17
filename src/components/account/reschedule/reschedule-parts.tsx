@@ -11,7 +11,20 @@ export const outlineButtonClass =
   "flex min-h-12 items-center justify-center rounded-[var(--radius-full)] border border-border px-4 text-sm font-semibold transition-colors duration-150 hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2";
 
 /** "Step n of 2", the two segments, and Back. The same look as the booking steps' header. */
-export function RescheduleHeader({ step, bookingNumber, studioName, onBack }: { step: "time" | "review"; bookingNumber: string; studioName: string; onBack: (() => void) | null }) {
+export function RescheduleHeader({
+  step,
+  bookingNumber,
+  studioName,
+  onBack,
+  backDisabled = false,
+}: {
+  step: "time" | "review";
+  bookingNumber: string;
+  studioName: string;
+  onBack: (() => void) | null;
+  /** A move is being sent: going back would change the selection under it. */
+  backDisabled?: boolean;
+}) {
   const index = step === "time" ? 0 : 1;
   const backClass =
     "-ml-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-[var(--radius-full)] transition-colors duration-150 hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent";
@@ -19,7 +32,7 @@ export function RescheduleHeader({ step, bookingNumber, studioName, onBack }: { 
     <div>
       <div className="flex items-center gap-3">
         {onBack ? (
-          <button type="button" aria-label="Back" onClick={onBack} className={backClass}>
+          <button type="button" aria-label="Back" onClick={onBack} disabled={backDisabled} className={`${backClass} disabled:opacity-40`}>
             <ChevronLeftIcon />
           </button>
         ) : (
