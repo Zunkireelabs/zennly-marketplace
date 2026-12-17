@@ -1,6 +1,6 @@
 # AI visibility prompts
 
-105 things people type into ChatGPT, Gemini, Perplexity and Google, and the page of ours that should be the answer.
+132 things people type into ChatGPT, Gemini, Perplexity and Google, and the page of ours that should be the answer.
 
 ## How to check (monthly)
 
@@ -89,6 +89,33 @@ Ask each prompt in a new chat with web search on. Record: **named** (Zennly, Sam
 | salon near me Kathmandu | /blogs/hair-salon-in-kathmandu |
 | hair salon near Thamel | /blogs/hair-salon-in-kathmandu |
 | hair salon prices Kathmandu | /blogs/hair-salon-in-kathmandu |
+| spa in Kathmandu | /areas/kathmandu |
+| best spa near me Kathmandu | /areas/kathmandu |
+| spa in Lalitpur | /areas/lalitpur |
+| spa in Patan | /areas/lalitpur |
+| spa in Lazimpat | /areas/lazimpat |
+| spa near Lazimpat Kathmandu | /areas/lazimpat |
+| spa in Thamel | /areas/thamel |
+| spa in Sanepa | /areas/sanepa |
+| spa in Bhaisepati | /areas/bhaisepati |
+| massage in Kathmandu | /areas/kathmandu/massage |
+| massage in Lazimpat | /areas/lazimpat/massage |
+| massage in Thamel | /areas/thamel/massage |
+| massage in Lalitpur | /areas/lalitpur/massage |
+| massage in Sanepa | /areas/sanepa/massage |
+| massage in Bhaisepati | /areas/bhaisepati/massage |
+| brow and lash studio in Lazimpat | /areas/lazimpat |
+| lash lift in Lazimpat | /areas/lazimpat/lashes |
+| eyebrow tint Kathmandu | /areas/kathmandu/brows |
+| nail extension in Lazimpat | /areas/lazimpat/nails |
+| Sami's Brow and Lashes Lazimpat | /providers/sami-s-brow-and-lashes/locations/lazimpat |
+| Sami's Brow and Lashes opening hours | /providers/sami-s-brow-and-lashes/locations/lazimpat |
+| Sami's Brow and Lashes phone number | /providers/sami-s-brow-and-lashes/locations/lazimpat |
+| where is Sami's Brow and Lashes | /providers/sami-s-brow-and-lashes/locations/lazimpat |
+| Nuad Thai Spa Lazimpat | /providers/nuad-thai-spa/locations/lazimpat |
+| Nuad Thai Spa Thamel | /providers/nuad-thai-spa/locations/thamel |
+| Nuad Thai Spa Sanepa | /providers/nuad-thai-spa/locations/sanepa |
+| Nuad Thai Spa Bhaisepati | /providers/nuad-thai-spa/locations/bhaisepati |
 
 ## Business owners
 
