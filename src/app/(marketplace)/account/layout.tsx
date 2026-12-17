@@ -35,7 +35,7 @@ export default async function AccountLayout({ children }: { children: React.Reac
     <div className="relative flex min-h-full flex-col bg-background">
       <SiteNav />
       <main className="flex-1 pb-16">
-        <AccountDataProvider connectedStudios={connectedStudios}>
+        <AccountDataProvider connectedStudios={connectedStudios} rescheduleEnabled={process.env.RESCHEDULE_ENABLED === "on"}>
           <AccountShell>{children}</AccountShell>
         </AccountDataProvider>
       </main>

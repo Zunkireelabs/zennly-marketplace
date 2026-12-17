@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { createCanceller, createCancelStore, kathmanduNow, reasonLine, selfServiceOf, splitAppointments, type Visit } from "./appointments";
+import { createCanceller, createCancelStore, kathmanduNow, previousBookingNumberOf, reasonLine, rescheduleOf, rescheduleReasonLine, selfServiceOf, splitAppointments, type Visit } from "./appointments";
 import type { LookupRow } from "./studio-lookup";
 
 const row = (no: string, date: string, start: string, end: string, extra: LookupRow = {}): LookupRow => ({
@@ -369,5 +369,65 @@ describe("createCancelStore", () => {
     });
     await store.confirm("asha", a);
     expect(store.get("asha").entries.get(a.key)?.state).toEqual({ kind: "unconfirmed" });
+  });
+});
+
+describe("rescheduleOf (ZMKT-123)", () => {
+  it("is null when bookX sent no reschedule answer (no migration 524): never a crash", () => {
+    expect(rescheduleOf(visitWith({}))).toBeNull();
+    expect(rescheduleOf(visitWith({ reschedule: null }))).toBeNull();
+    expect(rescheduleOf(visitWith({ reschedule: "yes" }))).toBeNull();
+  });
+
+  it("reads the answer and the booking number the reschedule page opens for", () => {
+    const reschedule = { can_reschedule: true, reason: null, deadline: "2027-04-22T02:00:00+00:00", mode: "full", moves_left: 2 };
+    expect(rescheduleOf(visitWith({ reschedule }))).toEqual({ bookingNumber: "1", canReschedule: true, reason: null, deadline: "2027-04-22T02:00:00+00:00" });
+  });
+
+  it("only a real true allows it", () => {
+    for (const can_reschedule of [false, "true", 1, undefined]) expect(rescheduleOf(visitWith({ reschedule: { can_reschedule } }))?.canReschedule).toBe(false);
+  });
+
+  it("takes the first live service's answer, not a cancelled one's", () => {
+    const rows = [
+      row("1", "2027-04-22", "10:00:00", "11:00:00", { visit_id: "v", status: "Cancelled", reschedule: { can_reschedule: false, reason: "ALREADY_CANCELLED" } }),
+      row("2", "2027-04-22", "11:00:00", "12:00:00", { visit_id: "v", reschedule: { can_reschedule: true } }),
+    ];
+    expect(rescheduleOf(split(rows, "2026-12-16").upcoming[0])).toMatchObject({ bookingNumber: "2", canReschedule: true });
+  });
+});
+
+describe("rescheduleReasonLine", () => {
+  it.each([
+    ["PAID", "This booking has a payment on it, so the studio has to move it for you."],
+    ["STARTED", "This visit has already started, so it can’t be rescheduled online."],
+    ["LOCKED", "The studio has closed its books for this day, so it can’t be rescheduled online."],
+    ["NOT_MARKETPLACE", "This booking isn’t set up for rescheduling online."],
+    ["SELF_SERVICE_OFF", "This studio doesn’t take reschedules online."],
+    ["RESCHEDULE_OFF", "This studio doesn’t take reschedules online."],
+    ["MOVE_LIMIT", "You’ve already used both online reschedules for this booking."],
+    ["NOT_UPCOMING", "There’s nothing left to reschedule here. The time may have passed."],
+    ["ALREADY_CANCELLED", "This booking has been cancelled."],
+    ["SOMETHING_NEW", "This booking can’t be rescheduled online."],
+    [null, "This booking can’t be rescheduled online."],
+  ])("%s", (code, line) => {
+    expect(rescheduleReasonLine(code, null)).toBe(line);
+  });
+
+  it("TOO_LATE gives the deadline on Kathmandu's clock", () => {
+    // 10:30 UTC is 16:15 in Kathmandu; 19:00 UTC on the 20th is 00:45 on the 21st.
+    expect(rescheduleReasonLine("TOO_LATE", "2027-04-20T10:30:00+00:00")).toBe("Online rescheduling closed on Tue 20 Apr 2027 at 4:15 PM.");
+    expect(rescheduleReasonLine("TOO_LATE", "2027-04-20T19:00:00Z")).toBe("Online rescheduling closed on Wed 21 Apr 2027 at 12:45 AM.");
+  });
+
+  it("TOO_LATE without a readable deadline still says something plain", () => {
+    for (const d of [null, "", "soon"]) expect(rescheduleReasonLine("TOO_LATE", d)).toBe("It’s too close to the appointment to reschedule online.");
+  });
+});
+
+describe("previousBookingNumberOf", () => {
+  it("is the old number when set, otherwise null", () => {
+    expect(previousBookingNumberOf({ previous_booking_number: "BK-7" })).toBe("BK-7");
+    for (const v of [null, undefined, "", "  ", 7]) expect(previousBookingNumberOf({ previous_booking_number: v })).toBeNull();
   });
 });

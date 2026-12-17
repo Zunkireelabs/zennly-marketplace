@@ -8,6 +8,8 @@ export type ConnectedStudio = { slug: string; name: string; city: string; image:
 
 type AccountData = {
   connectedStudios: ConnectedStudio[];
+  /** ZMKT-123: the RESCHEDULE_ENABLED server switch. Off hides everything about rescheduling. */
+  rescheduleEnabled: boolean;
   /** null until ensureLoaded() has been called and resolved at least once. */
   results: Record<string, LookupResult> | null;
   loading: boolean;
@@ -47,9 +49,11 @@ const Ctx = createContext<AccountData | null>(null);
  */
 export function AccountDataProvider({
   connectedStudios,
+  rescheduleEnabled = false,
   children,
 }: {
   connectedStudios: ConnectedStudio[];
+  rescheduleEnabled?: boolean;
   children: React.ReactNode;
 }) {
   const { user } = useAuth();
@@ -159,8 +163,8 @@ export function AccountDataProvider({
     connectedStudios.every((s) => !results[s.slug]?.reachable);
 
   const value = useMemo<AccountData>(
-    () => ({ connectedStudios, results, loading, unreachable, ensureLoaded, reload }),
-    [connectedStudios, results, loading, unreachable, ensureLoaded, reload]
+    () => ({ connectedStudios, rescheduleEnabled, results, loading, unreachable, ensureLoaded, reload }),
+    [connectedStudios, rescheduleEnabled, results, loading, unreachable, ensureLoaded, reload]
   );
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

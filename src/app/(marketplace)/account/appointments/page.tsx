@@ -6,7 +6,7 @@ import { useStudioHistory, type ConnectedStudio } from "@/components/account/acc
 import { CallLink, CancelSheet } from "@/components/account/cancel-sheet";
 import { StatusPill } from "@/components/account/status-pill";
 import { useAuth } from "@/lib/auth/auth-provider";
-import { createCancelStore, reasonLine, selfServiceOf, splitAppointments, type CancelEntry, type Visit } from "@/lib/account/appointments";
+import { createCancelStore, previousBookingNumberOf, reasonLine, rescheduleOf, rescheduleReasonLine, selfServiceOf, splitAppointments, type CancelEntry, type Visit } from "@/lib/account/appointments";
 import { bookingDetail, formatLookupDate, formatLookupTimeRange, type DetailRow } from "@/lib/account/studio-lookup";
 
 // Outside the component, so a cancel, its answer and its idempotency key outlive leaving and reopening this page.
@@ -19,7 +19,7 @@ const cancels = createCancelStore();
  * anything attached to who honours it.
  */
 export default function AppointmentsPage() {
-  const { connectedStudios, results, loading, unreachable, reload } = useStudioHistory();
+  const { connectedStudios, rescheduleEnabled, results, loading, unreachable, reload } = useStudioHistory();
   const { user, openLogin } = useAuth();
   const userId = user?.id ?? "";
   const { entries, cancelled, changes } = useSyncExternalStore(cancels.subscribe, () => cancels.get(userId), () => cancels.get(userId));
@@ -89,6 +89,7 @@ export default function AppointmentsPage() {
               visit={visit}
               studio={studio}
               isUpcoming={isUpcoming}
+              rescheduleEnabled={rescheduleEnabled}
               unconfirmed={isUpcoming && isUnconfirmed(entries.get(visit.key))}
               onCancel={() => setOpened({ userId, visit, studio })}
             />
@@ -175,8 +176,34 @@ export default function AppointmentsPage() {
 
 const isUnconfirmed = (entry: CancelEntry | undefined) => entry !== undefined && entry.state !== "sending" && entry.state.kind === "unconfirmed";
 
-function VisitCard({ visit, studio, isUpcoming, unconfirmed, onCancel }: { visit: Visit; studio: ConnectedStudio; isUpcoming: boolean; unconfirmed: boolean; onCancel: () => void }) {
+function VisitCard({
+  visit,
+  studio,
+  isUpcoming,
+  rescheduleEnabled,
+  unconfirmed,
+  onCancel,
+}: {
+  visit: Visit;
+  studio: ConnectedStudio;
+  isUpcoming: boolean;
+  rescheduleEnabled: boolean;
+  unconfirmed: boolean;
+  onCancel: () => void;
+}) {
   const info = isUpcoming ? selfServiceOf(visit) : null;
+  // ZMKT-123: with the server switch off, nothing about rescheduling is read, so the card is as it was.
+  const move = isUpcoming && rescheduleEnabled ? rescheduleOf(visit) : null;
+  const canMove = move?.canReschedule === true;
+  const showCancel = unconfirmed || info?.canCancel === true;
+  const moveReason = move && !canMove ? rescheduleReasonLine(move.reason, move.deadline) : null;
+  const cancelReason = info && !showCancel ? reasonLine(info.reason, info.cutoffHours) : null;
+  const cancelClass = `${canMove ? "" : "mt-4 "}flex min-h-11 w-full items-center justify-center rounded-[var(--radius-full)] border border-border px-4 text-sm font-semibold transition-colors duration-150 hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 sm:w-auto sm:min-w-32`;
+  const cancelButton = (
+    <button type="button" onClick={onCancel} className={cancelClass}>
+      Cancel booking
+    </button>
+  );
   // Staff can cancel or move one service, so the first row may be cancelled and rows may be on different days.
   const headDate = (visit.active[0] ?? visit.rows[0]).date;
   const date = formatLookupDate(headDate);
@@ -204,6 +231,7 @@ function VisitCard({ visit, studio, isUpcoming, unconfirmed, onCancel }: { visit
                 {!shared && d.status && <StatusPill>{d.status}</StatusPill>}
               </div>
               {time && <p className="mt-0.5 text-sm text-muted-foreground">{time}</p>}
+              {previousBookingNumberOf(row) && <p className="mt-1 text-sm text-muted-foreground">Rescheduled · was {previousBookingNumberOf(row)}</p>}
               <Rows rows={d.rows} />
             </li>
           );
@@ -212,24 +240,30 @@ function VisitCard({ visit, studio, isUpcoming, unconfirmed, onCancel }: { visit
 
       {unconfirmed && <p className="mt-4 text-sm font-medium">We couldn&rsquo;t confirm your last cancellation.</p>}
 
-      {(info || unconfirmed) &&
-        (!info || info.canCancel || unconfirmed ? (
-          <button
-            type="button"
-            onClick={onCancel}
-            className="mt-4 flex min-h-11 w-full items-center justify-center rounded-[var(--radius-full)] border border-border px-4 text-sm font-semibold transition-colors duration-150 hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 sm:w-auto sm:min-w-32"
+      {canMove ? (
+        <div className="mt-4 flex flex-col gap-2 sm:flex-row">
+          <Link
+            href={`/account/appointments/reschedule/${encodeURIComponent(move.bookingNumber)}?studio=${encodeURIComponent(visit.slug)}`}
+            className="flex min-h-11 w-full items-center justify-center rounded-[var(--radius-full)] bg-primary px-4 text-sm font-semibold text-primary-foreground transition-colors duration-150 hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 sm:w-auto sm:min-w-32"
           >
-            Cancel booking
-          </button>
-        ) : (
-          <div className="mt-4 flex flex-col gap-3 border-t border-border pt-3 text-sm">
-            <div>
-              <p className="font-medium">Contact {studio.name}</p>
-              <p className="mt-0.5 text-muted-foreground">{reasonLine(info.reason, info.cutoffHours)}</p>
-            </div>
-            <CallLink phone={info.phone} />
+            Reschedule
+          </Link>
+          {showCancel && cancelButton}
+        </div>
+      ) : (
+        showCancel && cancelButton
+      )}
+
+      {(cancelReason || moveReason) && (
+        <div className="mt-4 flex flex-col gap-3 border-t border-border pt-3 text-sm">
+          <div>
+            <p className="font-medium">Contact {studio.name}</p>
+            {cancelReason && <p className="mt-0.5 text-muted-foreground">{cancelReason}</p>}
+            {moveReason && <p className="mt-0.5 text-muted-foreground">{moveReason}</p>}
           </div>
-        ))}
+          <CallLink phone={info?.phone ?? null} />
+        </div>
+      )}
     </div>
   );
 }
