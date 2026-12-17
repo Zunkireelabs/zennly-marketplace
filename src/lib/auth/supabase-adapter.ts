@@ -28,9 +28,13 @@ async function post<T>(path: string, body: unknown): Promise<AuthResult<T>> {
 
 export function createSupabaseAdapter(): AuthAdapter {
   let user: AuthUser | null = null;
+  // True once the first session check has settled, however it ended. Never goes back to false.
+  let checked = false;
   const listeners = new Set<() => void>();
+  // User and `checked` change before any listener runs, so a subscriber never sees ready with a stale user.
   const set = (next: AuthUser | null) => {
     user = next;
+    checked = true;
     listeners.forEach((l) => l());
   };
 
@@ -40,7 +44,8 @@ export function createSupabaseAdapter(): AuthAdapter {
       const json = (await res.json()) as AuthResult<AuthUser | null>;
       set(json.ok ? json.data : null);
     } catch {
-      // Offline or server error: stay signed out in the UI; the cookie is untouched.
+      // Offline or server error: keep whatever user we have (null on first load); the cookie is untouched.
+      set(user);
     }
   };
   if (typeof window !== "undefined") {
@@ -94,6 +99,7 @@ export function createSupabaseAdapter(): AuthAdapter {
     },
 
     getUser: () => user,
+    isReady: () => checked,
 
     onChange(listener) {
       listeners.add(listener);
