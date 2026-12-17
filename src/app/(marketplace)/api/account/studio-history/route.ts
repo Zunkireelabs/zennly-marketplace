@@ -51,9 +51,9 @@ async function lookupOrgAcrossEmails(
   const started = Date.now();
   const results = await Promise.all(emails.map((email) => lookupOne(orgSlug, email, functionsUrl, secret)));
   const merged = mergeLookupResults(results, context);
-  // One line per lookup so "No visits yet" can be told apart from "bookX didn't answer". No emails, names or booking numbers.
+  // One line per lookup so "No visits yet" can be told apart from "bookX didn't answer". No emails, user ids, names or booking numbers.
   console.log(
-    `[studio-history] via=${context.via} org=${orgSlug} user=${context.userId} emails=${emails.length} reachable=${results.filter((r) => r.reachable).length}/${emails.length} found=${merged.found} bookings=${merged.bookings.length} ms=${Date.now() - started}`
+    `[studio-history] via=${context.via} org=${orgSlug} emails=${emails.length} reachable=${results.filter((r) => r.reachable).length}/${emails.length} found=${merged.found} bookings=${merged.bookings.length} ms=${Date.now() - started}`
   );
   return merged;
 }

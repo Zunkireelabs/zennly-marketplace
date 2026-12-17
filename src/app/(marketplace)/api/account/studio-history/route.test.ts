@@ -52,13 +52,15 @@ afterEach(() => {
 });
 
 describe("studio-history lookup log", () => {
-  it("list shape: one line per studio, shows a partial lookup, holds no email", async () => {
+  it("list shape: one line per studio, shows a partial lookup, holds no email or user id", async () => {
     const res = await call({ providerSlugs: ["samis"] });
     expect(res.status).toBe(200);
     const out = lines(log);
     expect(out).toHaveLength(1);
-    expect(out[0]).toMatch(/^\[studio-history\] via=list org=samis user=user-1 emails=2 reachable=1\/2 found=true bookings=1 ms=\d+$/);
+    expect(out[0]).toMatch(/^\[studio-history\] via=list org=samis emails=2 reachable=1\/2 found=true bookings=1 ms=\d+$/);
     expect(out[0]).not.toMatch(/@/);
+    expect(out[0]).not.toContain("user");
+    expect(out[0]).not.toContain("user-1");
     expect(out[0]).not.toContain("BK-1");
   });
 
