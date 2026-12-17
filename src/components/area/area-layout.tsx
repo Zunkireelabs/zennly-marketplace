@@ -6,9 +6,11 @@ export type Crumb = { name: string; path: string };
 export type Faq = { q: string; a: string };
 
 /** Shared page for /areas/<area> and /areas/<area>/<service>: answer first, then the list, FAQ and links. */
-export function AreaLayout({ h1, answer, crumbs, faq, jsonLd, links, children }: {
+export function AreaLayout({ h1, answer, facts, crumbs, faq, jsonLd, links, children }: {
   h1: string;
   answer: string;
+  /** Short scannable facts shown under the answer, e.g. "2 studios". */
+  facts?: string[];
   crumbs: Crumb[];
   faq: Faq[];
   jsonLd: object[];
@@ -34,11 +36,18 @@ export function AreaLayout({ h1, answer, crumbs, faq, jsonLd, links, children }:
         </nav>
         <h1 className="mt-4 text-3xl leading-tight sm:text-4xl">{h1}</h1>
         <p data-answer className="mt-4 max-w-3xl leading-relaxed text-foreground/80">{answer}</p>
+        {facts && facts.length > 0 && (
+          <ul className="mt-5 flex flex-wrap gap-2">
+            {facts.map((f) => (
+              <li key={f} className="rounded-[var(--radius-full)] bg-muted px-3.5 py-1.5 text-sm font-medium text-foreground/80">{f}</li>
+            ))}
+          </ul>
+        )}
         {children}
         <h2 className="mt-14 text-2xl">Questions</h2>
         <div className="mt-4 flex flex-col gap-3">
           {faq.map((f) => (
-            <details key={f.q} className="group rounded-[var(--radius-lg)] border border-border bg-card p-5">
+            <details key={f.q} className="group rounded-[var(--radius-lg)] border border-border bg-card p-5 transition-colors open:bg-muted/40">
               <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-semibold">
                 {f.q}
                 <span aria-hidden className="text-muted-foreground transition-transform duration-150 group-open:rotate-45">+</span>

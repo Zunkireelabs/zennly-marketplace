@@ -145,6 +145,10 @@
   {
    "q": "Do I pay online?",
    "a": "No. You book on Zennly and pay at the spa."
+  },
+  {
+   "q": "How much does Nuad Thai Spa cost?",
+   "a": "Nuad Thai Spa lists 184 services on Zennly. Examples: Bangkok package 90 min NPR 6,600, foot reflexology 30 min NPR 2,400, sauna 30 min NPR 1,200, men's haircut NPR 700."
   }
  ],
  "studios": [

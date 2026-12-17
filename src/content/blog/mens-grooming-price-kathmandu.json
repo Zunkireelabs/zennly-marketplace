@@ -138,6 +138,14 @@
   {
    "q": "Do I pay online?",
    "a": "No. You book on Zennly and pay at the spa."
+  },
+  {
+   "q": "Where can I find a barber in Kathmandu?",
+   "a": "Nuad Thai Spa lists a men's haircut at NPR 700 and a beard trim at NPR 400. It has outlets in Lazimpat and Thamel, and you can book on Zennly."
+  },
+  {
+   "q": "Is there men's grooming near Thamel?",
+   "a": "Yes. Nuad Thai Spa has a Thamel outlet and lists a men's haircut at NPR 700, a beard trim at NPR 400 and beard styling at NPR 200."
   }
  ],
  "studios": [

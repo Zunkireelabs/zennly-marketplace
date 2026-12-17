@@ -7,7 +7,8 @@ import { Footer } from "@/components/layout/footer";
 import { BranchCards } from "@/components/provider/studio-guides";
 import { bookUrl } from "@/lib/booking/booking-route";
 import { getProvider } from "@/lib/providers-data";
-import { studioBranches } from "@/lib/studio-branches";
+import { clampDescription } from "@/lib/seo/description";
+import { sameAsLinks, studioBranches } from "@/lib/studio-branches";
 
 export const dynamic = "force-dynamic";
 
@@ -25,7 +26,7 @@ async function load(params: Props["params"]) {
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { provider, branch } = await load(params);
   const title = `${provider.name} in ${branch.name}, ${branch.city} | Zennly`;
-  const description = `${branch.about} Address, phone, opening hours and prices for ${provider.name} ${branch.name}, ${branch.city}. Book online on Zennly.`.slice(0, 160);
+  const description = clampDescription(`${branch.about} Address, phone, opening hours and prices for ${provider.name} ${branch.name}, ${branch.city}. Book online on Zennly.`);
   const path = `/providers/${provider.slug}/locations/${branch.slug}`;
   return {
     title,
@@ -49,6 +50,8 @@ export default async function BranchPage({ params }: Props) {
     ...(branch.hours ? [{ q: `What time is ${provider.name} ${branch.name} open?`, a: `${provider.name} ${branch.name} is open ${branch.hours.say}.` }] : []),
     { q: `How do I book a ${branch.service ?? "massage"} at ${provider.name} ${branch.name}?`, a: `Book online on Zennly: tap "Book at ${branch.name}", choose a service, pick a day and time, and confirm. You can also call the branch on ${branch.phone}.` },
     ...(services.length ? [{ q: `How much does ${provider.name} cost?`, a: `Prices listed on Zennly include ${services.slice(0, 3).map((s) => `${s.name} at ${npr(s.price)}`).join("; ")}. The booking page shows the current price for ${branch.name} before you confirm.` }] : []),
+    // Customer self-cancel and self-reschedule: confirmed by the owner 2026-12-17 (lives in the booking app, not this repo); re-check it is live before merge.
+    { q: `Can I cancel or reschedule my booking at ${provider.name} ${branch.name}?`, a: `Yes. Sign in to your Zennly account and open Appointments to see your booking time. You can cancel it yourself within the cancellation window the studio sets, or move it to a new time yourself. If you need help, call ${provider.name} ${branch.name} on ${branch.phone}.` },
     { q: `Do I pay online?`, a: `No. You book on Zennly and pay at the ${branch.service ? "studio" : "spa"}.` },
   ];
   const crumbs = [
@@ -60,9 +63,9 @@ export default async function BranchPage({ params }: Props) {
   const business = {
     "@type": "HealthAndBeautyBusiness",
     areaServed: where,
+    sameAs: sameAsLinks(provider.slug, branch.googleUrl),
     currenciesAccepted: "NPR",
     hasMap: directions,
-    sameAs: [branch.googleUrl],
     makesOffer: services.map((s) => ({ "@type": "Offer", price: s.price, priceCurrency: "NPR", itemOffered: { "@type": "Service", name: s.name } })),
     "@id": `${studio}/locations/${branch.slug}#business`,
     name: `${provider.name} ${branch.name}`,

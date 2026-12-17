@@ -72,6 +72,14 @@
   {
    "q": "Can I read reviews on Zennly?",
    "a": "Not yet. People cannot post reviews on Zennly at the moment. To choose a studio, look at the services, prices, opening hours and location on its page, and ask the studio any questions before you book."
+  },
+  {
+   "q": "What is the cancellation policy for spa bookings?",
+   "a": "Each studio sets its own cancellation and no-show rules, not Zennly. Read them on the studio page or ask the studio before you book. Zennly lets you cancel some bookings online in your account."
+  },
+  {
+   "q": "Can I reschedule a salon appointment in Nepal?",
+   "a": "Rescheduling depends on the studio. Contact the studio as early as you can if your plans change, and ask about its rules before you book."
   }
  ],
  "studios": ["nuad-thai-spa", "sami-s-brow-and-lashes"],

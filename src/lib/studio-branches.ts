@@ -31,6 +31,17 @@ const nuad = (slug: string, id: string, name: string, city: string, address: str
   hours: { text: "Every day, 10:00 am – 7:00 pm", say: "every day from 10 am to 7 pm", ld: ["Mo-Su 10:00-19:00"] }, image: `/images/providers/nuad-thai-spa/${photo}.jpg`,
 });
 
+/** Each studio's own website, confirmed by the owner or the case study. Feeds `sameAs` so search and AI engines tie our page to the real business. */
+export const studioWebsites: Record<string, string> = {
+  "nuad-thai-spa": "https://nuadthainepal.com/",
+  "sami-s-brow-and-lashes": "https://www.sbal.com.np/",
+};
+
+/** `sameAs` links for structured data: the studio's website, then any extra profile (a branch's Google Maps page). */
+export function sameAsLinks(providerSlug: string, ...extra: (string | undefined)[]): string[] {
+  return [studioWebsites[providerSlug], ...extra].filter((u): u is string => !!u);
+}
+
 export const studioBranches: Record<string, StudioBranch[]> = {
   "nuad-thai-spa": [
     nuad("lazimpat", "b0000000-0000-0000-0000-000000000001", "Lazimpat", "Kathmandu", "Panipokhari, Lazimpat, Kathmandu 44600, Nepal", "+977-1-4002808", "lazimpat", "https://maps.google.com/?cid=9829736622706163352", "The Lazimpat outlet is at Panipokhari in central Kathmandu.", 27.730428750138067, 85.32523153069121),

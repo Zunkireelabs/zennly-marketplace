@@ -39,10 +39,14 @@ export default async function AreaServicePage({ params }: Props) {
   const studioList = [...new Set(list.map((s) => s.studio.name))];
   const studioNames = studioList.join(" and ");
   const n = `${list.length} ${kind.label.toLowerCase()} service${list.length === 1 ? "" : "s"}`;
+  // The words people search with: "hair salon", "nail salon", "lash extensions", "eyebrow threading".
+  const noun = ({ hair: "hair salon", nails: "nail salon", lashes: "lash extensions", brows: "eyebrow threading" } as Record<string, string>)[kind.slug] ?? kind.label.toLowerCase();
   const answer = `${kind.label} in ${area.name} starts from ${npr(cheapest.price)} (${cheapest.name} at ${cheapest.studio.name}) and goes up to ${npr(list[list.length - 1].price)}. ${studioNames} ${studioList.length > 1 ? "list" : "lists"} ${n} here. Prices are what the studios list on Zennly and can change, so the booking page shows the current price.`;
   const faq: Faq[] = [
     { q: `How much does ${kind.label.toLowerCase()} cost in ${area.name}?`, a: `From ${npr(cheapest.price)} to ${npr(list[list.length - 1].price)}, depending on the service and its length.` },
     { q: `Where can I get ${kind.label.toLowerCase()} in ${area.name}?`, a: `${studioNames}, bookable on Zennly.` },
+    { q: `Which is the best ${noun} near ${area.name}?`, a: `${studioNames} ${studioList.length > 1 ? "are" : "is"} on Zennly in ${area.name}. Compare the ${n} and prices from ${npr(cheapest.price)}, then book the one that suits you.` },
+    { q: `Can I book ${noun} in ${area.name} online?`, a: `Yes. Book ${studioNames} on Zennly: choose the service, pick a day and time, and confirm. You pay at the studio.` },
     { q: "How do I book?", a: "Open the studio on Zennly, choose the service, pick a day and time, and confirm. You can pay at the studio." },
   ];
   const crumbs = [{ name: "Zennly", path: "/" }, { name: area.name, path: areaPath }, { name: kind.label, path }];

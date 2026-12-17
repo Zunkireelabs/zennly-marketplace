@@ -12,6 +12,7 @@ Zennly is not a calendar widget or generic booking tool — it works for a singl
 - Based in: Lalitpur (Patan), Bagmati Province, Nepal, in the Kathmandu Valley (Kathmandu, Lalitpur and Bhaktapur). Serves service businesses across the whole Kathmandu Valley. Launched 2026. Built by Zunkiree Labs (https://zunkireelabs.com, founded 2018).
 - Contact: info@zennly.io, +977-9747491787.
 - First live client: Nuad Thai Spa Kathmandu, four branches, 39 therapists, 12 rooms, 194 services.
+- Second live client: Sami's Brow and Lashes, a brow, lash and nail studio in Lazimpat, Kathmandu (https://zennly.io/businesses/blog/sami-s-brow-and-lashes-case-study).
 - Pricing: custom quote, no fixed tiers. Payments are recorded by method (cash, card, online).
 
 ## Company

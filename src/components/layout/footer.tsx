@@ -42,7 +42,7 @@ export function Footer() {
     // the toggle pill/chip borders/card backgrounds that share the --muted token elsewhere.
     <footer className="relative z-10 border-t border-border bg-[#f1f1f1]">
       <div className="mx-auto max-w-7xl px-6 py-14">
-        <div className="grid grid-cols-2 gap-10 sm:grid-cols-4">
+        <div className="grid grid-cols-2 gap-10 sm:grid-cols-5">
           <div className="col-span-2 sm:col-span-2">
             <Link href="/" aria-label="Zennly home" className="inline-block">
               <Image
