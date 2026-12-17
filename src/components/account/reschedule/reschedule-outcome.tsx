@@ -177,7 +177,7 @@ export function RescheduleDone({
   const was = rows[0];
   const wasWho = [...new Set(rows.map((r) => r.personName).filter(Boolean))].join(", ");
   const services = moved.services.map((s) => s.name).join(", ");
-  const who = moved.professional.name;
+  const who = moved.professional?.name;
   return (
     <div className="mx-auto flex max-w-xl flex-col gap-4 text-sm">
       <div aria-hidden="true" className="mx-auto mt-4 flex h-16 w-16 items-center justify-center rounded-[var(--radius-full)] bg-primary/10 text-primary">

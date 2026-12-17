@@ -20,6 +20,7 @@ import {
   newPrices,
   startDay,
   CONTACT_STUDIO,
+  backToTimes,
   refusalLine,
   rescheduleInfoOf,
   startsOf,
@@ -290,8 +291,8 @@ function RescheduleBooking({
     if (out.kind !== "refused") return;
     const r = out.refusal;
     if (r.code === "PRICE_CHANGED" && typeof r.newPrice === "number") setPriceOverride({ now: r.newPrice, was: typeof r.oldPrice === "number" ? r.oldPrice : null });
-    if (r.code === "TIME_GONE") {
-      // The time we offered went: read the times again and send them back to choose.
+    if (backToTimes(r.code)) {
+      // The time we offered went (or the day is too far ahead): read the times again and send them back to choose.
       setChoice((c) => ({ ...c, time: undefined }));
       times.refresh();
       setStep("time");

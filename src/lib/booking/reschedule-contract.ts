@@ -54,6 +54,8 @@ export type RescheduleCode =
   | "MOVE_LIMIT"
   | "DATE_TIME_ONLY"
   | "TIME_GONE"
+  /** The date is beyond the studio's booking window (bookX ZNLY-793). */
+  | "TOO_FAR_AHEAD"
   | "PRICE_CHANGED"
   | "BOOKING_CHANGED"
   | "IDEMPOTENCY_KEY_CONFLICT"
@@ -71,7 +73,8 @@ export type Moved = {
   /** ISO with the studio's offset. */
   start: string;
   end: string;
-  professional: { id: string | null; name: string };
+  /** name is null for an "Any professional" booking (bookX ZNLY-793). */
+  professional: { id: string | null; name: string | null };
   services: { name: string; start: string; professional: string }[];
   price: { old: number; new: number; changed: boolean };
   movesLeft: number;

@@ -123,7 +123,7 @@ export type MoveInput = Omit<MoveRequest, "action" | "key">;
 const AGAIN = new Set<RescheduleCode>(["RETRY", "UNAVAILABLE", "RATE_LIMITED"]);
 const CODES = new Set<string>([
   "BOOKING_NOT_FOUND", "RESCHEDULE_OFF", "TOO_LATE", "NOT_UPCOMING", "STARTED", "ALREADY_CANCELLED", "LOCKED", "PAID", "MOVE_LIMIT",
-  "DATE_TIME_ONLY", "TIME_GONE", "PRICE_CHANGED", "BOOKING_CHANGED", "IDEMPOTENCY_KEY_CONFLICT", "BAD_INPUT", ...AGAIN,
+  "DATE_TIME_ONLY", "TIME_GONE", "TOO_FAR_AHEAD", "PRICE_CHANGED", "BOOKING_CHANGED", "IDEMPOTENCY_KEY_CONFLICT", "BAD_INPUT", ...AGAIN,
 ]);
 
 const sameAsk = (a: MoveInput, b: MoveInput) =>
@@ -231,6 +231,8 @@ export function refusalLine(code: string | null, cutoffHours: number | null): st
       return "This booking has been cancelled, so it can’t be rescheduled.";
     case "NOT_UPCOMING":
       return "This visit has passed, so it can’t be rescheduled.";
+    case "TOO_FAR_AHEAD":
+      return "That day is too far ahead to book online. Pick an earlier day.";
     case "DATE_TIME_ONLY":
       return "This booking can only change its date and time online, not who does it.";
     case "NOT_MARKETPLACE":
@@ -240,6 +242,9 @@ export function refusalLine(code: string | null, cutoffHours: number | null): st
       return "This booking can’t be rescheduled online.";
   }
 }
+
+/** Refusals where the customer picks another time: the flow goes back to the Time step with the times refreshed. */
+export const backToTimes = (code: string) => code === "TIME_GONE" || code === "TOO_FAR_AHEAD";
 
 /** Codes where the answer is "ask the studio". */
 export const CONTACT_STUDIO = new Set(["TOO_LATE", "PAID", "MOVE_LIMIT", "RESCHEDULE_OFF", "LOCKED", "STARTED", "ALREADY_CANCELLED", "NOT_UPCOMING", "DATE_TIME_ONLY", "BOOKING_NOT_FOUND"]);

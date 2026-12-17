@@ -214,6 +214,12 @@ describe("Refusals (AC6, AC8)", () => {
     expect(html).toContain("Pick another time. Your booking has not been changed.");
   });
 
+  it("TOO_FAR_AHEAD: says the day is too far ahead, and that nothing moved (bookX ZNLY-793)", () => {
+    const html = refused("TOO_FAR_AHEAD");
+    expect(html).toContain("That day is too far ahead to book online. Pick an earlier day.");
+    expect(html).not.toContain("can’t be rescheduled online");
+  });
+
   it("PRICE_CHANGED: the new price, and that nothing has changed yet", () => {
     const html = refused("PRICE_CHANGED", { newPrice: 3200, oldPrice: 3000 });
     expect(html).toContain("The price changed. Check the new price.");
@@ -273,6 +279,18 @@ describe("Done (AC7)", () => {
 
   it("the heading takes focus and is announced", () => {
     expect(html).toMatch(/<h1[^>]*tabindex="-1"[^>]*role="status"|<h1[^>]*role="status"[^>]*tabindex="-1"/);
+  });
+
+  // bookX ZNLY-793: an "Any professional" move comes back with no name, or no professional at all.
+  it.each([
+    ["a null name", { id: null, name: null }],
+    ["no professional object", undefined],
+  ])("renders with %s, and leaves out 'with …'", (_label, professional) => {
+    const out = renderToStaticMarkup(<RescheduleDone moved={{ ...moved, professional } as never} studioName="Sami's" studioImage={null} rows={[row({ date: "2099-12-18", start: "14:00" })]} ready onDone={() => {}} />);
+    expect(out).toContain("Your booking is rescheduled");
+    expect(out).toContain("Brow Lamination");
+    expect(out).not.toContain("Brow Lamination with");
+    expect(out).not.toContain("with null");
   });
 });
 

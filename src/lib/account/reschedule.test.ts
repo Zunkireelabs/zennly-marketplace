@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { splitAppointments } from "./appointments";
-import { bookedRows, bookedTotal, createMover, findVisit, insideCutoff, newPrices, refusalLine, rescheduleInfoOf, startDay, startsOf, type MoveInput } from "./reschedule";
+import { backToTimes, bookedRows, bookedTotal, createMover, findVisit, insideCutoff, newPrices, refusalLine, rescheduleInfoOf, startDay, startsOf, type MoveInput } from "./reschedule";
 import type { LookupResult, LookupRow } from "./studio-lookup";
 
 const row = (over: LookupRow = {}): LookupRow => ({
@@ -137,6 +137,19 @@ describe("sending a move (ZMKT-125 AC5, AC7)", () => {
     await other.mover.move(ask());
     await other.mover.move(ask({ newStart: "12:00" }));
     expect(other.sent.map((s) => s.key)).toEqual(["key-1", "key-2"]);
+  });
+
+  it("TOO_FAR_AHEAD is a definite refusal (not unconfirmed) and drops the key (bookX ZNLY-793)", async () => {
+    const { mover, sent } = setup([() => ({ body: { ok: false, code: "TOO_FAR_AHEAD" } }), () => ({ body: { ok: false, code: "TOO_FAR_AHEAD" } })]);
+    expect(await mover.move(ask())).toMatchObject({ kind: "refused", refusal: { code: "TOO_FAR_AHEAD" } });
+    await mover.move(ask());
+    expect(sent.map((s) => s.key)).toEqual(["key-1", "key-2"]);
+  });
+
+  it("TIME_GONE and TOO_FAR_AHEAD send the customer back to the Time step; nothing else does", () => {
+    expect(backToTimes("TIME_GONE")).toBe(true);
+    expect(backToTimes("TOO_FAR_AHEAD")).toBe(true);
+    for (const c of ["PRICE_CHANGED", "BOOKING_CHANGED", "TOO_LATE", "BAD_INPUT"]) expect(backToTimes(c)).toBe(false);
   });
 
   it("401 is signed out; an unknown code or a bad body may have gone through", async () => {
