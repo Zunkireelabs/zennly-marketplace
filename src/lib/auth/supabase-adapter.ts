@@ -26,6 +26,9 @@ async function post<T>(path: string, body: unknown): Promise<AuthResult<T>> {
   }
 }
 
+// A stalled /api/auth/me must not leave `ready` false forever (blank /account, hidden "Log in").
+const SESSION_CHECK_TIMEOUT_MS = 8000;
+
 export function createSupabaseAdapter(): AuthAdapter {
   let user: AuthUser | null = null;
   // True once the first session check has settled, however it ended. Never goes back to false.
@@ -40,7 +43,11 @@ export function createSupabaseAdapter(): AuthAdapter {
 
   const refresh = async () => {
     try {
-      const res = await fetch("/api/auth/me", { credentials: "same-origin", cache: "no-store" });
+      const res = await fetch("/api/auth/me", {
+        credentials: "same-origin",
+        cache: "no-store",
+        signal: AbortSignal.timeout(SESSION_CHECK_TIMEOUT_MS),
+      });
       const json = (await res.json()) as AuthResult<AuthUser | null>;
       set(json.ok ? json.data : null);
     } catch {

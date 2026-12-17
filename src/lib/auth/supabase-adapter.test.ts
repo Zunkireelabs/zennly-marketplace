@@ -61,6 +61,28 @@ describe("supabase adapter isReady", () => {
     expect([a.isReady(), a.getUser()]).toEqual([true, null]); // AC3
   });
 
+  it("gives up on a hung /me after 8 seconds: ready and signed out", async () => {
+    vi.useFakeTimers();
+    // Node's AbortSignal.timeout uses an internal timer that fake timers don't drive; same contract, faked clock.
+    const timeout = vi.spyOn(AbortSignal, "timeout").mockImplementation((ms) => {
+      const c = new AbortController();
+      setTimeout(() => c.abort(), ms);
+      return c.signal;
+    });
+    fetchMock.mockImplementationOnce(
+      (_: string, init: RequestInit) =>
+        new Promise((_res, rej) => init.signal!.addEventListener("abort", () => rej(new DOMException("aborted", "AbortError")))),
+    );
+    const a = createSupabaseAdapter();
+    await vi.advanceTimersByTimeAsync(7999);
+    expect(a.isReady()).toBe(false);
+    await vi.advanceTimersByTimeAsync(1);
+    expect([a.isReady(), a.getUser()]).toEqual([true, null]); // AC1
+    expect(timeout).toHaveBeenCalledWith(8000);
+    vi.useRealTimers();
+    timeout.mockRestore();
+  });
+
   it("stays ready during a pageshow refresh", async () => {
     pending().resolve(reply({ ok: true, data: user }));
     const a = createSupabaseAdapter();
