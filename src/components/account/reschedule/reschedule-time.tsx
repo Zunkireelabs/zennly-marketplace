@@ -41,8 +41,6 @@ export type RescheduleTimeProps = {
   time: string | undefined;
   totalMinutes: number;
   studioPhone: string | null;
-  /** A refused time: the Time step says so. */
-  gone: boolean;
   /** A time a change just ruled out. */
   lost: { date: string; time: string } | null;
   onPerson: (personId: string | null) => void;
@@ -70,7 +68,6 @@ export function RescheduleTime(p: RescheduleTimeProps) {
 
   return (
     <div className="flex min-w-0 flex-col gap-8">
-      {p.gone && <Notice tone="error" role="alert">That time was just taken. Pick another time.</Notice>}
       {p.failed && (
         <div className="flex flex-col items-start gap-1">
           <Notice tone="error" role="alert">

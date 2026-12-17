@@ -1,16 +1,29 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useStudioHistory } from "@/components/account/account-data-provider";
 import { CallLink } from "@/components/account/cancel-sheet";
-import { primaryButtonClass } from "@/components/booking/ui";
 import { useVisitTimes } from "@/components/booking/visit-times";
-import { bookedRows, bookedTotal, findVisit, refusalLine, rescheduleInfoOf, startsOf, type BookedRow, type RescheduleInfo } from "@/lib/account/reschedule";
+import { useAuth } from "@/lib/auth/auth-provider";
+import {
+  bookedRows,
+  bookedTotal,
+  createMover,
+  findVisit,
+  insideCutoff,
+  CONTACT_STUDIO,
+  refusalLine,
+  rescheduleInfoOf,
+  startsOf,
+  type BookedRow,
+  type RescheduleInfo,
+} from "@/lib/account/reschedule";
+import type { Moved } from "@/lib/booking/reschedule-contract";
 import type { Visit } from "@/lib/account/appointments";
 import type { Provider } from "@/lib/providers";
 import { dateLabel } from "@/components/provider/booking-drawer";
-import { minutesToTime12, timeToMinutes } from "@/lib/booking/engine-availability";
 import {
   fetchEnginePersonPrice,
   fetchEngineStaffByService,
@@ -22,7 +35,12 @@ import { seedFor, type EngineSeed } from "@/lib/booking/engine-shapes";
 import { createRescheduleReader } from "@/lib/booking/reschedule-reader";
 import { useEngineBooking } from "@/lib/booking/use-engine-booking";
 import { chosenSlot, RescheduleTime } from "./reschedule-time";
+import { OutcomeNotice, RescheduleDone, type Unmoved } from "./reschedule-outcome";
 import { outlineButtonClass, RescheduleHeader, ReschedulePanel } from "./reschedule-parts";
+import { RescheduleReview } from "./reschedule-review";
+
+// Outside the component, so a key and its in-flight send outlive leaving and reopening this page (a retry is the same attempt).
+const mover = createMover();
 
 /** A calm full-width message with the way back. */
 function Calm({ title, children, phone }: { title: string; children?: React.ReactNode; phone?: string | null }) {
@@ -70,7 +88,7 @@ export function RescheduleFlow({ slug, bookingNumber, provider, seed }: { slug: 
   }
 
   const info = rescheduleInfoOf(at.visit);
-  const allowed = at.upcoming && info.allowed && info.branchId !== null && startsOf(at.visit) !== undefined;
+  const allowed = at.upcoming && info.allowed && info.branchId !== null && startsOf(at.visit) !== undefined && bookedTotal(bookedRows(at.visit)) !== null;
   if (!allowed) {
     return (
       <Calm title="This booking can’t be rescheduled online" phone={info.phone}>
@@ -91,6 +109,7 @@ function RescheduleBooking({
   bookingNumber,
   visit,
   info,
+  onChanged,
 }: {
   provider: Provider;
   seed: EngineSeed | null;
@@ -136,7 +155,20 @@ function RescheduleBooking({
 
   const canChoosePerson = info.mode === "full" && single && showStaffSelection;
   const [choice, setChoice] = useState<Choice>({ date: undefined, time: undefined, personId: current.personId });
-  const step = "time" as const;
+  const [step, setStep] = useState<"time" | "review">("time");
+  const [outcome, setOutcome] = useState<Unmoved | null>(null);
+  const [token, setToken] = useState(0);
+  const [moved, setMoved] = useState<Moved | null>(null);
+  const [sending, setSending] = useState(false);
+  const busy = useRef(false);
+  // The price the route last said is the right one. Confirm sends it, with a new key (the mover makes one for a new ask).
+  const [priceOverride, setPriceOverride] = useState<{ now: number; was: number | null } | null>(null);
+  const router = useRouter();
+  const { openLogin } = useAuth();
+  const fresh = () => {
+    setOutcome(null);
+    setPriceOverride(null);
+  };
 
   const timesRows = rows.map((r) => ({ serviceId: r.serviceId, minutes: r.minutes, personId: single && info.mode === "full" ? choice.personId : r.personId }));
   const times = useVisitTimes({
@@ -206,78 +238,178 @@ function RescheduleBooking({
     times.refresh();
   };
   const totalMinutes = rows.reduce((sum, r) => sum + r.minutes, 0);
-  const total = bookedTotal(rows);
+  const oldTotal = bookedTotal(rows)!;
+  const personChanged = single && info.mode === "full" && choice.personId !== current.personId;
+  const picked = personChanged ? priceOf(choice.personId) : oldTotal;
+  // An unread price: go with the current one. The route compares, and PRICE_CHANGED is the safety net.
+  const computedTotal = picked ?? oldTotal;
+  const newTotal = priceOverride?.now ?? computedTotal;
+  const priceReady = !personChanged || picked !== undefined;
+  const personName = (id: string | null) => (id ? (people?.find((t) => t.id === id)?.name ?? "…") : null);
+  const who = canChoosePerson ? (personName(choice.personId) ?? "Any professional") : null;
   const when = chosen ? `${dateLabel(activeISO)} · ${chosen.time12}` : null;
-  const who = canChoosePerson ? (choice.personId ? (people?.find((t) => t.id === choice.personId)?.name ?? "…") : "Any professional") : null;
+  const blocked = outcome?.kind === "refused" && CONTACT_STUDIO.has(outcome.refusal.code);
+
+  const confirm = async () => {
+    if (busy.current || !chosen || !priceReady) return;
+    busy.current = true;
+    setSending(true);
+    const out = await mover.move({
+      studio: slug,
+      bookingNumber,
+      newDate: activeISO,
+      newStart: chosen.time24.slice(0, 5),
+      professionalId: single && info.mode === "full" ? choice.personId : null,
+      expectedPrice: newTotal,
+      expectedStarts: startsOf(visit)!,
+    });
+    busy.current = false;
+    setSending(false);
+    setToken((t) => t + 1);
+    if (out.kind === "moved") {
+      setOutcome(null);
+      setMoved(out.moved);
+      onChanged();
+      return;
+    }
+    setOutcome(out);
+    if (out.kind !== "refused") return;
+    const r = out.refusal;
+    if (r.code === "PRICE_CHANGED" && typeof r.newPrice === "number") setPriceOverride({ now: r.newPrice, was: typeof r.oldPrice === "number" ? r.oldPrice : null });
+    if (r.code === "TIME_GONE") {
+      // The time we offered went: read the times again and send them back to choose.
+      setChoice((c) => ({ ...c, time: undefined }));
+      times.refresh();
+      setStep("time");
+    }
+    if (r.code === "BOOKING_CHANGED") onChanged();
+  };
+
+  // A new screen: focus its heading, so a screen reader says where it is and the page starts at the top.
+  const first = useRef(true);
+  useEffect(() => {
+    if (first.current) {
+      first.current = false;
+      return;
+    }
+    window.scrollTo?.({ top: 0 });
+    if (step === "review") document.getElementById("reschedule-review-title")?.focus();
+  }, [step]);
+
+  if (moved) {
+    return (
+      <RescheduleDone moved={moved} studioName={provider.name} studioImage={provider.image || null} rows={rows} onDone={() => router.push("/account/appointments")} />
+    );
+  }
+
+  const cutoff = chosen && insideCutoff(activeISO, chosen.time24, info.cutoffHours, new Date()) ? { hours: info.cutoffHours! } : null;
+  const lines = rows.map((r) => ({ name: r.name, detail: [formatMinutes(r.minutes), who ?? r.personName].filter(Boolean).join(" · "), price: single ? newTotal : r.price }));
+  const review = step === "review" && chosen;
 
   return (
     <section aria-labelledby="reschedule-title" className="flex flex-col gap-8">
       <h1 id="reschedule-title" className="sr-only">
         Reschedule your booking
       </h1>
-      <RescheduleHeader step={step} bookingNumber={bookingNumber} studioName={provider.name} onBack={null} />
+      <RescheduleHeader
+        step={review ? "review" : "time"}
+        bookingNumber={bookingNumber}
+        studioName={provider.name}
+        onBack={review ? () => { fresh(); setStep("time"); } : null}
+      />
       <div className="grid gap-8 xl:grid-cols-[minmax(0,1fr)_320px]">
-        <div className="min-w-0 pb-24 xl:pb-0">
-          <RescheduleTime
-            studioName={provider.name}
-            mode={info.mode}
-            rows={rows as BookedRow[]}
-            people={people ?? null}
-            canChoosePerson={canChoosePerson}
-            currentPersonId={current.personId}
-            personId={choice.personId}
-            priceOf={priceOf}
-            days={times.days}
-            tips={tips}
-            tipRows={tipRows}
-            checking={times.checking}
-            failed={times.failed || listsFailed}
-            minISO={minISO}
-            currentISO={currentISO}
-            date={choice.date}
-            time={choice.time}
-            totalMinutes={totalMinutes}
-            studioPhone={info.phone}
-            gone={false}
-            lost={lost}
-            onPerson={(personId) => {
-              setLost(null);
-              setChoice((c) => ({ ...c, personId }));
-            }}
-            onDay={(date) => {
-              setLost(null);
-              setChoice((c) => ({ ...c, date, time: undefined }));
-            }}
-            onTime={(time) => {
-              setLost(null);
-              setChoice((c) => ({ ...c, date: activeISO, time }));
-            }}
-            onAcceptTip={() => {
-              if (!tip) return;
-              setLost(null);
-              setChoice({ date: activeISO, time: tip.time24, personId: single && info.mode === "full" ? (tip.therapistIds[0] ?? null) : choice.personId });
-            }}
-            onRetry={retry}
-          />
+        <div className="flex min-w-0 flex-col gap-6 pb-24 xl:pb-0">
+          {outcome && (
+            <OutcomeNotice
+              outcome={outcome}
+              token={token}
+              studioName={provider.name}
+              phone={info.phone}
+              cutoffHours={info.cutoffHours}
+              onLogIn={() => openLogin("login")}
+              onBackToTimes={() => {
+                fresh();
+                setStep("time");
+              }}
+            />
+          )}
+          {review ? (
+            <RescheduleReview
+              studioName={provider.name}
+              rows={rows}
+              newDate={activeISO}
+              newTime={chosen.time24.slice(0, 5)}
+              newPeople={single && info.mode === "full" ? [personName(choice.personId)] : []}
+              oldTotal={oldTotal}
+              newTotal={newTotal}
+              priceMayChange={single && info.mode === "full" && choice.personId === null && priced.tiered === true}
+              priceRefused={priceOverride ? { oldPrice: priceOverride.was } : null}
+              insideCutoff={cutoff}
+              lastMove={info.movesLeft === 1}
+              cutoffHours={info.cutoffHours}
+            />
+          ) : (
+            <RescheduleTime
+              studioName={provider.name}
+              mode={info.mode}
+              rows={rows as BookedRow[]}
+              people={people ?? null}
+              canChoosePerson={canChoosePerson}
+              currentPersonId={current.personId}
+              personId={choice.personId}
+              priceOf={priceOf}
+              days={times.days}
+              tips={tips}
+              tipRows={tipRows}
+              checking={times.checking}
+              failed={times.failed || listsFailed}
+              minISO={minISO}
+              currentISO={currentISO}
+              date={choice.date}
+              time={choice.time}
+              totalMinutes={totalMinutes}
+              studioPhone={info.phone}
+              lost={lost}
+              onPerson={(personId) => {
+                fresh();
+                setLost(null);
+                setChoice((c) => ({ ...c, personId }));
+              }}
+              onDay={(date) => {
+                fresh();
+                setLost(null);
+                setChoice((c) => ({ ...c, date, time: undefined }));
+              }}
+              onTime={(time) => {
+                fresh();
+                setLost(null);
+                setChoice((c) => ({ ...c, date: activeISO, time }));
+              }}
+              onAcceptTip={() => {
+                if (!tip) return;
+                fresh();
+                setLost(null);
+                setChoice({ date: activeISO, time: tip.time24, personId: single && info.mode === "full" ? (tip.therapistIds[0] ?? null) : choice.personId });
+              }}
+              onRetry={retry}
+            />
+          )}
         </div>
         <ReschedulePanel
           studioName={provider.name}
           branchLine={selectedBranch?.name ?? null}
           when={when}
-          lines={rows.map((r) => ({ name: r.name, detail: [formatMinutes(r.minutes), who ?? r.personName].filter(Boolean).join(" · "), price: r.price }))}
-          summary={[when ?? "Pick a day and time", who].filter(Boolean).join(" · ")}
-          price={total}
-          was={null}
-          actionLabel="Continue"
-          onAction={() => {}}
-          disabled={!chosen || times.checking}
+          lines={lines}
+          summary={review ? `${rows.length > 1 ? `${rows.length} services` : rows[0].name} · ${formatMinutes(totalMinutes)}` : [when ?? "Pick a day and time", who].filter(Boolean).join(" · ")}
+          price={review || personChanged ? newTotal : oldTotal}
+          was={review || personChanged ? oldTotal : null}
+          actionLabel={review ? (sending ? "Moving…" : "Confirm reschedule") : "Continue"}
+          onAction={review ? confirm : () => { fresh(); setStep("review"); }}
+          disabled={review ? sending || blocked : !chosen || times.checking || !priceReady}
         />
       </div>
-      <span hidden>{primaryButtonClass}</span>
     </section>
   );
 }
 
 const formatMinutes = (m: number) => (m >= 60 ? `${Math.floor(m / 60)} hr${m % 60 ? ` ${m % 60} min` : ""}` : `${m} min`);
-void minutesToTime12;
-void timeToMinutes;
