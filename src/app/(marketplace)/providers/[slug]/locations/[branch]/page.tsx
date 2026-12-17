@@ -25,7 +25,7 @@ async function load(params: Props["params"]) {
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { provider, branch } = await load(params);
   const title = `${provider.name} in ${branch.name}, ${branch.city} | Zennly`;
-  const description = `${provider.name} ${branch.name}: address, phone and opening hours. Book a massage or spa treatment at the ${branch.name}, ${branch.city} branch on Zennly.`;
+  const description = `${branch.about} Address, phone, opening hours and prices for ${provider.name} ${branch.name}, ${branch.city}. Book online on Zennly.`.slice(0, 160);
   const path = `/providers/${provider.slug}/locations/${branch.slug}`;
   return {
     title,
@@ -46,10 +46,10 @@ export default async function BranchPage({ params }: Props) {
   // Shown on the page and published as FAQPage data from the same array, so the two always match.
   const faq = [
     { q: `Where is ${provider.name} in ${branch.name}?`, a: `${provider.name} has a branch in ${where}. The listed address is ${branch.address}, and the phone number is ${branch.phone}.` },
-    { q: `What time is ${provider.name} ${branch.name} open?`, a: `${provider.name} ${branch.name} is open every day from 10:00 am to 7:00 pm.` },
-    { q: `How do I book a massage at ${provider.name} ${branch.name}?`, a: `Book online on Zennly: tap "Book at ${branch.name}", choose a service, pick a day and time, and confirm. You can also call the branch on ${branch.phone}.` },
+    ...(branch.hours ? [{ q: `What time is ${provider.name} ${branch.name} open?`, a: `${provider.name} ${branch.name} is open ${branch.hours.say}.` }] : []),
+    { q: `How do I book a ${branch.service ?? "massage"} at ${provider.name} ${branch.name}?`, a: `Book online on Zennly: tap "Book at ${branch.name}", choose a service, pick a day and time, and confirm. You can also call the branch on ${branch.phone}.` },
     ...(services.length ? [{ q: `How much does ${provider.name} cost?`, a: `Prices listed on Zennly include ${services.slice(0, 3).map((s) => `${s.name} at ${npr(s.price)}`).join("; ")}. The booking page shows the current price for ${branch.name} before you confirm.` }] : []),
-    { q: `Do I pay online?`, a: `No. You book on Zennly and pay at the spa.` },
+    { q: `Do I pay online?`, a: `No. You book on Zennly and pay at the ${branch.service ? "studio" : "spa"}.` },
   ];
   const crumbs = [
     { name: "Zennly", url: origin },
@@ -70,7 +70,8 @@ export default async function BranchPage({ params }: Props) {
     image: `${origin}${branch.image}`,
     telephone: branch.phone,
     address: { "@type": "PostalAddress", streetAddress: branch.address, addressLocality: branch.city, addressCountry: "NP" },
-    openingHours: "Mo-Su 10:00-19:00",
+    ...(branch.hours ? { openingHours: branch.hours.ld } : {}),
+    ...(branch.lat !== undefined && branch.lng !== undefined ? { geo: { "@type": "GeoCoordinates", latitude: branch.lat, longitude: branch.lng } } : {}),
     parentOrganization: { "@id": `${studio}#business` },
   };
   const jsonLd = {
@@ -98,15 +99,15 @@ export default async function BranchPage({ params }: Props) {
               {provider.name} in {branch.name}, {branch.city}
             </h1>
             <p className="mt-4 leading-relaxed text-foreground/80">
-              {provider.name} has a spa in {where}, open every day from 10 am to 7 pm. You can book a Thai massage, facial, waxing, hair or nail service at this branch online on Zennly and pay at the spa.
+              {branch.about} {provider.name} has {branch.service ? "a studio" : "a spa"} in {where}{branch.hours ? `, open ${branch.hours.say}` : ""}. {branch.intro}
             </p>
             <dl className="mt-6 space-y-3 text-sm">
               <div><dt className="font-semibold">Address</dt><dd>{branch.address}</dd></div>
               <div><dt className="font-semibold">Phone</dt><dd><a href={`tel:${branch.phone}`} className="underline underline-offset-2">{branch.phone}</a></dd></div>
-              <div><dt className="font-semibold">Opening hours</dt><dd>Every day, 10:00 am – 7:00 pm</dd></div>
+              {branch.hours && <div><dt className="font-semibold">Opening hours</dt><dd>{branch.hours.text}</dd></div>}
             </dl>
             <div className="mt-8 flex flex-wrap gap-2 lg:flex-nowrap">
-              <Link href={bookUrl(provider.slug, "services", { branch: branch.id })} className="inline-flex min-h-12 items-center rounded-[var(--radius-full)] bg-accent whitespace-nowrap px-4 text-sm font-semibold text-accent-foreground">
+              <Link href={bookUrl(provider.slug, "services", branch.id ? { branch: branch.id } : {})} className="inline-flex min-h-12 items-center rounded-[var(--radius-full)] bg-accent whitespace-nowrap px-4 text-sm font-semibold text-accent-foreground">
                 Book at {branch.name}
               </Link>
               <a href={directions} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-12 items-center rounded-[var(--radius-full)] border border-border whitespace-nowrap px-4 text-sm font-semibold">
@@ -133,7 +134,7 @@ export default async function BranchPage({ params }: Props) {
               ))}
             </ul>
             <p className="mt-3 text-sm text-muted-foreground">
-              A sample of what {provider.name} lists. <Link href={bookUrl(provider.slug, "services", { branch: branch.id })} className="underline underline-offset-2">See every service at {branch.name}</Link>
+              A sample of what {provider.name} lists. <Link href={bookUrl(provider.slug, "services", branch.id ? { branch: branch.id } : {})} className="underline underline-offset-2">See every service at {branch.name}</Link>
             </p>
           </>
         )}
@@ -149,8 +150,15 @@ export default async function BranchPage({ params }: Props) {
             </details>
           ))}
         </div>
-        <h2 className="mt-14 text-2xl">Other {provider.name} branches</h2>
-        <BranchCards slug={provider.slug} name={provider.name} branches={others} />
+        <p className="mt-10 text-sm text-muted-foreground">
+          More in the area: <Link href={`/areas/${branch.slug}`} className="underline underline-offset-2">spas and salons in {branch.name}</Link>, <Link href={`/areas/${branch.city.toLowerCase()}`} className="underline underline-offset-2">spas and salons in {branch.city}</Link>.
+        </p>
+        {others.length > 0 && (
+          <>
+            <h2 className="mt-14 text-2xl">Other {provider.name} branches</h2>
+            <BranchCards slug={provider.slug} name={provider.name} branches={others} />
+          </>
+        )}
       </main>
       <Footer />
     </div>

@@ -1,6 +1,6 @@
 # AI visibility prompts
 
-92 things people type into ChatGPT, Gemini, Perplexity and Google, and the page of ours that should be the answer.
+105 things people type into ChatGPT, Gemini, Perplexity and Google, and the page of ours that should be the answer.
 
 ## How to check (monthly)
 
@@ -76,6 +76,19 @@ Ask each prompt in a new chat with web search on. Record: **named** (Zennly, Sam
 | bridal beauty checklist Nepal | /blogs/bridal-beauty-timeline-nepal |
 | how do I book a spa online in Nepal | /blogs/how-to-book-a-spa-online-nepal |
 | app to book salon in Nepal | /blogs/how-to-book-a-spa-online-nepal |
+| spa package price Kathmandu | /blogs/spa-packages-kathmandu |
+| Bangkok package spa Kathmandu | /blogs/spa-packages-kathmandu |
+| spa packages in Kathmandu | /blogs/spa-packages-kathmandu |
+| pre wedding spa Kathmandu | /blogs/pre-wedding-spa-package-kathmandu |
+| bridal spa package Nepal | /blogs/pre-wedding-spa-package-kathmandu |
+| groom spa treatment Kathmandu | /blogs/pre-wedding-spa-package-kathmandu |
+| spa day in Kathmandu | /blogs/spa-day-kathmandu |
+| how much does a spa day cost in Kathmandu | /blogs/spa-day-kathmandu |
+| sauna and massage Kathmandu one day | /blogs/spa-day-kathmandu |
+| hair salon in Kathmandu | /blogs/hair-salon-in-kathmandu |
+| salon near me Kathmandu | /blogs/hair-salon-in-kathmandu |
+| hair salon near Thamel | /blogs/hair-salon-in-kathmandu |
+| hair salon prices Kathmandu | /blogs/hair-salon-in-kathmandu |
 
 ## Business owners
 

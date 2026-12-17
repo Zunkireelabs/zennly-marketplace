@@ -33,6 +33,14 @@ import p30 from "@/content/blog/pregnancy-massage-kathmandu.json";
 import p31 from "@/content/blog/spa-after-trekking-kathmandu.json";
 import p32 from "@/content/blog/spa-gift-voucher-kathmandu.json";
 import p33 from "@/content/blog/hair-smoothening-price-kathmandu.json";
+import p34 from "@/content/blog/hair-spa-treatment-price-kathmandu.json";
+import p35 from "@/content/blog/mens-grooming-price-kathmandu.json";
+import p36 from "@/content/blog/hair-styling-blow-dry-price-kathmandu.json";
+import p37 from "@/content/blog/nuad-thai-spa-price-list-kathmandu.json";
+import p38 from "@/content/blog/spa-packages-kathmandu.json";
+import p39 from "@/content/blog/pre-wedding-spa-package-kathmandu.json";
+import p40 from "@/content/blog/spa-day-kathmandu.json";
+import p41 from "@/content/blog/hair-salon-in-kathmandu.json";
 
 // Posts are JSON files in src/content/blog. Add a file, add its import here, newest first.
 const POSTS = [
@@ -70,6 +78,14 @@ const POSTS = [
   p31,
   p32,
   p33,
+  p34,
+  p35,
+  p36,
+  p37,
+  p38,
+  p39,
+  p40,
+  p41,
 ] as BlogPost[];
 
 export function allPosts(): BlogPost[] {

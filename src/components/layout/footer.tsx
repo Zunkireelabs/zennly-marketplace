@@ -16,6 +16,15 @@ const FOOTER_COLUMNS = [
     ],
   },
   {
+    title: "Areas",
+    links: [
+      { label: "Spas in Kathmandu", href: "/areas/kathmandu" },
+      { label: "Spas in Lalitpur", href: "/areas/lalitpur" },
+      { label: "Spas in Lazimpat", href: "/areas/lazimpat" },
+      { label: "Spas in Thamel", href: "/areas/thamel" },
+    ],
+  },
+  {
     title: "Company",
     links: [
       { label: "About", href: "/about-us" },
