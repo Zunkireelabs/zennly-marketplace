@@ -386,3 +386,35 @@ describe("mergeLookupResults: self_service (ZMKT-110)", () => {
     expect(merged(other, other)).toEqual([other]);
   });
 });
+
+describe("mergeLookupResults: reschedule fields (ZMKT-123)", () => {
+  const result = (bookings: LookupRow[]): LookupResult => ({ found: true, reachable: true, bookings, membership: null, packages: [], vouchers: [], totalVisits: 0, referralEarnings: 0 });
+  const owner = {
+    booking_number: "BK-2",
+    previous_booking_number: "BK-1",
+    self_service: { can_cancel: true, reason: null, reschedule_enabled: true, reschedule_cutoff_hours: 2 },
+    reschedule: { can_reschedule: true, reason: null, deadline: "2027-04-22T02:00:00+00:00", mode: "full", moves_left: 2 },
+  };
+  const other = {
+    booking_number: "BK-2",
+    self_service: { can_cancel: false, reason: "NOT_MARKETPLACE" },
+    reschedule: { can_reschedule: false, reason: "NOT_MARKETPLACE", deadline: null, mode: "full", moves_left: 0 },
+  };
+  const merged = (...rows: LookupRow[]) => mergeLookupResults(rows.map((r) => result([r]))).bookings;
+
+  it("carries the new fields through untouched, and the owner's row wins whichever email came first", () => {
+    expect(merged(owner)).toEqual([owner]);
+    expect(merged(other, owner)).toEqual([owner]);
+    expect(merged(owner, other)).toEqual([owner]);
+    expect(merged(other, owner)[0].reschedule).toMatchObject({ can_reschedule: true, moves_left: 2 });
+    expect(merged(other, owner)[0].previous_booking_number).toBe("BK-1");
+  });
+
+  it("a row without the new fields (bookX before migration 524) merges as before and carries none", () => {
+    const old = { booking_number: "BK-3", self_service: { can_cancel: true, reason: null } };
+    const [row] = merged(old);
+    expect(row).toEqual(old);
+    expect(row).not.toHaveProperty("reschedule");
+    expect(row).not.toHaveProperty("previous_booking_number");
+  });
+});
