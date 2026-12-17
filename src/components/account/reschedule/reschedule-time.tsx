@@ -101,6 +101,56 @@ export function RescheduleTime(p: RescheduleTimeProps) {
         <p className="mt-1.5 text-xs text-muted-foreground">{plural ? "Services can’t be changed." : "Service can’t be changed."}</p>
       </section>
 
+      {p.mode === "full" && p.canChoosePerson ? (
+        <section aria-label="Professional">
+          <div className="flex min-h-12 items-center justify-between gap-3">
+            <p className="min-w-0 text-base">
+              With <span className="font-semibold">{p.personId ? (p.people?.find((t) => t.id === p.personId)?.name ?? "…") : "Any professional"}</span>
+            </p>
+            <button type="button" aria-expanded={p.personOpen} onClick={p.onTogglePerson} className={`${linkButtonClass} shrink-0`}>
+              Change
+            </button>
+          </div>
+          {p.personOpen && (
+            <div className="mt-2">
+              {p.people === null ? (
+                <p className="text-sm text-muted-foreground">Loading professionals…</p>
+              ) : (
+                <ul role="radiogroup" aria-label="Professional" className="flex flex-col gap-2">
+                  <PersonCard checked={p.personId === null} onClick={() => p.onPerson(null)} title="Any professional" subtitle="The studio will assign someone" />
+                  {p.people.map((t) => {
+                    const price = p.priceOf(t.id);
+                    return (
+                      <PersonCard
+                        key={t.id}
+                        checked={p.personId === t.id}
+                        onClick={() => p.onPerson(t.id)}
+                        person={t}
+                        title={t.name}
+                        subtitle={[t.id === p.currentPersonId ? "Current" : null, t.position].filter(Boolean).join(" · ") || null}
+                        cost={price === normal ? undefined : price}
+                      />
+                    );
+                  })}
+                </ul>
+              )}
+            </div>
+          )}
+        </section>
+      ) : p.mode === "date_time_only" ? (
+        <section aria-label="Professional">
+          <div className="flex min-h-12 items-center justify-between gap-3 rounded-[var(--radius-sm)] border border-border bg-muted px-3 py-2.5 text-muted-foreground">
+            <p className="min-w-0">
+              With <span className="font-medium text-foreground">{names.length > 0 ? names.join(", ") : "the studio’s choice"}</span>
+            </p>
+            <LockIcon width={16} height={16} className="shrink-0" aria-hidden="true" />
+          </div>
+          <p className="mt-1.5 text-xs text-muted-foreground">
+            Online you can only pick a new date and time for this booking. To change who does it, contact {p.studioName}.
+          </p>
+        </section>
+      ) : null}
+
       <section aria-label="Choose a day">
         <h2 className="text-2xl font-semibold">Choose a day</h2>
         {p.failed ? null : !days ? (
@@ -168,55 +218,6 @@ export function RescheduleTime(p: RescheduleTimeProps) {
         </div>
       </section>
 
-      {p.mode === "full" && p.canChoosePerson ? (
-        <section aria-label="Professional">
-          <div className="flex min-h-12 items-center justify-between gap-3">
-            <p className="min-w-0 text-base">
-              With <span className="font-semibold">{p.personId ? (p.people?.find((t) => t.id === p.personId)?.name ?? "…") : "Any professional"}</span>
-            </p>
-            <button type="button" aria-expanded={p.personOpen} onClick={p.onTogglePerson} className={`${linkButtonClass} shrink-0`}>
-              Change
-            </button>
-          </div>
-          {p.personOpen && (
-            <div className="mt-2">
-              {p.people === null ? (
-                <p className="text-sm text-muted-foreground">Loading professionals…</p>
-              ) : (
-                <ul role="radiogroup" aria-label="Professional" className="flex flex-col gap-2">
-                  <PersonCard checked={p.personId === null} onClick={() => p.onPerson(null)} title="Any professional" subtitle="The studio will assign someone" />
-                  {p.people.map((t) => {
-                    const price = p.priceOf(t.id);
-                    return (
-                      <PersonCard
-                        key={t.id}
-                        checked={p.personId === t.id}
-                        onClick={() => p.onPerson(t.id)}
-                        person={t}
-                        title={t.name}
-                        subtitle={[t.id === p.currentPersonId ? "Current" : null, t.position].filter(Boolean).join(" · ") || null}
-                        cost={price === normal ? undefined : price}
-                      />
-                    );
-                  })}
-                </ul>
-              )}
-            </div>
-          )}
-        </section>
-      ) : p.mode === "date_time_only" ? (
-        <section aria-label="Professional">
-          <div className="flex min-h-12 items-center justify-between gap-3 rounded-[var(--radius-sm)] border border-border bg-muted px-3 py-2.5 text-muted-foreground">
-            <p className="min-w-0">
-              With <span className="font-medium text-foreground">{names.length > 0 ? names.join(", ") : "the studio’s choice"}</span>
-            </p>
-            <LockIcon width={16} height={16} className="shrink-0" aria-hidden="true" />
-          </div>
-          <p className="mt-1.5 text-xs text-muted-foreground">
-            Online you can only pick a new date and time for this booking. To change who does it, contact {p.studioName}.
-          </p>
-        </section>
-      ) : null}
     </div>
   );
 }

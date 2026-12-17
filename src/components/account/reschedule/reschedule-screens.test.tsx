@@ -60,10 +60,11 @@ describe("Time step (AC1-3)", () => {
     expect(html).toMatch(/<button[^>]*>16:00<\/button>/);
   });
 
-  it("AC2 full, collapsed: day and time come first, then one row \"With <name> · Change\"; the list is closed", () => {
+  it("AC2 full, collapsed: the service, then one row \"With <name> · Change\"; the list is closed", () => {
     const html = time();
+    expect(html.indexOf("Your service")).toBeLessThan(html.indexOf("With "));
+    expect(html.indexOf("With ")).toBeLessThan(html.indexOf("Choose a day"));
     expect(html.indexOf("Choose a day")).toBeLessThan(html.indexOf("Choose a time"));
-    expect(html.indexOf("Choose a time")).toBeLessThan(html.indexOf("With "));
     expect(html).toMatch(/With <span class="font-semibold">Anita Gurung<\/span><\/p><button[^>]*aria-expanded="false"[^>]*>Change</);
     expect(html).toContain("min-h-11");
     expect(html).not.toContain('role="radiogroup"');
@@ -78,7 +79,8 @@ describe("Time step (AC1-3)", () => {
     expect(html).toContain("The studio will assign someone");
     expect(html).toMatch(/Pooja Tamang[\s\S]*3,000/);
     expect(html).toContain('aria-checked="true"');
-    expect(html.indexOf("Choose a time")).toBeLessThan(html.indexOf('role="radiogroup"'));
+    expect(html.indexOf("With ")).toBeLessThan(html.indexOf('role="radiogroup"'));
+    expect(html.indexOf('role="radiogroup"')).toBeLessThan(html.indexOf("Choose a day"));
   });
 
   it("the row names Any when Any is picked", () => {
@@ -93,7 +95,8 @@ describe("Time step (AC1-3)", () => {
     expect(html).toContain("Anita Gurung, Sunita Rai");
     expect(html).toContain("Online you can only pick a new date and time for this booking. To change who does it, contact Sami&#x27;s.");
     expect(html).toContain("Your services");
-    expect(html.indexOf("Choose a time")).toBeLessThan(html.indexOf("With "));
+    expect(html.indexOf("Your services")).toBeLessThan(html.indexOf("With "));
+    expect(html.indexOf("With ")).toBeLessThan(html.indexOf("Choose a day"));
   });
 
   it("AC3: a Smart tip shows with booking's own words, and its button picks the tip's time", () => {
