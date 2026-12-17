@@ -161,4 +161,29 @@ describe("supabase adapter retry after a timeout (ZMKT-122)", () => {
       expect(fetchMock).toHaveBeenCalledTimes(1);
     }
   });
+
+  it("AC6: a sign-in while the retry is pending wins over the retry's user", async () => {
+    const userB = { ...user, id: "u2", email: "b@b.co" };
+    fetchMock.mockImplementationOnce(hangsUntilAborted);
+    const late = pending();
+    const a = createSupabaseAdapter();
+    await vi.advanceTimersByTimeAsync(8000);
+    fetchMock.mockResolvedValueOnce(reply({ ok: true, data: userB })); // verifyCode's POST
+    await a.verifyCode({ kind: "email", value: "b@b.co" }, "123456");
+    late.resolve(reply({ ok: true, data: user }));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(a.getUser()).toEqual(userB);
+  });
+
+  it("AC7: a sign-out while the retry is pending wins over the retry's user", async () => {
+    fetchMock.mockImplementationOnce(hangsUntilAborted);
+    const late = pending();
+    const a = createSupabaseAdapter();
+    await vi.advanceTimersByTimeAsync(8000);
+    fetchMock.mockResolvedValueOnce(reply({ ok: true, data: null })); // signOut's POST
+    await a.signOut();
+    late.resolve(reply({ ok: true, data: user }));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(a.getUser()).toBeNull();
+  });
 });

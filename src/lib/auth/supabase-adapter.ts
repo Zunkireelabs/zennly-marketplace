@@ -33,11 +33,14 @@ export function createSupabaseAdapter(): AuthAdapter {
   let user: AuthUser | null = null;
   // True once the first session check has settled, however it ended. Never goes back to false.
   let checked = false;
+  // Bumped by every set(), so a slow answer can tell that a newer sign-in, sign-out or check landed first.
+  let gen = 0;
   const listeners = new Set<() => void>();
   // User and `checked` change before any listener runs, so a subscriber never sees ready with a stale user.
   const set = (next: AuthUser | null) => {
     user = next;
     checked = true;
+    gen++;
     listeners.forEach((l) => l());
   };
 
@@ -55,10 +58,10 @@ export function createSupabaseAdapter(): AuthAdapter {
       // Offline or server error: keep whatever user we have (null on first load); the cookie is untouched.
       set(user);
       // Timed out, not failed: a slow connection may still answer, so ask once more with no deadline.
-      // shortcut: a sign-out during this wait is overwritten by a late user, upgrade if that shows up.
       if (signal.aborted) {
+        const seen = gen;
         fetchMe().then(
-          (json) => json.ok && json.data && set(json.data),
+          (json) => json.ok && json.data && gen === seen && set(json.data),
           () => {},
         );
       }
