@@ -319,4 +319,19 @@ describe("CodeRabbit on PR #73 (ZMKT-125)", () => {
     expect(done(true)).not.toContain('disabled=""');
     expect(done(true)).toContain("Back to appointments");
   });
+
+  it("R3: when the list could not be re-read, Done stays usable and says the new time may take a moment", () => {
+    const moved = { bookingNumber: "ZB-2", previousBookingNumber: "ZB-1", start: "2099-12-19T11:30:00+05:45", end: "2099-12-19T12:30:00+05:45", professional: { id: "t1", name: "A" }, services: [], price: { old: 1, new: 1, changed: false }, movesLeft: 1, replayed: false };
+    const done = (ready: boolean, syncFailed: boolean, onRetry?: () => void) =>
+      renderToStaticMarkup(<RescheduleDone moved={moved} studioName="Sami's" studioImage={null} rows={[row()]} ready={ready} syncFailed={syncFailed} onRetry={onRetry} onDone={() => {}} />);
+    const line = "Your appointments may take a moment to show the new time.";
+    const failed = done(true, true, () => {});
+    expect(failed).toContain(line);
+    expect(failed).toContain("Try again");
+    expect(failed).toContain("Back to appointments");
+    expect(failed).not.toContain('disabled=""');
+    expect(done(true, true)).not.toContain("Try again");
+    expect(done(true, false)).not.toContain(line);
+    expect(done(false, true)).not.toContain(line);
+  });
 });

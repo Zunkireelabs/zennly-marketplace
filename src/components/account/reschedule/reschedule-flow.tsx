@@ -166,6 +166,7 @@ function RescheduleBooking({
   const [sending, setSending] = useState(false);
   // Appointments has caught up with the move, so Done may send the customer back to it.
   const [synced, setSynced] = useState(false);
+  const [syncFailed, setSyncFailed] = useState(false);
   const busy = useRef(false);
   // The price the route last said is the right one. Confirm sends it, with a new key (the mover makes one for a new ask).
   const [priceOverride, setPriceOverride] = useState<{ now: number; was: number | null } | null>(null);
@@ -279,7 +280,10 @@ function RescheduleBooking({
     if (out.kind === "moved") {
       setOutcome(null);
       setMoved(out.moved);
-      onChanged().then(() => setSynced(true));
+      onChanged().then((ok) => {
+        setSyncFailed(!ok);
+        setSynced(true);
+      });
       return;
     }
     setOutcome(out);
@@ -315,7 +319,7 @@ function RescheduleBooking({
 
   if (moved) {
     return (
-      <RescheduleDone moved={moved} studioName={provider.name} studioImage={provider.image || null} rows={rows} ready={synced} onDone={() => router.push("/account/appointments")} />
+      <RescheduleDone moved={moved} studioName={provider.name} studioImage={provider.image || null} rows={rows} ready={synced} syncFailed={syncFailed} onRetry={() => void onChanged().then((ok) => setSyncFailed(!ok))} onDone={() => router.push("/account/appointments")} />
     );
   }
 

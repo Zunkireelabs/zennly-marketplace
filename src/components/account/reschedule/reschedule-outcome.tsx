@@ -153,6 +153,8 @@ export function RescheduleDone({
   studioImage,
   rows,
   ready,
+  syncFailed = false,
+  onRetry,
   onDone,
 }: {
   moved: Moved;
@@ -162,6 +164,10 @@ export function RescheduleDone({
   rows: BookedRow[];
   /** Appointments has the new booking: only then is the way back offered, so it never shows the old card. */
   ready: boolean;
+  /** The list could not be re-read: Done stays usable, with one line saying the new time may take a moment. */
+  syncFailed?: boolean;
+  /** Reads the list again only; never sends another move. */
+  onRetry?: () => void;
   onDone: () => void;
 }) {
   const title = useRef<HTMLHeadingElement>(null);
@@ -217,6 +223,19 @@ export function RescheduleDone({
         )}
       </p>
       <p className="rounded-[var(--radius-md)] bg-muted px-4 py-3 text-muted-foreground">You pay at the studio.</p>
+      {ready && syncFailed && (
+        <p role="status" className="text-center text-muted-foreground">
+          Your appointments may take a moment to show the new time.
+          {onRetry && (
+            <>
+              {" "}
+              <button type="button" onClick={onRetry} className="underline underline-offset-2">
+                Try again
+              </button>
+            </>
+          )}
+        </p>
+      )}
       <button type="button" onClick={onDone} disabled={!ready} className={primaryButtonClass}>
         {ready ? "Back to appointments" : "Updating your appointments…"}
       </button>

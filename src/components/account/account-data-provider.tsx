@@ -154,7 +154,9 @@ export function AccountDataProvider({
             })
           )
         ),
-      () => activeUserId.current === forUserId
+      () => activeUserId.current === forUserId,
+      // An unreachable or missing studio kept its old data above; that is not a refresh.
+      (fresh) => connectedStudios.every(({ slug }) => fresh[slug]?.reachable)
     );
   }, [reloader, connectedStudios, userId]);
 
