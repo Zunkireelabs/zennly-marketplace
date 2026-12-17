@@ -266,7 +266,9 @@ export async function POST(request: NextRequest) {
       else {
         const moved = toMoved(json);
         result = moved ? { status: 200, body: { ok: true, moved } } : lost();
-        if (moved && !moved.replayed) {
+        // Every success sends, replayed or not: a first reply that was lost comes back as replayed:true, and then this is the only chance to send it.
+        // Duplicates are stopped by the once-key (alreadySent, on this instance) and by Resend's Idempotency-Key on the same id (24 h).
+        if (moved) {
           const { id: userId, email: sessionEmail } = user;
           const { key, expectedStarts } = body;
           // Never awaited and never allowed to affect the move: the reply goes out first.

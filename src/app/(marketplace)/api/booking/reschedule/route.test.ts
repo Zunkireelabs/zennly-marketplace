@@ -347,8 +347,8 @@ describe("AC3 every answer, as the contract says", () => {
     ["a dropped connection", () => Promise.reject(new TypeError("fetch failed"))],
     ["a 502", () => new Response("", { status: 502 })],
     ["a 504", () => new Response("", { status: 504 })],
-  ])("%s then the replay: the move, same request, one email", async (_, first) => {
-    bookx.mockImplementationOnce(async () => first());
+  ])("%s then the replay (replayed: true): the move, same request, one email", async (_, first) => {
+    bookx.mockImplementationOnce(async () => first()).mockImplementationOnce(async () => moved({ replayed: true }));
     expect((await (await call()).json()).ok).toBe(true);
     expect(bookx).toHaveBeenCalledTimes(2);
     expect(bookx.mock.calls[1][0].body).toBe(bookx.mock.calls[0][0].body);
@@ -577,11 +577,20 @@ describe("AC7 the email", () => {
     expect(text).not.toContain("Colour with");
   });
 
-  it("replayed: true sends nothing", async () => {
+  it("replayed: true alone (our first reply was lost earlier) still sends the email, once", async () => {
     bookx.mockImplementation(async () => moved({ replayed: true }));
     await call();
     await settle();
-    expect(resend).not.toHaveBeenCalled();
+    expect(resend).toHaveBeenCalledTimes(1);
+    expect(sentMail().subject).toContain("rescheduled");
+  });
+
+  it("the same key twice, replayed false then true: exactly one email", async () => {
+    await call();
+    bookx.mockImplementation(async () => moved({ replayed: true }));
+    await call();
+    await settle();
+    expect(resend).toHaveBeenCalledTimes(1);
   });
 
   it.each(["TIME_GONE", "PRICE_CHANGED", "BOOKING_NOT_FOUND"])("a %s refusal sends nothing", async (code) => {
