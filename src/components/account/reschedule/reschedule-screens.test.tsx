@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import type { SmartTip, SoloDay } from "@/lib/booking/engine-availability";
-import type { BookedRow } from "@/lib/account/reschedule";
+import { pickPerson, togglePersons, type BookedRow, type Choice } from "@/lib/account/reschedule";
 
 vi.mock("server-only", () => ({}));
 vi.mock("next/navigation", () => ({ usePathname: () => "/account/appointments/reschedule/ZB-1", useRouter: () => ({ push: () => {} }) }));
@@ -38,6 +38,8 @@ const timeProps = (over: Partial<RescheduleTimeProps> = {}): RescheduleTimeProps
   totalMinutes: 60,
   studioPhone: null,
   lost: null,
+  personOpen: false,
+  onTogglePerson: () => {},
   onPerson: () => {},
   onDay: () => {},
   onTime: () => {},
@@ -58,23 +60,40 @@ describe("Time step (AC1-3)", () => {
     expect(html).toMatch(/<button[^>]*>16:00<\/button>/);
   });
 
-  it("AC2 full: Any professional first, the current one tagged, another's own price shown", () => {
+  it("AC2 full, collapsed: day and time come first, then one row \"With <name> · Change\"; the list is closed", () => {
     const html = time();
-    expect(html.indexOf("Any professional")).toBeLessThan(html.indexOf("Anita Gurung"));
-    expect(html).toContain("Current");
-    expect(html).toContain("The studio will assign someone");
-    expect(html).toContain("Pooja Tamang");
-    expect(html).toMatch(/Pooja Tamang[\s\S]*Rs ?3,000|Pooja Tamang[\s\S]*3,000/);
-    expect(html).toContain('aria-checked="true"');
+    expect(html.indexOf("Choose a day")).toBeLessThan(html.indexOf("Choose a time"));
+    expect(html.indexOf("Choose a time")).toBeLessThan(html.indexOf("With "));
+    expect(html).toMatch(/With <span class="font-semibold">Anita Gurung<\/span><\/p><button[^>]*aria-expanded="false"[^>]*>Change</);
+    expect(html).toContain("min-h-11");
+    expect(html).not.toContain('role="radiogroup"');
+    expect(html).not.toContain("Pooja Tamang");
   });
 
-  it("AC2 date_time_only: no professional list, the people named, and a one-line reason", () => {
+  it("AC2 full, Change tapped: the list opens in place, Any first, the current one tagged, another's own price shown", () => {
+    const html = time({ personOpen: true });
+    expect(html).toContain('aria-expanded="true"');
+    expect(html.indexOf("Any professional")).toBeLessThan(html.indexOf("Anita Gurung", html.indexOf("radiogroup")));
+    expect(html).toContain("Current");
+    expect(html).toContain("The studio will assign someone");
+    expect(html).toMatch(/Pooja Tamang[\s\S]*3,000/);
+    expect(html).toContain('aria-checked="true"');
+    expect(html.indexOf("Choose a time")).toBeLessThan(html.indexOf('role="radiogroup"'));
+  });
+
+  it("the row names Any when Any is picked", () => {
+    expect(time({ personId: null })).toContain('<span class="font-semibold">Any professional</span>');
+  });
+
+  it("AC2 date_time_only: no Change, no list, the people named in a locked row with the one-line reason", () => {
     const html = time({ mode: "date_time_only", canChoosePerson: false, rows: [row(), row({ serviceId: "s2", name: "Threading", personId: "t2", personName: "Sunita Rai" })] });
+    expect(html).not.toContain("Change");
     expect(html).not.toContain('role="radiogroup"');
+    expect(html).toContain("With <span");
     expect(html).toContain("Anita Gurung, Sunita Rai");
-    expect(html).toContain("Current professionals");
     expect(html).toContain("Online you can only pick a new date and time for this booking. To change who does it, contact Sami&#x27;s.");
     expect(html).toContain("Your services");
+    expect(html.indexOf("Choose a time")).toBeLessThan(html.indexOf("With "));
   });
 
   it("AC3: a Smart tip shows with booking's own words, and its button picks the tip's time", () => {
@@ -250,5 +269,20 @@ describe("Done (AC7)", () => {
 
   it("the heading takes focus and is announced", () => {
     expect(html).toMatch(/<h1[^>]*tabindex="-1"[^>]*role="status"|<h1[^>]*role="status"[^>]*tabindex="-1"/);
+  });
+});
+
+describe("Change row state (AC2)", () => {
+  const c: Choice = { date: "2099-01-02", time: "16:00", personId: "t1", personOpen: false };
+
+  it("Change opens the list, tapping it again closes it", () => {
+    expect(togglePersons(c).personOpen).toBe(true);
+    expect(togglePersons(togglePersons(c)).personOpen).toBe(false);
+  });
+
+  it("a pick sets the person, collapses the list, and leaves the day and time for the times to be re-read against", () => {
+    const open = togglePersons(c);
+    expect(pickPerson(open, "t2")).toEqual({ date: "2099-01-02", time: "16:00", personId: "t2", personOpen: false });
+    expect(pickPerson(open, null)).toMatchObject({ personId: null, personOpen: false });
   });
 });

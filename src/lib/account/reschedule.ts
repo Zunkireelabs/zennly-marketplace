@@ -227,3 +227,14 @@ export function refusalLine(code: string | null, cutoffHours: number | null): st
 
 /** Codes where the answer is "ask the studio". */
 export const CONTACT_STUDIO = new Set(["TOO_LATE", "PAID", "MOVE_LIMIT", "RESCHEDULE_OFF", "LOCKED", "STARTED", "ALREADY_CANCELLED", "NOT_UPCOMING", "DATE_TIME_ONLY", "BOOKING_NOT_FOUND"]);
+
+// ---- the customer's choices on the Time step ----
+
+/** The day, the time and the professional chosen so far, and whether the people list is open. */
+export type Choice = { date: string | undefined; time: string | undefined; personId: string | null; personOpen: boolean };
+
+/** Picking someone sets them and closes the list again; the times are read for the new choice. */
+export const pickPerson = (c: Choice, personId: string | null): Choice => ({ ...c, personId, personOpen: false });
+
+/** Change opens the list; tapping it again closes it. */
+export const togglePersons = (c: Choice): Choice => ({ ...c, personOpen: !c.personOpen });

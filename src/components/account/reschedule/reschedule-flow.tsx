@@ -11,6 +11,9 @@ import {
   bookedRows,
   bookedTotal,
   createMover,
+  pickPerson,
+  togglePersons,
+  type Choice,
   findVisit,
   insideCutoff,
   CONTACT_STUDIO,
@@ -100,8 +103,6 @@ export function RescheduleFlow({ slug, bookingNumber, provider, seed }: { slug: 
   return <RescheduleBooking provider={provider} seed={seed} slug={slug} bookingNumber={bookingNumber} visit={at.visit} info={info} onChanged={reload} />;
 }
 
-type Choice = { date: string | undefined; time: string | undefined; personId: string | null };
-
 function RescheduleBooking({
   provider,
   seed,
@@ -154,7 +155,7 @@ function RescheduleBooking({
   }, [orgLoaded, branchReady, orgSlug, branchId, serviceKey, showStaffSelection, listTick]);
 
   const canChoosePerson = info.mode === "full" && single && showStaffSelection;
-  const [choice, setChoice] = useState<Choice>({ date: undefined, time: undefined, personId: current.personId });
+  const [choice, setChoice] = useState<Choice>({ date: undefined, time: undefined, personId: current.personId, personOpen: false });
   const [step, setStep] = useState<"time" | "review">("time");
   const [outcome, setOutcome] = useState<Unmoved | null>(null);
   const [token, setToken] = useState(0);
@@ -383,10 +384,12 @@ function RescheduleBooking({
               totalMinutes={totalMinutes}
               studioPhone={info.phone}
               lost={lost}
+              personOpen={choice.personOpen}
+              onTogglePerson={() => setChoice(togglePersons)}
               onPerson={(personId) => {
                 fresh();
                 setLost(null);
-                setChoice((c) => ({ ...c, personId }));
+                setChoice((c) => pickPerson(c, personId));
               }}
               onDay={(date) => {
                 fresh();
@@ -402,7 +405,7 @@ function RescheduleBooking({
                 if (!tip) return;
                 fresh();
                 setLost(null);
-                setChoice({ date: activeISO, time: tip.time24, personId: single && info.mode === "full" ? (tip.therapistIds[0] ?? null) : choice.personId });
+                setChoice({ date: activeISO, time: tip.time24, personId: single && info.mode === "full" ? (tip.therapistIds[0] ?? null) : choice.personId, personOpen: false });
               }}
               onRetry={retry}
             />
