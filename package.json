@@ -9,10 +9,11 @@
     "marketing"
   ],
   "scripts": {
-    "predev": "node scripts/sync-businesses-site.mjs --if-missing --allow-dev-origin",
+    "predev": "node scripts/generate-blog-index.mjs && node scripts/sync-businesses-site.mjs --if-missing --allow-dev-origin",
     "dev": "next dev -p 3001",
-    "prebuild": "node scripts/sync-businesses-site.mjs --if-missing",
+    "prebuild": "node scripts/generate-blog-index.mjs && node scripts/sync-businesses-site.mjs --if-missing",
     "build": "next build",
+    "generate:blog": "node scripts/generate-blog-index.mjs",
     "sync:businesses": "node scripts/sync-businesses-site.mjs",
     "sync:root-seo": "node scripts/sync-root-seo-files.mjs",
     "start": "next start",

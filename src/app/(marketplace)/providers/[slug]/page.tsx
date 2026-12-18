@@ -26,6 +26,8 @@ import {
   Policies,
 } from "@/components/provider/sections";
 import { RelatedProviders } from "@/components/provider/related-providers";
+import { clampDescription } from "@/lib/seo/description";
+import { sameAsLinks } from "@/lib/studio-branches";
 import { StudioBranchLinks, StudioGuides } from "@/components/provider/studio-guides";
 
 // Rendered on every request: whether a studio takes online bookings (bookX's live switch) must
@@ -43,8 +45,7 @@ export async function generateMetadata({ params }: PageProps<"/providers/[slug]"
   const title = studioTitle(provider.name, provider.modality, place);
   // Some studios have no intro yet: fall back to a plain sentence from facts we do hold, so the
   // search snippet is never empty.
-  const description =
-    provider.intro[0]?.trim() || studioSummary(provider);
+  const description = clampDescription(provider.intro[0]?.trim() || studioSummary(provider));
   const path = `/providers/${provider.slug}`;
   return {
     title,
@@ -93,6 +94,7 @@ async function renderProviderPage(slug: string, timing: ReturnType<typeof startT
     "@id": `${origin}/providers/${provider.slug}#business`,
     name: provider.name,
     url: `${origin}/providers/${provider.slug}`,
+    ...(sameAsLinks(provider.slug).length ? { sameAs: sameAsLinks(provider.slug) } : {}),
     ...(provider.image ? { image: provider.image.startsWith("http") ? provider.image : `${origin}${provider.image}` } : {}),
     address: {
       "@type": "PostalAddress",

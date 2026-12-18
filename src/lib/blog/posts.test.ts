@@ -29,3 +29,14 @@ describe("blog posts", () => {
     for (const p of posts) expect(JSON.stringify(p), p.slug).not.toMatch(/fresha|booksy|zenoti|vagaro|#1/i);
   });
 });
+
+describe("blog index", () => {
+  it("lists every file in src/content/blog (run `npm run generate:blog` after adding one)", async () => {
+    const { readdirSync, readFileSync } = await import("node:fs");
+    const { render } = await import("../../../scripts/generate-blog-index.mjs");
+    const dir = new URL("../../content/blog/", import.meta.url);
+    const want = render(readdirSync(dir));
+    const have = readFileSync(new URL("./posts.generated.ts", import.meta.url), "utf8");
+    expect(have).toBe(want);
+  });
+});
