@@ -81,6 +81,40 @@ describe("Appointments card: reschedule (ZMKT-123)", () => {
     expect(onlyMove.match(/Contact Stub Spa/g)).toHaveLength(1);
   });
 
+  it("ZMKT-128: when cancel and reschedule are both refused as PAID, one line says so; one refused alone keeps its own line", () => {
+    const CANCEL = "This booking has a payment on it, so the studio has to cancel it for you.";
+    const MOVE = "This booking has a payment on it, so the studio has to move it for you.";
+    const BOTH = "This booking has a payment on it, so the studio has to cancel or move it for you.";
+    const paidCancel = { can_cancel: false, reason: "PAID" };
+
+    const both = render([row({ self_service: paidCancel, reschedule: no("PAID") })], true);
+    expect(both).toContain(BOTH);
+    expect(both).not.toContain(CANCEL);
+    expect(both).not.toContain(MOVE);
+    expect(both.match(/has a payment on it/g)).toHaveLength(1);
+
+    // Only cancel is refused as PAID (reschedule is open): its own line, unchanged.
+    const onlyCancel = render([row({ self_service: paidCancel, reschedule: yes })], true);
+    expect(onlyCancel).toContain(CANCEL);
+    expect(onlyCancel).not.toContain(BOTH);
+
+    // Only reschedule is refused as PAID: its own line, unchanged.
+    const onlyMove = render([row({ self_service: canCancel, reschedule: no("PAID") })], true);
+    expect(onlyMove).toContain(MOVE);
+    expect(onlyMove).not.toContain(BOTH);
+
+    // PAID on one side, another reason on the other: two lines, nothing merged.
+    const mixed = render([row({ self_service: paidCancel, reschedule: no("MOVE_LIMIT") })], true);
+    expect(mixed).toContain(CANCEL);
+    expect(mixed).toContain("You’ve already used both online reschedules for this booking.");
+    expect(mixed).not.toContain(BOTH);
+
+    // Switch off: reschedule is not read, so cancel keeps its own line.
+    const off = render([row({ self_service: paidCancel, reschedule: no("PAID") })], false);
+    expect(off).toContain(CANCEL);
+    expect(off).not.toContain(BOTH);
+  });
+
   it("TOO_LATE gives the deadline on Kathmandu's clock", () => {
     const html = render([row({ self_service: canCancel, reschedule: no("TOO_LATE", "2027-04-20T10:30:00+00:00") })], true);
     expect(html).toContain("Online rescheduling closed on Tue 20 Apr 2027 at 4:15 PM.");

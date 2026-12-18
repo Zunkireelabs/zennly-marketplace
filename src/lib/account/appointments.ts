@@ -111,6 +111,9 @@ export function reasonLine(code: string | null, cutoffHours: number | null): str
   }
 }
 
+/** One line for a booking that cancel and reschedule both refuse as PAID (ZMKT-128). */
+export const PAID_BOTH_LINE = "This booking has a payment on it, so the studio has to cancel or move it for you.";
+
 export type Reschedule = {
   /** The booking the reschedule page is opened for: the first live service that carries bookX's answer. */
   bookingNumber: string;
