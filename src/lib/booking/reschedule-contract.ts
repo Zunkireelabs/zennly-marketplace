@@ -1,7 +1,7 @@
 /**
  * ZMKT-109 / ZMKT-125: OUR route's contract for a customer moving their own booking.
  * POST /api/booking/reschedule. The screens are built against this and nothing else, so a bookX
- * field rename touches the route (ZMKT-126) only. Owned by the lead; change it with the lead.
+ * field rename touches the route (ZMKT-124) only. Owned by the lead; change it with the lead.
  *
  * Every body carries { studio, bookingNumber, action }. Signed out: HTTP 401.
  */
@@ -75,7 +75,7 @@ export type Moved = {
   end: string;
   /** name is null for an "Any professional" booking (bookX ZNLY-793). */
   professional: { id: string | null; name: string | null };
-  services: { name: string; start: string; professional: string }[];
+  services: { name: string; start: string; professional: string | null }[];
   price: { old: number; new: number; changed: boolean };
   movesLeft: number;
   replayed: boolean;

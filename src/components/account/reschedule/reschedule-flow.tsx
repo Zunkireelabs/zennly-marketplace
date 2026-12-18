@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useStudioHistory } from "@/components/account/account-data-provider";
 import { CallLink } from "@/components/account/cancel-sheet";
 import { useVisitTimes } from "@/components/booking/visit-times";
@@ -11,7 +11,8 @@ import { getNepalToday } from "@/lib/booking/engine-availability";
 import {
   bookedRows,
   bookedTotal,
-  createMover,
+  moves,
+  type KeptMove,
   pickPerson,
   togglePersons,
   type Choice,
@@ -46,9 +47,6 @@ import { OutcomeNotice, RescheduleDone, type Unmoved } from "./reschedule-outcom
 import { outlineButtonClass, RescheduleHeader, ReschedulePanel } from "./reschedule-parts";
 import { RescheduleReview } from "./reschedule-review";
 
-// Outside the component, so a key and its in-flight send outlive leaving and reopening this page (a retry is the same attempt).
-const mover = createMover();
-
 /** A calm full-width message with the way back. */
 function Calm({ title, children, phone }: { title: string; children?: React.ReactNode; phone?: string | null }) {
   return (
@@ -73,11 +71,23 @@ function Calm({ title, children, phone }: { title: string; children?: React.Reac
  */
 export function RescheduleFlow({ slug, bookingNumber, provider, seed }: { slug: string; bookingNumber: string; provider: Provider | null; seed: EngineSeed | null }) {
   const { results, reload } = useStudioHistory();
+  const { user } = useAuth();
+  const userId = user?.id ?? "";
+  // ZMKT-129: a move that landed after the customer left this page. The old number is gone from the list by now, so this comes first.
+  const left = useSyncExternalStore(moves.subscribe, () => moves.get(userId), () => moves.get(userId));
+  const [held, setHeld] = useState<{ userId: string; entry: KeptMove } | null>(null);
+  const due = left.find((k) => !k.seen && k.slug === slug && k.bookingNumber === bookingNumber);
+  // Held once found: showing it marks it seen, and it must stay on screen for as long as they are here.
+  const heldHere = held && held.userId === userId && held.entry.slug === slug && held.entry.bookingNumber === bookingNumber ? held.entry : null;
+  if (due && !heldHere) setHeld({ userId, entry: due });
   const found = useMemo(() => (results ? findVisit(results[slug], slug, bookingNumber, new Date()) : undefined), [results, slug, bookingNumber]);
   // Once the booking is in hand it is kept: a move makes the number we were asked for disappear from the list.
   const [kept, setKept] = useState<{ visit: Visit; upcoming: boolean } | null>(null);
   if (!kept && found) setKept(found);
   const at = kept ?? found;
+
+  // Before anything that reads the list: the number this link is for is no longer in it.
+  if (heldHere) return <KeptDone key={`${slug}:${bookingNumber}`} entry={heldHere} userId={userId} />;
 
   if (!provider) return <Calm title="We couldn’t find that studio">This link doesn’t point to a studio you can reschedule with.</Calm>;
   if (results === null || (results !== undefined && at === undefined)) return <p className="text-sm text-muted-foreground">Loading your booking…</p>;
@@ -105,6 +115,23 @@ export function RescheduleFlow({ slug, bookingNumber, provider, seed }: { slug: 
     );
   }
   return <RescheduleBooking provider={provider} seed={seed} slug={slug} bookingNumber={bookingNumber} visit={at.visit} info={info} onChanged={reload} />;
+}
+
+/** The Done screen for a move that landed after the customer left. Showing it is what marks it seen. */
+function KeptDone({ entry, userId }: { entry: KeptMove; userId: string }) {
+  const { reload } = useStudioHistory();
+  const router = useRouter();
+  const [synced, setSynced] = useState(false);
+  const [syncFailed, setSyncFailed] = useState(false);
+  const read = () => reload().then((ok) => setSyncFailed(!ok), () => setSyncFailed(true));
+  useEffect(() => {
+    moves.markSeen(userId, entry.key);
+    void read().then(() => setSynced(true));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  return (
+    <RescheduleDone moved={entry.moved} studioName={entry.studioName} studioImage={entry.studioImage} rows={entry.rows} ready={synced} syncFailed={syncFailed} onRetry={() => void read()} onDone={() => router.push("/account/appointments")} />
+  );
 }
 
 function RescheduleBooking({
@@ -172,7 +199,16 @@ function RescheduleBooking({
   // The price the route last said is the right one. Confirm sends it, with a new key (the mover makes one for a new ask).
   const [priceOverride, setPriceOverride] = useState<{ now: number; was: number | null } | null>(null);
   const router = useRouter();
-  const { openLogin } = useAuth();
+  const { user, openLogin } = useAuth();
+  const userId = user?.id ?? "";
+  // Whether this page is still showing, when the answer lands: a move that lands after leaving is kept for Appointments to tell them.
+  const onScreen = useRef(true);
+  useEffect(() => {
+    onScreen.current = true;
+    return () => {
+      onScreen.current = false;
+    };
+  }, []);
   const fresh = () => {
     setOutcome(null);
     setPriceOverride(null);
@@ -266,22 +302,27 @@ function RescheduleBooking({
     if (busy.current || !chosen || !priceReady) return;
     busy.current = true;
     setSending(true);
-    const out = await mover.move({
-      studio: slug,
-      bookingNumber,
-      newDate: activeISO,
-      newStart: chosen.time24.slice(0, 5),
-      professionalId: single && info.mode === "full" ? choice.personId : null,
-      expectedPrice: askedTotal,
-      expectedStarts: startsOf(visit)!,
-    });
+    const { out, synced: reread } = await moves.move(
+      userId,
+      {
+        studio: slug,
+        bookingNumber,
+        newDate: activeISO,
+        newStart: chosen.time24.slice(0, 5),
+        professionalId: single && info.mode === "full" ? choice.personId : null,
+        expectedPrice: askedTotal,
+        expectedStarts: startsOf(visit)!,
+      },
+      { rows, studioName: provider.name, studioImage: provider.image || null, onScreen: () => onScreen.current },
+      onChanged
+    );
     busy.current = false;
     setSending(false);
     setToken((t) => t + 1);
     if (out.kind === "moved") {
       setOutcome(null);
       setMoved(out.moved);
-      onChanged().then((ok) => {
+      void reread!.then((ok) => {
         setSyncFailed(!ok);
         setSynced(true);
       });

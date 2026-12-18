@@ -1,6 +1,6 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { splitAppointments } from "./appointments";
-import { backToTimes, bookedRows, bookedTotal, createMover, findVisit, insideCutoff, newPrices, refusalLine, rescheduleInfoOf, startDay, startsOf, type MoveInput } from "./reschedule";
+import { backToTimes, bookedRows, bookedTotal, createMoveStore, createMover, findVisit, insideCutoff, newPrices, refusalLine, rescheduleInfoOf, startDay, startsOf, type MoveInput } from "./reschedule";
 import type { LookupResult, LookupRow } from "./studio-lookup";
 
 const row = (over: LookupRow = {}): LookupRow => ({
@@ -201,5 +201,166 @@ describe("CodeRabbit on PR #73 (ZMKT-125)", () => {
     // once the first has settled, the different ask can go
     expect((await mover.move(ask({ newStart: "16:00" }))).kind).toBe("moved");
     expect(sent.map((s) => s.newStart)).toEqual(["11:30", "16:00"]);
+  });
+});
+
+describe("keeping the move's answer when the customer has left (ZMKT-129)", () => {
+  const rows = [{ serviceId: "s1", name: "Brow Lamination", minutes: 60, personId: "t1", personName: "Anita Gurung", price: 2500, date: "2099-12-18", start: "14:00" }];
+  const ctx = { rows, studioName: "Sami's", studioImage: null };
+  // A send that stays out until we say so: the customer leaves meanwhile, so nothing on screen is waiting for it.
+  // Goes through the global fetch, like the page does, so the store builds its own mover.
+  const pending: (() => void)[] = [];
+  let replies: (() => unknown)[] = [];
+  const bodies: { key: string }[] = [];
+  beforeEach(() => {
+    pending.length = 0;
+    bodies.length = 0;
+    replies = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((_u: string, init: RequestInit) => {
+        bodies.push(JSON.parse(String(init.body)));
+        const reply = replies[bodies.length - 1] ?? (() => ({ ok: true, moved }));
+        return new Promise<Response>((res) => pending.push(() => res({ status: 200, json: async () => reply() } as Response)));
+      })
+    );
+  });
+  afterEach(() => vi.unstubAllGlobals());
+  function slowStore(reply: () => unknown = () => ({ ok: true, moved })) {
+    pending.length = 0;
+    bodies.length = 0;
+    replies = [reply];
+    return { store: createMoveStore(), release: () => pending.forEach((r) => r()) };
+  }
+
+  it("AC1/AC5: an answer that lands after leaving is kept, unseen, for that customer; the list is read again", async () => {
+    const { store, release } = slowStore();
+    const reload = vi.fn().mockResolvedValue(true);
+    const sent = store.move("u1", ask(), ctx, reload); // the page is gone: nobody reads this result
+    expect(store.get("u1")).toEqual([]);
+    release();
+    await sent;
+    expect(reload).toHaveBeenCalledTimes(1);
+    expect(store.get("u1")).toEqual([expect.objectContaining({ key: "sami:ZB-1", slug: "sami", bookingNumber: "ZB-1", seen: false, studioName: "Sami's", rows, moved })]);
+  });
+
+  it("an answer that lands while the customer is still on the page is kept as already seen: nobody is told twice", async () => {
+    const { store, release } = slowStore();
+    const sent = store.move("u1", ask(), { ...ctx, onScreen: () => true }, async () => true);
+    release();
+    await sent;
+    expect(store.get("u1")[0].seen).toBe(true);
+  });
+
+  it("a different customer in the same tab has none of it", async () => {
+    const { store, release } = slowStore();
+    const sent = store.move("u1", ask(), ctx, async () => true);
+    release();
+    await sent;
+    expect(store.get("u2")).toEqual([]);
+    expect(store.get("")).toEqual([]);
+  });
+
+  it("shown once: seen takes it out of what a reopened link or the notice offers; dismiss removes it", async () => {
+    const { store, release } = slowStore();
+    const sent = store.move("u1", ask(), ctx, async () => true);
+    release();
+    await sent;
+    store.markSeen("u1", "sami:ZB-1");
+    expect(store.get("u1")[0].seen).toBe(true);
+    store.dismiss("u1", "sami:ZB-1");
+    expect(store.get("u1")).toEqual([]);
+  });
+
+  it("only a move that happened is kept: refused, unconfirmed and signed-out answers are not", async () => {
+    for (const reply of [() => ({ ok: false, code: "TIME_GONE" }), () => "junk"]) {
+      const { store, release } = slowStore(reply);
+      const reload = vi.fn();
+      const sent = store.move("u1", ask(), ctx, reload);
+      release();
+      const { out, synced } = await sent;
+      expect(out.kind).not.toBe("moved");
+      expect(synced).toBeNull();
+      expect(reload).not.toHaveBeenCalled();
+      expect(store.get("u1")).toEqual([]);
+    }
+  });
+
+  it("a same-tab listener hears when the answer lands", async () => {
+    const { store, release } = slowStore();
+    const heard = vi.fn();
+    store.subscribe(heard);
+    const sent = store.move("u1", ask(), ctx, async () => true);
+    release();
+    await sent;
+    expect(heard).toHaveBeenCalled();
+  });
+});
+
+describe("ZMKT-129 round 2 (CodeRabbit on PR #77)", () => {
+  const rows = [{ serviceId: "s1", name: "Brow Lamination", minutes: 60, personId: "t1", personName: "Anita Gurung", price: 2500, date: "2099-12-18", start: "14:00" }];
+  const ctx = { rows, studioName: "Sami's", studioImage: null };
+  const answer = (n: string) => ({ status: 200, json: async () => ({ ok: true, moved: { ...moved, bookingNumber: n } }) }) as Response;
+
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("F4: another customer in the same tab never joins or replays a move that is out: own send, own key, own answer", async () => {
+    const releases: (() => void)[] = [];
+    const bodies: { key: string }[] = [];
+    let n = 0;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((_u: string, init: RequestInit) => {
+        bodies.push(JSON.parse(String(init.body)));
+        const mine = `ZB-${++n}`;
+        return new Promise<Response>((res) => releases.push(() => res(answer(mine))));
+      })
+    );
+    const store = createMoveStore();
+    const a = store.move("userA", ask(), ctx, async () => true);
+    const b = store.move("userB", ask(), ctx, async () => true); // the same ask, while A's is out
+    releases.forEach((r) => r());
+    const [ra, rb] = await Promise.all([a, b]);
+    expect(bodies).toHaveLength(2);
+    expect(bodies[0].key).not.toBe(bodies[1].key);
+    expect(ra.out).toMatchObject({ kind: "moved", moved: { bookingNumber: "ZB-1" } });
+    expect(rb.out).toMatchObject({ kind: "moved", moved: { bookingNumber: "ZB-2" } });
+    expect(store.get("userA")[0].moved.bookingNumber).toBe("ZB-1");
+    expect(store.get("userB")[0].moved.bookingNumber).toBe("ZB-2");
+  });
+
+  it("F4: the same customer's double tap is still one send", async () => {
+    const releases: (() => void)[] = [];
+    const f = vi.fn(() => new Promise<Response>((res) => releases.push(() => res(answer("ZB-1")))));
+    vi.stubGlobal("fetch", f);
+    const store = createMoveStore();
+    const a = store.move("userA", ask(), ctx, async () => true);
+    const b = store.move("userA", ask(), ctx, async () => true);
+    releases.forEach((r) => r());
+    await Promise.all([a, b]);
+    expect(f).toHaveBeenCalledTimes(1);
+  });
+
+  it("F1: when the notice is first shown, the current provider reads the list once; not again", async () => {
+    vi.stubGlobal("fetch", async () => answer("ZB-9"));
+    const store = createMoveStore();
+    await store.move("u1", ask(), ctx, async () => true); // left the page: kept, unseen
+    const reload = vi.fn().mockResolvedValue(true);
+    store.tell("u1", reload);
+    expect(reload).toHaveBeenCalledTimes(1);
+    expect(store.get("u1")[0].seen).toBe(true);
+    store.tell("u1", reload); // a re-render
+    expect(reload).toHaveBeenCalledTimes(1);
+  });
+
+  it("F1: nothing unseen (none kept, another customer's, already seen) reads nothing", async () => {
+    vi.stubGlobal("fetch", async () => answer("ZB-9"));
+    const store = createMoveStore();
+    const reload = vi.fn().mockResolvedValue(true);
+    store.tell("u1", reload);
+    await store.move("u1", ask(), { ...ctx, onScreen: () => true }, async () => true); // seen already: they were on the page
+    store.tell("u1", reload);
+    store.tell("u2", reload);
+    expect(reload).not.toHaveBeenCalled();
   });
 });

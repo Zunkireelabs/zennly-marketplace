@@ -102,7 +102,7 @@ function readVisit(raw: unknown): { lines: Line[]; read: Read } | null {
   return { lines, read: { ...whole, number: numbers || undefined, service: `${rows.length} services` } };
 }
 
-const npr = (n: number) => `NPR ${n.toLocaleString("en-US", { maximumFractionDigits: 2 })}`;
+export const npr = (n: number) => `NPR ${n.toLocaleString("en-US", { maximumFractionDigits: 2 })}`;
 
 export const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 
