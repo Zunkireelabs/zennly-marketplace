@@ -7,10 +7,12 @@ import { CallLink, CancelSheet } from "@/components/account/cancel-sheet";
 import { StatusPill } from "@/components/account/status-pill";
 import { useAuth } from "@/lib/auth/auth-provider";
 import { createCancelStore, previousBookingNumberOf, reasonLine, rescheduleOf, rescheduleReasonLine, selfServiceOf, splitAppointments, type CancelEntry, type Visit } from "@/lib/account/appointments";
+import { moves } from "@/lib/account/reschedule";
 import { bookingDetail, formatLookupDate, formatLookupTimeRange, type DetailRow } from "@/lib/account/studio-lookup";
 
 // Outside the component, so a cancel, its answer and its idempotency key outlive leaving and reopening this page.
 const cancels = createCancelStore();
+const NO_KEYS: string[] = [];
 
 /**
  * Every visit across every studio: Upcoming soonest first, then Past (which holds cancelled ones)
@@ -57,6 +59,18 @@ export default function AppointmentsPage() {
     [results, connectedStudios, cancelled]
   );
   const total = upcoming.length + past.length;
+
+  // ZMKT-129: a move whose answer landed after the customer left the reschedule page. Told once: shown for as long as they stay here.
+  const left = useSyncExternalStore(moves.subscribe, () => moves.get(userId), () => moves.get(userId));
+  const [told, setTold] = useState<{ userId: string; keys: string[] }>({ userId, keys: [] });
+  const toldHere = told.userId === userId ? told.keys : NO_KEYS;
+  // Behind the same switch as the rest of rescheduling: off, nothing is shown and nothing is marked seen.
+  const newlyLeft = rescheduleEnabled ? left.filter((k) => !k.seen && !toldHere.includes(k.key)) : [];
+  if (newlyLeft.length > 0) setTold({ userId, keys: [...toldHere, ...newlyLeft.map((k) => k.key)] });
+  useEffect(() => {
+    if (rescheduleEnabled) moves.tell(userId, reload);
+  }, [left, rescheduleEnabled, userId, reload]);
+  const notices = rescheduleEnabled ? left.filter((k) => toldHere.includes(k.key)) : [];
 
   const mine = opened?.userId === userId ? opened : null;
   if (!mine && !quiet) {
@@ -106,6 +120,27 @@ export default function AppointmentsPage() {
     <section>
       <h1 className="text-3xl font-semibold leading-tight sm:text-4xl">Appointments</h1>
       <p className="mt-2 text-sm text-muted-foreground">Every visit across the studios you&rsquo;ve booked with.</p>
+
+      {notices.map((k) => {
+        const name = connectedStudios.find((s) => s.slug === k.slug)?.name ?? k.studioName;
+        const day = formatLookupDate(k.moved.start.slice(0, 10)) ?? k.moved.start.slice(0, 10);
+        const at = formatLookupTimeRange(k.moved.start.slice(11, 16)) ?? k.moved.start.slice(11, 16);
+        // The list is read again after a move, but may still be the old one: say so, so the old time isn't taken for the truth.
+        const stale = upcoming.some((v) => v.slug === k.slug && v.active.some((r) => String(r.booking_number) === k.bookingNumber));
+        return (
+          <div key={k.key} role="status" className="mt-6 flex flex-col items-start gap-3 rounded-[var(--radius-md)] border border-border bg-muted/60 px-4 py-3 text-sm">
+            <p>{`Your booking at ${name} was moved to ${day}, ${at}. New booking number ${k.moved.bookingNumber}.`}</p>
+            {stale && <p className="text-muted-foreground">Your appointments may take a moment to show the new time.</p>}
+            <button
+              type="button"
+              onClick={() => moves.dismiss(userId, k.key)}
+              className="inline-flex min-h-11 items-center rounded-[var(--radius-full)] border border-border px-5 font-medium transition-colors duration-150 hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2"
+            >
+              Dismiss
+            </button>
+          </div>
+        );
+      })}
 
       {unreachable ? (
         <p className="mt-8 rounded-[var(--radius-md)] border border-border bg-muted/60 px-4 py-3 text-sm text-foreground">
