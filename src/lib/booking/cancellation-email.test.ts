@@ -99,4 +99,16 @@ describe("sendBookingCancellation", () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("nope", { status: 500 })));
     await expect(sendBookingCancellation({ ...BASE, to: "a@example.com", onceKey: "u1:key-3" })).rejects.toThrow("resend 500");
   });
+
+  // ZMKT-133: the key is marked only after Resend accepted, so a failed send stays retryable.
+  it("a send that fails, then the same cancel again: exactly one successful send", async () => {
+    vi.stubEnv("RESEND_API_KEY", "k");
+    const f = vi.fn().mockResolvedValueOnce(new Response("down", { status: 500 })).mockResolvedValue(new Response("{}", { status: 200 }));
+    vi.stubGlobal("fetch", f);
+    const args = { ...BASE, to: "a@example.com", onceKey: "u1:key-retry" };
+    await expect(sendBookingCancellation(args)).rejects.toThrow("resend 500");
+    await sendBookingCancellation(args);
+    expect(f).toHaveBeenCalledTimes(2);
+    expect((await Promise.all(f.mock.results.map((r) => r.value))).filter((r: Response) => r.ok)).toHaveLength(1);
+  });
 });

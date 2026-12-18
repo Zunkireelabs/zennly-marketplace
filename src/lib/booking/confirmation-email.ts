@@ -294,16 +294,11 @@ export async function fetchBranchLines(branchId: string): Promise<{ name: string
  */
 const SENT_MAX = 500;
 const sent = new Set<string>();
-/** Check-only and mark, for a caller that marks only after the send worked (ZMKT-132). Same set and cap as alreadySent. */
+/** Check, then mark only after the send worked (ZMKT-132, ZMKT-133): a failed send must stay retryable. */
 export const wasSent = (id: string): boolean => sent.has(id);
 export function markSent(id: string): void {
   sent.add(id);
   if (sent.size > SENT_MAX) sent.delete(sent.values().next().value as string);
-}
-export function alreadySent(id: string): boolean {
-  if (wasSent(id)) return true;
-  markSent(id);
-  return false;
 }
 
 /** The studio's online-cancel cutoff, from the same anon read the booking pages use. null on any failure. */
@@ -350,7 +345,7 @@ export type SendArgs = ConfirmationInput & { clientRequestId: string; branchId?:
 export async function sendBookingConfirmation(args: SendArgs): Promise<void> {
   const to = str(args.to);
   if (!to) return;
-  if (alreadySent(args.clientRequestId)) return;
+  if (wasSent(args.clientRequestId)) return;
 
   const cutoff = args.orgSlug ? fetchCancelCutoff(args.orgSlug) : null; // alongside the reads below
   let { branchName, branchAddress } = args;
@@ -363,6 +358,7 @@ export async function sendBookingConfirmation(args: SendArgs): Promise<void> {
   const staffNames = named && args.orgSlug && args.branchId ? await fetchStaffNames(args.orgSlug, args.branchId) : args.staffNames;
   const message = renderBookingConfirmation({ ...args, branchName, branchAddress, staffNames, cancelCutoffHours: await cutoff });
   await deliver(to, message, "booking confirmation");
+  markSent(args.clientRequestId); // only after it worked: a failed send must stay retryable on a replay
 }
 
 export async function deliver(to: string, { subject, html, text }: { subject: string; html: string; text: string }, what: string, idempotencyKey?: string): Promise<void> {

@@ -124,6 +124,17 @@ describe("sendBookingConfirmation", () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("nope", { status: 422 })));
     await expect(sendBookingConfirmation({ ...args, clientRequestId: "req-422" })).rejects.toThrow(/resend 422/);
   });
+
+  // ZMKT-133: the request id is marked only after Resend accepted, so a failed send stays retryable.
+  it("a send that fails, then the same request again: exactly one successful send", async () => {
+    vi.stubEnv("RESEND_API_KEY", "k");
+    const f = vi.fn().mockResolvedValueOnce(new Response("down", { status: 500 })).mockResolvedValue(new Response("{}", { status: 200 }));
+    vi.stubGlobal("fetch", f);
+    await expect(sendBookingConfirmation({ ...args, clientRequestId: "req-retry" })).rejects.toThrow(/resend 500/);
+    await sendBookingConfirmation({ ...args, clientRequestId: "req-retry" });
+    expect(f).toHaveBeenCalledTimes(2);
+    expect((await Promise.all(f.mock.results.map((r) => r.value))).filter((r: Response) => r.ok)).toHaveLength(1);
+  });
 });
 
 describe("fetchBranchLines", () => {

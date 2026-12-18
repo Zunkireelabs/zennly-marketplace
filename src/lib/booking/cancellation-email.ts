@@ -1,6 +1,6 @@
 import "server-only";
 import { formatLookupDate, formatLookupTimeRange } from "@/lib/account/studio-lookup";
-import { alreadySent, deliver, dur, emailHtml, esc, fetchBranchLines, firstNameOf, labelTd, readBooking, rule, str, sub, valueTd } from "./confirmation-email";
+import { deliver, dur, emailHtml, esc, fetchBranchLines, firstNameOf, labelTd, markSent, readBooking, rule, str, sub, valueTd, wasSent } from "./confirmation-email";
 
 /**
  * ZMKT-110: the "your booking is cancelled" email. Same look and rules as confirmation-email.ts: sent after
@@ -95,7 +95,8 @@ export async function sendBookingCancellation(
   const to = str(args.to);
   if (!to) return;
   // The in-memory guard stops a repeat on this instance; Resend's Idempotency-Key stops one after a restart (24h, max 256 chars).
-  if (alreadySent(`cancel:${args.onceKey}`)) return;
+  if (wasSent(`cancel:${args.onceKey}`)) return;
   const lines = args.branchId ? await fetchBranchLines(args.branchId) : null;
   await deliver(to, renderBookingCancellation({ ...args, branchName: str(args.branchName) ?? lines?.name, branchAddress: lines?.address }), "booking cancellation", `booking-cancel/${args.onceKey}`.slice(0, 256));
+  markSent(`cancel:${args.onceKey}`); // only after it worked: a failed send must stay retryable on a replay
 }
