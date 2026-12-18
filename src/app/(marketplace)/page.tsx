@@ -27,9 +27,9 @@ const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://zennly.io";
 // or structured data after the move; this restores them. The Organization @id and the
 // disambiguation are the SAME ones /businesses publishes, so the entity stays one entity.
 export const metadata: Metadata = {
-  title: { absolute: "Zennly: book spas, salons and wellness studios" },
+  title: { absolute: "Zennly: book spas, salons and massage in Kathmandu" },
   description:
-    "Find and book spas, salons and wellness studios on Zennly. Curated providers, real reviews, booked in seconds. Software for businesses too.",
+    "Book Thai massage, facials, lashes, brows, nails and hair at spas and salons in Kathmandu and Lalitpur. See prices in NPR and book online on Zennly.",
   alternates: { canonical: SITE_URL },
   openGraph: {
     type: "website",

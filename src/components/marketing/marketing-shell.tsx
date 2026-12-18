@@ -5,6 +5,22 @@ import { jsonLdText } from "./page-head";
 const FONTS_HREF =
   "https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,400&family=Baloo+2:wght@600;700;800&family=JetBrains+Mono:wght@400;500&family=Inter+Tight:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Instrument+Serif:ital@0;1&display=swap";
 
+/**
+ * One white footer on every business page, like the homepage's. The shared stylesheet still paints the
+ * footer black (#0C0D0C) unless a page opts in, and the cookie, privacy, terms and demo pages never did.
+ * Same values as `.fd-page--palette` in marketing/src/assets/css/main.css; lower specificity than the
+ * pages' own footer rules, so those keep working.
+ */
+const WHITE_FOOTER_CSS = `
+body .v2-site-footer{--f-text:var(--v2-ink); --f-soft:rgba(46,25,25,.56); --f-line:rgba(46,25,25,.10); background:#fff;}
+body .v2-footer-logo-img{filter:none;}
+body .v2-footer-btn--primary{background:var(--v2-cta); color:#fff !important;}
+body .v2-footer-btn--primary:hover{background:var(--v2-cta-hover);}
+body .v2-footer-btn--ghost{background:var(--v2-cta-soft); color:var(--v2-ink);}
+body .v2-footer-btn--ghost:hover{background:rgba(46,25,25,.10);}
+body .v2-footer-grid--small .v2-footer-link{color:rgba(46,25,25,.86);}
+`;
+
 /** Same inline snippet base.njk emitted (kept as the exact text, so GA sees what it always saw). */
 const GTAG_INLINE = `
     window.dataLayer = window.dataLayer || [];
@@ -67,6 +83,7 @@ export function MarketingShell({
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
         <link href={FONTS_HREF} rel="stylesheet" />
         <link rel="stylesheet" href={marketingPath("/assets/css/tailwind.css?v=47")} />
+        <style dangerouslySetInnerHTML={{ __html: WHITE_FOOTER_CSS }} />
         {headCss ? <style dangerouslySetInnerHTML={{ __html: headCss }} /> : null}
       </head>
       <body className={bodyClass} suppressHydrationWarning>

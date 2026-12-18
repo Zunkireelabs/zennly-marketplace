@@ -5,7 +5,7 @@ const base = { name: "Sami's Brow and Lashes", modality: "Lashes & Brows", locat
 
 describe("studioSummary", () => {
   it("names the studio, its kind and where it is", () => {
-    expect(studioSummary(base as never)).toBe("Sami's Brow and Lashes is a lashes & brows in Kathmandu. You can see details and book on Zennly.");
+    expect(studioSummary(base as never)).toBe("Sami's Brow and Lashes is a lashes & brows in Kathmandu. See prices and book an appointment on Zennly.");
   });
   it("lists up to three categories and the service count", () => {
     const s = studioSummary({ ...base, serviceCategories: ["Lashes", "Brows", "Mani & Pedi", "Facials"], services: [1, 2, 3] } as never);

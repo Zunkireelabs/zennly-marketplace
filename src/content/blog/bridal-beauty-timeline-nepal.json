@@ -70,7 +70,7 @@
   {
    "h2": "Nails and threading",
    "body": [
-    "Nails go last because chips and grown-out edges show. Sami's Brow and Lashes lists a Classic Manicure at NPR 1,500 (45 minutes), a Classic Pedicure at NPR 2,000 (60 minutes) and Soft Gel at NPR 1,500 (60 minutes). Nuad Thai Spa lists gel polish at NPR 2,000 (45 minutes).",
+    "Nails go last because chips and grown-out edges show. Sami's Brow and Lashes lists a Classic Manicure at NPR 1,500 (45 minutes), a Classic Pedicure at NPR 2,000 (60 minutes) and Soft Gel at NPR 1,350 (60 minutes). Nuad Thai Spa lists gel polish at NPR 2,000 (45 minutes).",
     "For face threading, Nuad Thai Spa lists eyebrows at NPR 200 (10 minutes), and Sami's lists full face threading at NPR 599 (30 minutes) as an add-on. Do threading a few days before rather than on the day, in case of redness."
    ]
   },
@@ -105,6 +105,8 @@
   }
  ],
  "studios": ["sami-s-brow-and-lashes", "nuad-thai-spa"],
- "related": ["lash-extensions-price-kathmandu", "gel-nails-price-kathmandu", "brow-lamination-kathmandu"],
+ "related": ["lash-extensions-price-kathmandu", "gel-nails-price-kathmandu", "brow-lamination-kathmandu",
+  "pre-wedding-spa-package-kathmandu"
+ ],
  "sources": []
 }

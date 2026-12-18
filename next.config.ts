@@ -91,7 +91,10 @@ const MOVED_MARKETING_PREFIXES = deriveMarketingPrefixes();
 
 // `permanent: true` is a 308, not a 301: it is the permanent redirect that preserves the
 // request method. Search engines treat it the same as a 301 for canonicalization.
-const marketingRedirects = MOVED_MARKETING_PREFIXES.map((prefix) => ({
+// The business blog is now a Next route (src/app/.../businesses/blog), so public/businesses/ has no
+// blog/ folder and the derived list above no longer covers the old /blog/<post> URLs that Google
+// still lists. The customer blog is /blogs (plural), so /blog has no marketplace route to shadow.
+const marketingRedirects = [...new Set([...MOVED_MARKETING_PREFIXES, "blog"])].map((prefix) => ({
   source: `/${prefix}/:path*`,
   destination: `/businesses/${prefix}/:path*`,
   permanent: true,

@@ -54,6 +54,7 @@ const visitOf = (n: string) => {
 
 const PAID_MOVE = "This booking has a payment on it, so the studio has to move it for you.";
 const PAID_CANCEL = "This booking has a payment on it, so the studio has to cancel it for you.";
+const PAID_BOTH = "This booking has a payment on it, so the studio has to cancel or move it for you.";
 
 beforeEach(async () => {
   vi.useFakeTimers({ now: NOW, toFake: ["Date"] });
@@ -116,8 +117,9 @@ describe("Appointments card against the real migration-524 reply (ZMKT-123)", ()
       const html = render([n]);
       expect(html).not.toContain(">Reschedule</a>");
       expect(html).not.toContain("Cancel booking");
-      expect(html).toContain(PAID_MOVE);
-      expect(html).toContain(PAID_CANCEL);
+      expect(html).toContain(PAID_BOTH);
+      expect(html).not.toContain(PAID_MOVE);
+      expect(html).not.toContain(PAID_CANCEL);
       expect(html.match(/Contact Fixture Spa/g)).toHaveLength(1);
       expect(html.match(/href="tel:\+977 ?1 ?5550100|href="tel:/g)).toHaveLength(1);
       expect(rescheduleInfoOf(visitOf(n).visit)).toMatchObject({ allowed: false, reason: "PAID" });
