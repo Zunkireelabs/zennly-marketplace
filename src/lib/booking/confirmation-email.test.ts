@@ -115,8 +115,16 @@ describe("sendBookingConfirmation", () => {
     expect(f).toHaveBeenCalledTimes(1);
     expect(f.mock.calls[0][0]).toBe("https://api.resend.com/emails");
     expect(JSON.parse(f.mock.calls[0][1].body).to).toEqual(["a@example.com"]);
-    // ZMKT-113: only the cancellation email sends an Idempotency-Key.
-    expect(f.mock.calls[0][1].headers).toStrictEqual({ Authorization: "Bearer k", "Content-Type": "application/json" });
+    // ZMKT-133: Resend dedupes a replay after a lost answer, as the cancellation email does.
+    expect(f.mock.calls[0][1].headers).toStrictEqual({ Authorization: "Bearer k", "Content-Type": "application/json", "Idempotency-Key": "booking-confirm/req-dup" });
+  });
+
+  it("the Idempotency-Key is cut to Resend's 256 characters", async () => {
+    vi.stubEnv("RESEND_API_KEY", "k");
+    const f = vi.fn().mockResolvedValue(new Response("{}", { status: 200 }));
+    vi.stubGlobal("fetch", f);
+    await sendBookingConfirmation({ ...args, clientRequestId: "x".repeat(300) });
+    expect(f.mock.calls[0][1].headers["Idempotency-Key"]).toBe(`booking-confirm/${"x".repeat(300)}`.slice(0, 256));
   });
 
   it("a Resend error rejects (the route catches it)", async () => {

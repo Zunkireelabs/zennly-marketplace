@@ -362,7 +362,7 @@ export async function sendBookingConfirmation(args: SendArgs): Promise<void> {
     const named = readVisit(args.booking)?.lines.some((l) => l.therapistId);
     const staffNames = named && args.orgSlug && args.branchId ? await fetchStaffNames(args.orgSlug, args.branchId) : args.staffNames;
     const message = renderBookingConfirmation({ ...args, branchName, branchAddress, staffNames, cancelCutoffHours: await cutoff });
-    await deliver(to, message, "booking confirmation");
+    await deliver(to, message, "booking confirmation", `booking-confirm/${args.clientRequestId}`.slice(0, 256));
   } catch (e) {
     releaseSend(args.clientRequestId); // a failed send must stay retryable on a replay
     throw e;
