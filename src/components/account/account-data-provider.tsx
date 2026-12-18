@@ -2,7 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { useAuth } from "@/lib/auth/auth-provider";
-import { createReloader } from "@/lib/account/history-reload";
+import { createReloader, reloadStudios } from "@/lib/account/history-reload";
 import type { LookupResult } from "@/lib/account/studio-lookup";
 
 export type ConnectedStudio = { slug: string; name: string; city: string; image: string };
@@ -134,29 +134,19 @@ export function AccountDataProvider({
   const [reloader] = useState(createReloader);
   const reload = useCallback(() => {
     const forUserId = userId;
-    return reloader<Record<string, LookupResult>>(
-      () =>
-        connectedStudios.length === 0
-          ? Promise.resolve({})
-          : fetch("/api/account/studio-history", {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ providerSlugs: connectedStudios.map((s) => s.slug) }),
-            })
-              .then((res) => (res.ok ? res.json() : null))
-              .then((json) => (json?.ok && json.data ? (json.data as Record<string, LookupResult>) : null)),
-      (fresh) =>
-        setResults((prev) =>
-          Object.fromEntries(
-            connectedStudios.flatMap(({ slug }) => {
-              const next = fresh[slug]?.reachable ? fresh[slug] : (prev?.[slug] ?? fresh[slug]);
-              return next ? [[slug, next]] : [];
-            })
-          )
-        ),
-      () => activeUserId.current === forUserId,
-      // An unreachable or missing studio kept its old data above; that is not a refresh.
-      (fresh) => connectedStudios.every(({ slug }) => fresh[slug]?.reachable)
+    return reloadStudios(
+      reloader,
+      connectedStudios.map((s) => s.slug),
+      (providerSlugs) =>
+        fetch("/api/account/studio-history", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ providerSlugs }),
+        })
+          .then((res) => (res.ok ? res.json() : null))
+          .then((json) => (json?.ok && json.data ? (json.data as Record<string, LookupResult>) : null)),
+      setResults,
+      () => activeUserId.current === forUserId
     );
   }, [reloader, connectedStudios, userId]);
 
