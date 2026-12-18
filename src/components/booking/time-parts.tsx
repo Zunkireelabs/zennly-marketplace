@@ -21,9 +21,12 @@ export function DayStrip({
   activeISO,
   markFor,
   onChoose,
+  currentISO,
 }: {
   days: SoloDay[];
   activeISO: string;
+  /** ZMKT-125: the day a booking being moved is on now, outlined. */
+  currentISO?: string;
   /** "Closed" or "Full"; null = can be booked. */
   markFor: (day: SoloDay) => "Closed" | "Full" | null;
   onChoose: (date: string) => void;
@@ -39,7 +42,7 @@ export function DayStrip({
             <button
               type="button"
               aria-pressed={selected}
-              aria-label={`${dateLabel(d.date)}${mark ? `, ${mark.toLowerCase()}` : ""}`}
+              aria-label={`${dateLabel(d.date)}${mark ? `, ${mark.toLowerCase()}` : ""}${d.date === currentISO ? ", your booking now" : ""}`}
               onClick={() => onChoose(d.date)}
               className={`flex w-16 flex-col items-center gap-0.5 rounded-[var(--radius-md)] border px-2 py-2.5 transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent ${
                 selected
@@ -47,7 +50,7 @@ export function DayStrip({
                   : mark
                     ? "border-border bg-muted text-muted-foreground"
                     : "border-border bg-card hover:border-foreground/40"
-              }`}
+              }${!selected && d.date === currentISO ? " border-foreground" : ""}`}
             >
               <span className="font-[family-name:var(--font-inter)] text-[11px] font-semibold uppercase tracking-[0.06em]">{p.weekday}</span>
               <span className="text-lg font-semibold tabular-nums">{p.day}</span>

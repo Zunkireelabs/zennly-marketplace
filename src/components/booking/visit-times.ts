@@ -21,20 +21,28 @@ import {
   fetchEngineGenderHeadcount,
   fetchEngineOpenAnyTimes,
   fetchEngineTherapistWindow,
+  type AvailabilityReader,
   type EngineTherapist,
 } from "@/lib/booking/engine-data";
 import type { useEngineBooking } from "@/lib/booking/use-engine-booking";
 
 /** ZMKT-83: free times for a several-service visit. The single-service flow keeps its own reads (A2). */
 
+/** The booking pages' busy-time reads: bookX's public ones. Wrapped, so each is looked up when it is called. */
+const publicReader: AvailabilityReader = {
+  therapistWindow: (...a) => fetchEngineTherapistWindow(...a),
+  branchWindow: (...a) => fetchEngineAvailabilityWindow(...a),
+  openTimes: (...a) => fetchEngineOpenAnyTimes(...a),
+};
+
 /** null = a read failed: no times are offered. */
-async function readWindow(orgSlug: string, branchId: string, start: string, end: string, services: { id: string; minutes: number }[], staffOn: boolean) {
+async function readWindow(reader: AvailabilityReader, orgSlug: string, branchId: string, start: string, end: string, services: { id: string; minutes: number }[], staffOn: boolean) {
   const [windows, closedRanges, hours, busy, headcounts] = await Promise.all([
     // Once per service: bookX's "no_staff" starts depend on the service and its duration.
-    Promise.all(services.map((s) => fetchEngineAvailabilityWindow(branchId, start, end, { serviceId: s.id, durationMinutes: s.minutes }))),
+    Promise.all(services.map((s) => reader.branchWindow(branchId, start, end, { serviceId: s.id, durationMinutes: s.minutes }))),
     fetchEngineClosedRanges(branchId, start, end),
     fetchEngineBranchHours(branchId),
-    fetchEngineTherapistWindow(orgSlug, branchId, start, end),
+    reader.therapistWindow(orgSlug, branchId, start, end),
     // A16: the gender headcount only matters where the customer can't choose.
     staffOn ? null : Promise.all(services.map((s) => fetchEngineGenderHeadcount(orgSlug, branchId, s.id))),
   ]);
@@ -97,17 +105,17 @@ export function tipStands(tip: SmartTip, open: readonly string[] | null | undefi
 }
 
 /** bookX's answer to one openTimesKey question. null = couldn't be read; undefined = none yet, or nothing asked. */
-function useOpenTimes(key: string | null): string[] | null | undefined {
+function useOpenTimes(key: string | null, reader: AvailabilityReader): string[] | null | undefined {
   const [got, setGot] = useState<{ key: string; times: string[] | null } | null>(null);
   useEffect(() => {
     if (!key) return;
     let cancelled = false;
     const [org, branch, day, asked, step] = JSON.parse(key) as [string, string, string, { serviceId: string; therapistId: string | null }[], 15 | 30];
-    fetchEngineOpenAnyTimes(org, branch, day, asked, step).then((times) => !cancelled && setGot({ key, times }));
+    reader.openTimes(org, branch, day, asked, step).then((times) => !cancelled && setGot({ key, times }));
     return () => {
       cancelled = true;
     };
-  }, [key]);
+  }, [key, reader]);
   return got && got.key === key ? got.times : undefined;
 }
 
@@ -122,6 +130,7 @@ export function useVisitTimes({
   time,
   picking,
   refused,
+  reader = publicReader,
 }: {
   engine: ReturnType<typeof useEngineBooking>;
   orgSlug: string | undefined;
@@ -136,6 +145,8 @@ export function useVisitTimes({
   picking: boolean;
   /** The date of a booking just refused on Confirm. */
   refused: string | undefined;
+  /** ZMKT-125: where busy times come from. Must keep its identity between renders. The booking pages use the public reads. */
+  reader?: AvailabilityReader;
 }) {
   const staffOn = engine.showStaffSelection;
   const branch = engine.selectedBranch;
@@ -155,11 +166,11 @@ export function useVisitTimes({
       const at = s.lastIndexOf(":");
       return { id: s.slice(0, at), minutes: Number(s.slice(at + 1)) };
     });
-    readWindow(orgSlug, branchId, minISO, maxISO, picked, staffOn).then((data) => !cancelled && setRead({ key, data }));
+    readWindow(reader, orgSlug, branchId, minISO, maxISO, picked, staffOn).then((data) => !cancelled && setRead({ key, data }));
     return () => {
       cancelled = true;
     };
-  }, [key, orgSlug, branchId, services, minISO, maxISO, staffOn]);
+  }, [key, orgSlug, branchId, services, minISO, maxISO, staffOn, reader]);
   /** undefined = loading, null = couldn't be read. */
   const data = read && read.key === key ? read.data : undefined;
 
@@ -208,7 +219,7 @@ export function useVisitTimes({
   const askISO = picking ? dayISO : refused;
   const openKey =
     askISO && days && orgSlug && branchId ? openTimesKey(orgSlug, branchId, days.find((d) => d.date === askISO), rows, tick, Boolean(tips.get(askISO))) : null;
-  const answer = useOpenTimes(openKey);
+  const answer = useOpenTimes(openKey, reader);
   const asking = openKey !== null && answer === undefined;
   const shownList = picking ? (answer ?? null) : null;
   const offered = useMemo(() => (days && shownList ? onlyOpen(days, dayISO, shownList) : days), [days, shownList, dayISO]);
@@ -218,7 +229,7 @@ export function useVisitTimes({
   // Only once the current rows are answered, so there is one tip to ask about.
   const tip = picking && !asking ? (listTips.get(dayISO) ?? null) : null;
   const tipKey = tip && orgSlug && branchId ? openTimesKey(orgSlug, branchId, days?.find((d) => d.date === dayISO), tipRows(rows, tip), tick, true) : null;
-  const tipAnswer = useOpenTimes(tipKey);
+  const tipAnswer = useOpenTimes(tipKey, reader);
   const offeredTips = tip && !tipStands(tip, tipAnswer) ? new Map(listTips).set(dayISO, null) : listTips;
   // For refusalDays. No list to hold to: no Any row, or something couldn't be read.
   const refusedOpen =

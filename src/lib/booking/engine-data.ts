@@ -211,6 +211,19 @@ async function rpcRange<T>(
   return a && b ? [...a, ...b] : null;
 }
 
+/** ZMKT-125: the fixed chunks (at most 30 days each, sized evenly) a long range is read in. Shared with the reschedule reads. */
+export function dateChunks(start: string, end: string): [string, string][] {
+  const days = Math.round((Date.parse(end) - Date.parse(start)) / 864e5) + 1;
+  const n = Math.max(1, Math.ceil(days / CHUNK_DAYS));
+  const chunks: [string, string][] = [];
+  for (let i = 0, from = start; i < n; i++) {
+    const size = Math.floor(days / n) + (i < days % n ? 1 : 0); // the first (days % n) chunks take one extra day
+    chunks.push([from, addDays(from, size - 1)]);
+    from = addDays(from, size);
+  }
+  return chunks;
+}
+
 /**
  * bookX works out the whole window before it cuts, so one long call costs full price: read fixed
  * chunks of at most 30 days instead (n = ceil(days / 30), sized evenly), at most 4 at a time.
@@ -225,14 +238,7 @@ async function rpcOverDates<T>(
   start: string,
   end: string
 ): Promise<T[] | null> {
-  const days = Math.round((Date.parse(end) - Date.parse(start)) / 864e5) + 1;
-  const n = Math.max(1, Math.ceil(days / CHUNK_DAYS));
-  const chunks: [string, string][] = [];
-  for (let i = 0, from = start; i < n; i++) {
-    const size = Math.floor(days / n) + (i < days % n ? 1 : 0); // the first (days % n) chunks take one extra day
-    chunks.push([from, addDays(from, size - 1)]);
-    from = addDays(from, size);
-  }
+  const chunks = dateChunks(start, end);
   const out: (T[] | null)[] = [];
   let next = 0;
   let failed = false;
@@ -335,6 +341,14 @@ export async function fetchEngineAvailabilityWindow(
   // null = couldn't be read (ZMKT-55): a failed bookings read must never look like "no bookings",
   // which would offer times that are already taken.
   if (rooms === null || bookingRows === null) return null;
+  return toAvailabilityWindow(rooms, bookingRows);
+}
+
+/** ZMKT-125: the branch's range rows (from the public read or the reschedule route) as the window the slot code reads. */
+export function toAvailabilityWindow(
+  rooms: EngineRoom[],
+  bookingRows: (EngineBooking & { source?: string })[]
+): { rooms: EngineRoom[]; bookings: EngineBooking[]; noStaffStarts: NoStaffStarts } {
   // 'no_staff' rows are start times, not busy intervals: keep them out of the occupancy maps.
   const noStaffStarts: NoStaffStarts = new Set();
   const bookings: EngineBooking[] = [];
@@ -548,3 +562,14 @@ export async function fetchEngineOpenAnyTimes(
   }
   return times;
 }
+
+/**
+ * ZMKT-125: the three reads that say when people are busy, as one object. The booking pages use the public ones
+ * (visit-times.ts); the reschedule page passes its own (reschedule-reader.ts), which go through our route so the
+ * customer's own visit never blocks its own times. Nothing else about the Time step differs.
+ */
+export type AvailabilityReader = {
+  therapistWindow: typeof fetchEngineTherapistWindow;
+  branchWindow: typeof fetchEngineAvailabilityWindow;
+  openTimes: typeof fetchEngineOpenAnyTimes;
+};
