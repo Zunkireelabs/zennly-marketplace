@@ -4,10 +4,11 @@ import type { LookupRow } from "@/lib/account/studio-lookup";
 
 let bookings: LookupRow[] = [];
 let userId = "u1";
+let enabled = true;
 vi.mock("@/components/account/account-data-provider", () => ({
   useStudioHistory: () => ({
     connectedStudios: [studio],
-    rescheduleEnabled: true,
+    rescheduleEnabled: enabled,
     results: { s: { reachable: true, bookings } },
     loading: false,
     unreachable: false,
@@ -38,6 +39,7 @@ const render = () => {
 beforeEach(() => {
   bookings = [row("BK-9", "2027-04-23")];
   userId = "u1";
+  enabled = true;
 });
 afterEach(() => {
   for (const u of ["u1", "u2"]) for (const k of moves.get(u)) moves.dismiss(u, k.key);
@@ -75,5 +77,13 @@ describe("Appointments: the notice for a move that landed after leaving (ZMKT-12
     await moveAndLeave("u1");
     moves.markSeen("u1", "s:BK-2");
     expect(render()).not.toContain("was moved to");
+  });
+
+  it("F2: with the reschedule switch off, no notice shows (and none is announced) even though a move was kept", async () => {
+    await moveAndLeave("u1");
+    enabled = false;
+    expect(render()).not.toContain("was moved to");
+    enabled = true;
+    expect(render()).toContain("was moved to"); // not lost: it shows when the switch is on
   });
 });

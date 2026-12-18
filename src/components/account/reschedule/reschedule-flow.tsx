@@ -87,7 +87,7 @@ export function RescheduleFlow({ slug, bookingNumber, provider, seed }: { slug: 
   const at = kept ?? found;
 
   // Before anything that reads the list: the number this link is for is no longer in it.
-  if (heldHere) return <KeptDone entry={heldHere} userId={userId} />;
+  if (heldHere) return <KeptDone key={`${slug}:${bookingNumber}`} entry={heldHere} userId={userId} />;
 
   if (!provider) return <Calm title="We couldn’t find that studio">This link doesn’t point to a studio you can reschedule with.</Calm>;
   if (results === null || (results !== undefined && at === undefined)) return <p className="text-sm text-muted-foreground">Loading your booking…</p>;

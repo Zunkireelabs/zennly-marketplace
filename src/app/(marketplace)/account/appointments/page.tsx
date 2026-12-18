@@ -64,12 +64,13 @@ export default function AppointmentsPage() {
   const left = useSyncExternalStore(moves.subscribe, () => moves.get(userId), () => moves.get(userId));
   const [told, setTold] = useState<{ userId: string; keys: string[] }>({ userId, keys: [] });
   const toldHere = told.userId === userId ? told.keys : NO_KEYS;
-  const newlyLeft = left.filter((k) => !k.seen && !toldHere.includes(k.key));
+  // Behind the same switch as the rest of rescheduling: off, nothing is shown and nothing is marked seen.
+  const newlyLeft = rescheduleEnabled ? left.filter((k) => !k.seen && !toldHere.includes(k.key)) : [];
   if (newlyLeft.length > 0) setTold({ userId, keys: [...toldHere, ...newlyLeft.map((k) => k.key)] });
   useEffect(() => {
-    for (const key of toldHere) moves.markSeen(userId, key);
-  }, [toldHere, userId]);
-  const notices = left.filter((k) => toldHere.includes(k.key));
+    if (rescheduleEnabled) moves.tell(userId, reload);
+  }, [left, rescheduleEnabled, userId, reload]);
+  const notices = rescheduleEnabled ? left.filter((k) => toldHere.includes(k.key)) : [];
 
   const mine = opened?.userId === userId ? opened : null;
   if (!mine && !quiet) {

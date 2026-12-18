@@ -214,7 +214,10 @@ const NO_MOVES: readonly KeptMove[] = [];
  * send outlives the page, so an answer that lands after the customer left is still recorded, and Appointments is still
  * asked to read the list again. Nothing here is React: the page reads it with useSyncExternalStore.
  */
-export function createMoveStore(mover: ReturnType<typeof createMover> = createMover()) {
+export function createMoveStore() {
+  // One mover per customer: its dedupe and idempotency keys must never be shared with whoever signs in next on the tab.
+  const movers = new Map<string, ReturnType<typeof createMover>>();
+  const moverOf = (userId: string) => movers.get(userId) ?? movers.set(userId, createMover()).get(userId)!;
   const kept = new Map<string, readonly KeptMove[]>();
   const listeners = new Set<() => void>();
   const set = (userId: string, list: readonly KeptMove[]) => {
@@ -240,7 +243,7 @@ export function createMoveStore(mover: ReturnType<typeof createMover> = createMo
       ctx: { rows: BookedRow[]; studioName: string; studioImage: string | null; onScreen?: () => boolean },
       reload: () => Promise<boolean>
     ): Promise<{ out: MoveOutcome; synced: Promise<boolean> | null }> {
-      const out = await mover.move(input);
+      const out = await moverOf(userId).move(input);
       if (out.kind !== "moved") return { out, synced: null };
       const key = `${input.studio}:${input.bookingNumber}`;
       // Told already when the customer is still on the page that shows the answer; unseen when they left.
@@ -249,6 +252,16 @@ export function createMoveStore(mover: ReturnType<typeof createMover> = createMo
       return { out, synced: reload().catch(() => false) };
     },
     markSeen: (userId: string, key: string) => patch(userId, key, { seen: true }),
+    /**
+     * Appointments is showing what was kept: mark it all seen, and read the list again with the provider that is mounted NOW
+     * (the reload a move captured belongs to the provider of the page it was sent from, which may be gone).
+     */
+    tell(userId: string, reload: () => Promise<boolean>) {
+      const list = kept.get(userId) ?? NO_MOVES;
+      if (list.every((k) => k.seen)) return;
+      set(userId, list.map((k) => ({ ...k, seen: true })));
+      void reload().catch(() => false);
+    },
     dismiss: (userId: string, key: string) => patch(userId, key, null),
   };
 }
