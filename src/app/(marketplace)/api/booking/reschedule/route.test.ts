@@ -341,14 +341,35 @@ describe("AC3 every answer, as the contract says", () => {
     [404, "<html>", "UNAVAILABLE", 503],
     [400, { error_code: "MISSING_FIELD", message: "x" }, "BAD_INPUT", 400],
     [401, { error_code: "UNAUTHORIZED" }, "UNAVAILABLE", 503],
-    [500, { error_code: "UNEXPECTED_ERROR" }, "UNAVAILABLE", 503],
-    [500, { error_code: "SERVER_MISCONFIGURED" }, "UNAVAILABLE", 503],
     [200, { success: false, error_code: "SOMETHING_NEW" }, "UNAVAILABLE", 503],
   ])("bookX %i %j → %s (HTTP %i)", async (status, body, code, httpStatus) => {
     bookx.mockImplementation(async () => new Response(typeof body === "string" ? body : JSON.stringify(body), { status }));
     const res = await call();
     expect([res.status, await res.json()]).toEqual([httpStatus, { ok: false, code }]);
     expect(bookx).toHaveBeenCalledTimes(1);
+  });
+
+  // ZMKT-132: a 5xx on a write can't prove nothing changed, so a move answers like a lost reply; a read has nothing to lose.
+  it.each([{ error_code: "UNEXPECTED_ERROR" }, { error_code: "SERVER_MISCONFIGURED" }])("a move with bookX 500 %j: a body with no code (can't tell), asked once", async (body) => {
+    bookx.mockImplementation(async () => json(body, 500));
+    const res = await call();
+    expect([res.status, await res.json()]).toEqual([502, { ok: false }]);
+    expect(bookx).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ["busy_times", () => BUSY()],
+    ["branch_busy", () => BUSY({ action: "branch_busy" })],
+    ["open_times", () => ({ studio: "samis", bookingNumber: "BK-1", action: "open_times", branchId: BRANCH, date: "2026-12-22", rows: [{ serviceId: SERVICE, therapistId: null }] })],
+  ])("a read (%s) with bookX 500 stays UNAVAILABLE", async (_, body) => {
+    bookx.mockImplementation(async () => json({ error_code: "UNEXPECTED_ERROR" }, 500));
+    const res = await call(body());
+    expect([res.status, await res.json()]).toEqual([503, { ok: false, code: "UNAVAILABLE" }]);
+  });
+
+  it("a move with bookX 401 stays UNAVAILABLE", async () => {
+    bookx.mockImplementation(async () => json({ error_code: "UNAUTHORIZED" }, 401));
+    expect((await (await call()).json()).code).toBe("UNAVAILABLE");
   });
 
   it.each([
@@ -641,6 +662,16 @@ describe("AC7 the email", () => {
     expect(resend).not.toHaveBeenCalled();
   });
 
+  it("Resend fails on the first send, then the same move is asked again: the customer gets exactly one email", async () => {
+    resend.mockImplementationOnce(async () => json({}, 500));
+    await call();
+    await settle();
+    await call();
+    await settle();
+    expect(resend).toHaveBeenCalledTimes(2);
+    expect(await Promise.all(resend.mock.results.map((r) => r.value)).then((r) => r.filter((x) => x.ok).length)).toBe(1);
+  });
+
   it("the same move twice sends one email (once-key)", async () => {
     await call();
     await call();
@@ -699,7 +730,6 @@ describe("the screens read these answers the way they were built to", () => {
 
   it.each([
     ["503 RETRY twice", () => retry(), "RETRY"],
-    ["bookX 500", () => json({ error_code: "UNEXPECTED_ERROR" }, 500), "UNAVAILABLE"],
     ["bookX 401", () => json({ error_code: "UNAUTHORIZED" }, 401), "UNAVAILABLE"],
     ["bookX 404 without a code", () => json({}, 404), "UNAVAILABLE"],
   ])("%s: 'again' with %s", async (_, answer, code) => {
@@ -717,6 +747,7 @@ describe("the screens read these answers the way they were built to", () => {
     ["a timeout", () => timeout()],
     ["a 502", () => new Response("", { status: 502 })],
     ["a 504", () => new Response("", { status: 504 })],
+    ["a bookX 500", () => json({ error_code: "UNEXPECTED_ERROR" }, 500)],
     ["a success that is not whole", () => moved({ price: undefined })],
   ])("%s on both tries: 'unconfirmed', so the screen keeps its key", async (_, answer) => {
     bookx.mockImplementation(async () => answer());

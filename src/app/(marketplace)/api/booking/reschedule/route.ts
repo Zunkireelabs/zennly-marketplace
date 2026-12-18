@@ -235,7 +235,8 @@ export async function POST(request: NextRequest) {
     if (status === 404 && code === "ORG_NOT_ENABLED") return no("RESCHEDULE_OFF", 200);
     if (status === 400) return no("BAD_INPUT", 400);
     // 401 (our secret), 404 (their deploy), 500, or a 200 refusal we don't know: bookX did nothing we can rely on, and asking again with the same key is safe.
-    if ([401, 404, 500].includes(status) || (status === 200 && json?.success === false)) return no("UNAVAILABLE", 503);
+    // ZMKT-132: except a 500 on a move, which can't prove nothing changed: it falls through to lost, like a reply that never came.
+    if ([401, 404].includes(status) || (status === 500 && !isMove) || (status === 200 && json?.success === false)) return no("UNAVAILABLE", 503);
     return lost();
   };
 
@@ -269,7 +270,7 @@ export async function POST(request: NextRequest) {
         const moved = toMoved(json);
         result = moved ? { status: 200, body: { ok: true, moved } } : lost();
         // Every success sends, replayed or not: a first reply that was lost comes back as replayed:true, and then this is the only chance to send it.
-        // Duplicates are stopped by the once-key (alreadySent, on this instance) and by Resend's Idempotency-Key on the same id (24 h).
+        // Duplicates are stopped by the once-key (marked after a send works, on this instance) and by Resend's Idempotency-Key on the same id (24 h).
         if (moved) {
           const { id: userId, email: sessionEmail } = user;
           const { key, expectedStarts } = body;

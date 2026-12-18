@@ -1,7 +1,7 @@
 import "server-only";
 import { formatLookupDate, formatLookupTimeRange } from "@/lib/account/studio-lookup";
 import type { Moved } from "./reschedule-contract";
-import { alreadySent, deliver, emailHtml, esc, firstNameOf, labelTd, npr, rule, str, sub, valueTd } from "./confirmation-email";
+import { deliver, markSent, wasSent, emailHtml, esc, firstNameOf, labelTd, npr, rule, str, sub, valueTd } from "./confirmation-email";
 
 /**
  * ZMKT-124: the "your booking has been rescheduled" email. Same look and rules as cancellation-email.ts: sent after the
@@ -86,6 +86,7 @@ export async function sendBookingReschedule(args: RescheduleEmailInput & { to: s
   const to = str(args.to);
   if (!to) return;
   // The in-memory guard stops a repeat on this instance; Resend's Idempotency-Key stops one after a restart (24h, max 256 chars).
-  if (alreadySent(args.onceKey)) return;
+  if (wasSent(args.onceKey)) return;
   await deliver(to, renderBookingReschedule(args), "booking reschedule", `booking-${args.onceKey}`.slice(0, 256));
+  markSent(args.onceKey); // only after it worked: a failed send must stay retryable on a replay
 }
