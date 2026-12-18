@@ -115,14 +115,45 @@ describe("sendBookingConfirmation", () => {
     expect(f).toHaveBeenCalledTimes(1);
     expect(f.mock.calls[0][0]).toBe("https://api.resend.com/emails");
     expect(JSON.parse(f.mock.calls[0][1].body).to).toEqual(["a@example.com"]);
-    // ZMKT-113: only the cancellation email sends an Idempotency-Key.
-    expect(f.mock.calls[0][1].headers).toStrictEqual({ Authorization: "Bearer k", "Content-Type": "application/json" });
+    // ZMKT-133: Resend dedupes a replay after a lost answer, as the cancellation email does.
+    expect(f.mock.calls[0][1].headers).toStrictEqual({ Authorization: "Bearer k", "Content-Type": "application/json", "Idempotency-Key": "booking-confirm/req-dup" });
+  });
+
+  it("the Idempotency-Key is cut to Resend's 256 characters", async () => {
+    vi.stubEnv("RESEND_API_KEY", "k");
+    const f = vi.fn().mockResolvedValue(new Response("{}", { status: 200 }));
+    vi.stubGlobal("fetch", f);
+    await sendBookingConfirmation({ ...args, clientRequestId: "x".repeat(300) });
+    expect(f.mock.calls[0][1].headers["Idempotency-Key"]).toBe(`booking-confirm/${"x".repeat(300)}`.slice(0, 256));
   });
 
   it("a Resend error rejects (the route catches it)", async () => {
     vi.stubEnv("RESEND_API_KEY", "k");
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("nope", { status: 422 })));
     await expect(sendBookingConfirmation({ ...args, clientRequestId: "req-422" })).rejects.toThrow(/resend 422/);
+  });
+
+  // ZMKT-133: the request id is marked only after Resend accepted, so a failed send stays retryable.
+  it("a send that fails, then the same request again: exactly one successful send", async () => {
+    vi.stubEnv("RESEND_API_KEY", "k");
+    const f = vi.fn().mockResolvedValueOnce(new Response("down", { status: 500 })).mockResolvedValue(new Response("{}", { status: 200 }));
+    vi.stubGlobal("fetch", f);
+    await expect(sendBookingConfirmation({ ...args, clientRequestId: "req-retry" })).rejects.toThrow(/resend 500/);
+    await sendBookingConfirmation({ ...args, clientRequestId: "req-retry" });
+    expect(f).toHaveBeenCalledTimes(2);
+    expect((await Promise.all(f.mock.results.map((r) => r.value))).filter((r: Response) => r.ok)).toHaveLength(1);
+  });
+
+  it("two concurrent calls with the same request id while the send is pending: one send", async () => {
+    vi.stubEnv("RESEND_API_KEY", "k");
+    let open!: (r: Response) => void;
+    const f = vi.fn().mockReturnValue(new Promise<Response>((res) => (open = res)));
+    vi.stubGlobal("fetch", f);
+    const both = Promise.all([sendBookingConfirmation({ ...args, clientRequestId: "req-race" }), sendBookingConfirmation({ ...args, clientRequestId: "req-race" })]);
+    await new Promise((r) => setTimeout(r, 0));
+    open(new Response("{}", { status: 200 }));
+    await both;
+    expect(f).toHaveBeenCalledTimes(1);
   });
 });
 

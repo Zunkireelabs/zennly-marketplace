@@ -56,6 +56,17 @@ describe("the reschedule email's once-key is marked only after the send worked",
     expect(resend).toHaveBeenCalledTimes(1);
   });
 
+  it("two concurrent calls with the same move while the send is pending: one send", async () => {
+    let open!: (r: Response) => void;
+    resend.mockReset().mockReturnValue(new Promise<Response>((res) => (open = res)));
+    const args = input(`once-race-${n}`);
+    const both = Promise.all([sendBookingReschedule(args), sendBookingReschedule(args)]);
+    await new Promise((r) => setTimeout(r, 0));
+    open(ok());
+    await both;
+    expect(resend).toHaveBeenCalledTimes(1);
+  });
+
   it("a different move is not held back by another's key", async () => {
     await sendBookingReschedule(input(`once-a-${n}`));
     await sendBookingReschedule(input(`once-b-${n}`));
