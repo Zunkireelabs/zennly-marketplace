@@ -324,8 +324,15 @@ function dedupeRows(rows: LookupRow[], keyField: string, into: Map<string, Looku
   for (const row of rows) {
     const id = row[keyField];
     const key = typeof id === "string" || typeof id === "number" ? `k:${id}` : `idx:${fallbackCounter.n++}`;
-    if (!into.has(key)) into.set(key, row);
+    const kept = into.get(key);
+    // ZMKT-110: bookX answers self_service per email, so the same booking comes back NOT_MARKETPLACE under an
+    // email that doesn't own it. The owner's row wins, whichever came first. No self_service: first wins.
+    if (!kept || (selfServiceReason(kept) === "NOT_MARKETPLACE" && row.self_service && selfServiceReason(row) !== "NOT_MARKETPLACE")) into.set(key, row);
   }
+}
+
+function selfServiceReason(row: LookupRow): unknown {
+  return (row.self_service as { reason?: unknown } | null | undefined)?.reason;
 }
 
 /**

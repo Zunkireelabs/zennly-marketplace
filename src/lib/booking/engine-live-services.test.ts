@@ -27,7 +27,7 @@ describe("60s live-services cache (ZMKT-41)", () => {
 
     const first = await fetchLiveServices("spa", { scopeToBranches: true });
     const reads = fetchMock.mock.calls.length;
-    expect(reads).toBe(6);
+    expect(reads).toBe(7);
     expect(liveServicesCacheState("spa", { scopeToBranches: true })).toBe("hit");
 
     vi.advanceTimersByTime(59_000);
@@ -44,7 +44,7 @@ describe("60s live-services cache (ZMKT-41)", () => {
     expect(liveServicesCacheState("spa", { scopeToBranches: true })).toBe("stale");
     await fetchLiveServices("spa", { scopeToBranches: true });
     await vi.advanceTimersByTimeAsync(0);
-    expect(fetchMock.mock.calls.length).toBe(12);
+    expect(fetchMock.mock.calls.length).toBe(14);
     expect(liveServicesCacheState("spa", { scopeToBranches: true })).toBe("hit");
   });
 
@@ -55,7 +55,7 @@ describe("60s live-services cache (ZMKT-41)", () => {
     expect(liveServicesCacheState("spa", { scopeToBranches: false })).toBe("miss");
     expect(liveServicesCacheState("other-spa", { scopeToBranches: true })).toBe("miss");
     const all = await fetchLiveServices("spa", { scopeToBranches: false });
-    expect(fetchMock.mock.calls.length).toBe(7); // one more: the rpc only
+    expect(fetchMock.mock.calls.length).toBe(8); // one more: the rpc only
     expect(all!.services).toHaveLength(6); // the org-wide list, not the scoped one
   });
 
@@ -131,6 +131,7 @@ describe("the bookX reads overlap (ZMKT-41)", () => {
 
     expect(started).toEqual({
       "rpc/public_get_bookable_services": 0,
+      "rpc/public_get_online_booking_settings": 0,
       organizations: 0,
       branches: 100,
       branch_service_links: 100,
@@ -339,5 +340,56 @@ describe("a stalled response body gives up at the timeout (ZMKT-53 review)", () 
       expect(m.mock.calls.length).toBe(before + 1); // a new read, not the stalled one
       await vi.advanceTimersByTimeAsync(2_500);
     }
+  });
+});
+
+describe("the studio's cancel setting (ZMKT-112)", () => {
+  const PATH = "rpc/public_get_online_booking_settings";
+  const on = (h: number) => ({ customer_cancel: { enabled: true, cutoff_hours: h } });
+  const read = () => fetchLiveServices("spa", { scopeToBranches: true });
+
+  it.each([
+    ["on at 12", on(12), 12],
+    ["on at 1", on(1), 1],
+    ["on at 0", on(0), 0],
+    ["off", { customer_cancel: { enabled: false, cutoff_hours: 12 } }, null],
+    ["missing from the reply", {}, null],
+    ["a failed read (HTTP 500)", null, null],
+  ])("%s → %s", async (_n, reply, expected) => {
+    vi.stubGlobal("fetch", vi.fn(scenarioFetch({ ...FULL, [PATH]: reply })));
+    expect((await read())!.cancelCutoffHours).toBe(expected);
+  });
+
+  it("a network error on it loses nothing else", async () => {
+    vi.stubGlobal("fetch", vi.fn(scenarioFetch(FULL)));
+    const good = await read();
+    resetLiveServicesCache();
+    const without = { ...FULL };
+    delete without[PATH];
+    vi.stubGlobal("fetch", vi.fn(scenarioFetch(without)));
+    expect(await read()).toEqual(good);
+  });
+
+  it("slow: services, prices and hours come back when the other reads are done, without waiting for it", async () => {
+    const each = Object.fromEntries(Object.keys(FULL).map((p) => [p, 100]));
+    vi.stubGlobal("fetch", vi.fn(scenarioFetch({ ...FULL, [PATH]: on(12) }, { ...each, [PATH]: 2000 })));
+    let done = false;
+    const p = read().then((v) => ((done = true), v));
+    await vi.advanceTimersByTimeAsync(300);
+    expect(done).toBe(true);
+    const live = (await p)!;
+    expect(live.cancelCutoffHours).toBeNull();
+    expect(live.services.length).toBeGreaterThan(0);
+    expect(live.fromPrice).toBeGreaterThan(0);
+    expect(live.branchHours).not.toBeNull();
+    await vi.advanceTimersByTimeAsync(3000);
+    expect((await read())!.cancelCutoffHours).toBeNull(); // the late answer doesn't change the cached copy
+  });
+
+  it("scope off: not read at all", async () => {
+    const m = vi.fn(scenarioFetch(FULL));
+    vi.stubGlobal("fetch", m);
+    await fetchLiveServices("spa");
+    expect(m.mock.calls.map((c) => restPath(String(c[0])))).toEqual(["rpc/public_get_bookable_services"]);
   });
 });

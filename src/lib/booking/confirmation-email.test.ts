@@ -115,6 +115,8 @@ describe("sendBookingConfirmation", () => {
     expect(f).toHaveBeenCalledTimes(1);
     expect(f.mock.calls[0][0]).toBe("https://api.resend.com/emails");
     expect(JSON.parse(f.mock.calls[0][1].body).to).toEqual(["a@example.com"]);
+    // ZMKT-113: only the cancellation email sends an Idempotency-Key.
+    expect(f.mock.calls[0][1].headers).toStrictEqual({ Authorization: "Bearer k", "Content-Type": "application/json" });
   });
 
   it("a Resend error rejects (the route catches it)", async () => {
@@ -194,5 +196,51 @@ describe("ZMKT-87 a visit's email (B10)", () => {
     const sends = fetchMock.mock.calls.filter((c) => c[0] === "https://api.resend.com/emails");
     expect(sends).toHaveLength(1);
     expect((sends[0] as unknown as [string, { body: string }])[1].body).toContain("with Sita Gurung");
+  });
+});
+
+describe("the online-cancel deadline (ZMKT-110)", () => {
+  const future = { ...BOOKING, date: "2099-12-12" };
+  const settings = (body: unknown, ok = true) => {
+    vi.stubEnv("RESEND_API_KEY", "k");
+    vi.stubEnv("NEXT_PUBLIC_BOOK_SPA_ENGINE_URL", "https://engine.test");
+    vi.stubEnv("NEXT_PUBLIC_BOOK_SPA_ENGINE_ANON_KEY", "anon");
+    const f = vi.fn(async (url: string, init: RequestInit) => {
+      void init;
+      return url.startsWith("https://engine.test") ? new Response(JSON.stringify(body), { status: ok ? 200 : 500 }) : new Response("{}");
+    });
+    vi.stubGlobal("fetch", f);
+    return f;
+  };
+  const sent = (f: ReturnType<typeof settings>) => JSON.parse(f.mock.calls.find((c) => c[0] === "https://api.resend.com/emails")![1].body as string);
+
+  it("on: the studio's hours are in the html and the text", async () => {
+    const f = settings({ customer_cancel: { enabled: true, cutoff_hours: 12 } });
+    await sendBookingConfirmation({ to: "a@example.com", booking: future, orgSlug: "samis", clientRequestId: "req-cancel-on" });
+    expect(f.mock.calls[0][0]).toBe("https://engine.test/rest/v1/rpc/public_get_online_booking_settings");
+    expect(sent(f).html).toContain("You can cancel online up to 12 hours before.");
+    expect(sent(f).text).toContain("You can cancel online up to 12 hours before.\nView my appointment:");
+  });
+
+  it("already past the deadline: says so", () => {
+    const { html, text } = renderBookingConfirmation({ booking: { ...BOOKING, date: "2020-01-01" }, cancelCutoffHours: 12 });
+    expect(html).toContain("This booking can&#39;t be cancelled online. To cancel, contact the studio.");
+    expect(text).toContain("This booking can't be cancelled online. To cancel, contact the studio.");
+  });
+
+  it("a visit counts from its first service", () => {
+    const rows = [{ row_index: 1, date: "2099-12-12", start_time: "18:00:00" }, { row_index: 0, date: "2099-12-12", start_time: "16:00:00" }];
+    expect(renderBookingConfirmation({ booking: { rows }, cancelCutoffHours: 0 }).text).toContain("You can cancel online until it starts.");
+  });
+
+  it.each([
+    ["off", { customer_cancel: { enabled: false, cutoff_hours: 12 } }, true, "off"],
+    ["key missing", { multi_service_bookings: true }, true, "missing"],
+    ["read failed", {}, false, "failed"],
+  ])("%s: the email is exactly today's", async (_name, body, ok, id) => {
+    const f = settings(body, ok);
+    await sendBookingConfirmation({ to: "a@example.com", booking: future, orgSlug: "samis", clientRequestId: `req-cancel-${id}` });
+    expect(sent(f).html).toBe(renderBookingConfirmation({ booking: future }).html);
+    expect(sent(f).html + sent(f).text).not.toMatch(/cancel/i);
   });
 });

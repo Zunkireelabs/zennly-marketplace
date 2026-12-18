@@ -6,6 +6,8 @@ import { getProviders } from "@/lib/providers-data";
 import { allPosts } from "@/lib/blog/posts";
 import { businessPosts } from "@/lib/business-blog/posts";
 import { studioBranches } from "@/lib/studio-branches";
+import { areaPages } from "@/lib/areas";
+import { getProvidersWithLiveServices } from "@/lib/areas-data";
 
 // Production origin for every <loc> — sitemaps are read by crawlers against the canonical
 // domain, never against whatever host served the request, so this does not fall back to
@@ -68,6 +70,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       lastModified: post.updated ?? post.published,
       changeFrequency: "monthly" as const,
       priority: 0.7,
+    })),
+    ...areaPages(await getProvidersWithLiveServices().catch(() => providers)).map(({ area, kind }) => ({
+      url: `${SITE_URL}/areas/${area.slug}${kind ? `/${kind.slug}` : ""}`,
+      changeFrequency: "weekly" as const,
+      priority: kind ? 0.7 : 0.8,
     })),
     ...providers.flatMap((provider) =>
       (studioBranches[provider.slug] ?? []).map((branch) => ({

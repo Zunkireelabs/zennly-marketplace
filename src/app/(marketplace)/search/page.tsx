@@ -5,11 +5,11 @@ import { SearchExperience } from "@/components/search/search-experience";
 import { searchStudios } from "@/lib/search";
 
 export const metadata: Metadata = {
-  title: "Search studios | Zennly",
-  description: "Find wellness and beauty studios near you, on a list or a map.",
+  title: "Find spas and salons in Kathmandu | Zennly",
+  description: "Search spas and salons in Kathmandu and Lalitpur by place or treatment. See prices in NPR on a list or a map, and book online.",
   // Every filter combination is the same page for search engines.
   alternates: { canonical: "/search" },
-  openGraph: { type: "website", url: "/search", title: "Search studios | Zennly", description: "Find wellness and beauty studios near you, on a list or a map.", images: [{ url: "/businesses/assets/images/og-default.jpg", width: 1200, height: 630 }] },
+  openGraph: { type: "website", url: "/search", title: "Find spas and salons in Kathmandu | Zennly", description: "Search spas and salons in Kathmandu and Lalitpur by place or treatment. See prices in NPR on a list or a map, and book online.", images: [{ url: "/businesses/assets/images/og-default.jpg", width: 1200, height: 630 }] },
 };
 
 type Params = Record<string, string | string[] | undefined>;

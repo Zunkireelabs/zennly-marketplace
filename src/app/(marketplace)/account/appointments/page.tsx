@@ -1,44 +1,102 @@
 "use client";
 
-import { useMemo } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
-import { useStudioHistory } from "@/components/account/account-data-provider";
+import { useStudioHistory, type ConnectedStudio } from "@/components/account/account-data-provider";
+import { CallLink, CancelSheet } from "@/components/account/cancel-sheet";
 import { StatusPill } from "@/components/account/status-pill";
-import { bookingDetail, type DetailRow, type LookupRow } from "@/lib/account/studio-lookup";
+import { useAuth } from "@/lib/auth/auth-provider";
+import { createCancelStore, reasonLine, selfServiceOf, splitAppointments, type CancelEntry, type Visit } from "@/lib/account/appointments";
+import { bookingDetail, formatLookupDate, formatLookupTimeRange, type DetailRow } from "@/lib/account/studio-lookup";
+
+// Outside the component, so a cancel, its answer and its idempotency key outlive leaving and reopening this page.
+const cancels = createCancelStore();
 
 /**
- * Every visit, across every studio, newest first — not grouped by studio. A customer thinks about
- * their appointments chronologically ("what did I have last month"), and grouping by studio makes
- * that question require reading several lists at once. Each row carries its studio instead, which
- * keeps the per-tenant fact without imposing per-tenant structure. Memberships are the opposite
- * case and are grouped, because what you hold only means anything attached to who honours it.
- *
- * Of the 15 fields book-spa sends per booking, 3 used to render. This shows the rest — see
- * bookingDetail() in studio-lookup.ts for the field-by-field mapping.
+ * Every visit across every studio: Upcoming soonest first, then Past (which holds cancelled ones)
+ * newest first, on the studio's clock. Services booked together are one card — see
+ * splitAppointments(). Memberships are grouped by studio instead, because what you hold only means
+ * anything attached to who honours it.
  */
-type Row = { studio: string; slug: string; booking: LookupRow; sortKey: string };
-
 export default function AppointmentsPage() {
-  const { connectedStudios, results, loading, unreachable } = useStudioHistory();
+  const { connectedStudios, results, loading, unreachable, reload } = useStudioHistory();
+  const { user, openLogin } = useAuth();
+  const userId = user?.id ?? "";
+  const { entries, cancelled, changes } = useSyncExternalStore(cancels.subscribe, () => cancels.get(userId), () => cancels.get(userId));
+  // The visit whose sheet is open: tapped, or brought back by an answer they haven't seen.
+  const [opened, setOpened] = useState<{ userId: string; visit: Visit; studio: ConnectedStudio } | null>(null);
+  // A moment between one sheet closing and the next answer appearing, or a double tap on close would dismiss it unread.
+  const [quiet, setQuiet] = useState(false);
+  useEffect(() => {
+    if (!quiet) return;
+    const timer = setTimeout(() => setQuiet(false), 500);
+    return () => clearTimeout(timer);
+  }, [quiet]);
+  useEffect(() => {
+    if (cancels.takeReload(userId)) reload();
+  }, [changes, userId, reload]);
+  // Book again leaves with the sheet still open (it takes over the sheet's history entry), so its answer is closed on the way out.
+  const bookingAgain = useRef<string | null>(null);
+  useEffect(
+    () => () => {
+      if (bookingAgain.current) cancels.close(userId, bookingAgain.current);
+    },
+    [userId]
+  );
 
-  const rows = useMemo<Row[]>(() => {
-    if (!results) return [];
-    const out: Row[] = [];
-    for (const studio of connectedStudios) {
-      const r = results[studio.slug];
-      if (!r?.reachable) continue;
-      for (const booking of r.bookings) {
-        // book-spa orders each studio's own list date DESC, but merging several studios needs a
-        // re-sort. Sorting the raw ISO date/time strings lexically is correct for YYYY-MM-DD and
-        // HH:MM:SS and avoids constructing Dates in the viewer's timezone — which would shift a
-        // Kathmandu evening booking onto the previous day for anyone reading from the Americas.
-        const date = typeof booking.date === "string" ? booking.date : "";
-        const time = typeof booking.start_time === "string" ? booking.start_time : "";
-        out.push({ studio: studio.name, slug: studio.slug, booking, sortKey: `${date} ${time}` });
-      }
-    }
-    return out.sort((a, b) => b.sortKey.localeCompare(a.sortKey));
-  }, [results, connectedStudios]);
+  const { upcoming, past } = useMemo(
+    () =>
+      splitAppointments(
+        connectedStudios.flatMap(({ slug }) => {
+          const r = results?.[slug];
+          if (!r?.reachable) return [];
+          return [{ slug, bookings: r.bookings.map((b) => (cancelled.has(`${slug}:${b.booking_number}`) ? { ...b, status: "cancelled" } : b)) }];
+        }),
+        new Date()
+      ),
+    [results, connectedStudios, cancelled]
+  );
+  const total = upcoming.length + past.length;
+
+  const mine = opened?.userId === userId ? opened : null;
+  if (!mine && !quiet) {
+    // Held in state once shown, so a second answer landing can't swap the sheet they are reading.
+    const due = [...entries.values()].find((e) => e.state !== "sending" && !e.seen);
+    const studio = due && connectedStudios.find((s) => s.slug === due.visit.slug);
+    if (due && studio) setOpened({ userId, visit: due.visit, studio });
+  }
+  const sheetKey = mine?.visit.key;
+  const entry = sheetKey === undefined ? undefined : entries.get(sheetKey);
+  let sheetVisit = entry?.visit ?? mine?.visit;
+  if (entry && entry.state !== "sending" && entry.state.kind === "unconfirmed") {
+    // Try again sends what the sheet shows, so show the booking as last read, unless nothing is left of it.
+    sheetVisit = [...upcoming, ...past].find((v) => v.key === sheetKey && v.active.length > 0) ?? sheetVisit;
+  }
+
+  function closeSheet() {
+    if (sheetKey !== undefined) cancels.close(userId, sheetKey);
+    setOpened(null);
+    setQuiet(true);
+  }
+
+  const cards = (visits: Visit[], isUpcoming: boolean) => (
+    <ul className="mt-3 flex flex-col gap-3">
+      {visits.map((visit) => {
+        const studio = connectedStudios.find((s) => s.slug === visit.slug)!;
+        return (
+          <li key={visit.key}>
+            <VisitCard
+              visit={visit}
+              studio={studio}
+              isUpcoming={isUpcoming}
+              unconfirmed={isUpcoming && isUnconfirmed(entries.get(visit.key))}
+              onCancel={() => setOpened({ userId, visit, studio })}
+            />
+          </li>
+        );
+      })}
+    </ul>
+  );
 
   const anyUnreachable =
     results !== null && connectedStudios.some((s) => !results[s.slug]?.reachable);
@@ -61,13 +119,13 @@ export default function AppointmentsPage() {
         <>
           {/* Partial outage: some studios answered, some didn't. Saying so matters — otherwise a
               customer whose Sami's Brow and Lashes history is missing concludes it was deleted. */}
-          {anyUnreachable && rows.length > 0 && (
+          {anyUnreachable && total > 0 && (
             <p className="mt-6 text-sm text-muted-foreground">
               Some studios couldn&rsquo;t be reached, so this list may be incomplete.
             </p>
           )}
 
-          {rows.length === 0 ? (
+          {total === 0 ? (
             <div className="mt-8 rounded-[var(--radius-lg)] border border-dashed border-border px-6 py-14 text-center">
               <p className="text-lg font-semibold">No visits yet</p>
               <p className="mx-auto mt-1 max-w-sm text-sm text-muted-foreground">
@@ -81,38 +139,97 @@ export default function AppointmentsPage() {
               </Link>
             </div>
           ) : (
-            <ul className="mt-6 flex flex-col gap-3">
-              {rows.map((row, i) => (
-                <li key={`${row.slug}:${row.booking.booking_number ?? i}`}>
-                  <BookingCard studio={row.studio} slug={row.slug} booking={row.booking} />
-                </li>
-              ))}
-            </ul>
+            <>
+              <h2 className="mt-8 text-lg font-semibold">Upcoming</h2>
+              {upcoming.length > 0 ? cards(upcoming, true) : <p className="mt-2 text-sm text-muted-foreground">No upcoming appointments.</p>}
+              {past.length > 0 && (
+                <>
+                  <h2 className="mt-10 text-lg font-semibold">Past</h2>
+                  {cards(past, false)}
+                </>
+              )}
+            </>
           )}
         </>
+      )}
+
+      {mine && sheetVisit && (
+        <CancelSheet
+          visit={sheetVisit}
+          studio={mine.studio}
+          state={entry?.state ?? "ask"}
+          onClose={closeSheet}
+          onConfirm={() => void cancels.confirm(userId, sheetVisit)}
+          onLogIn={() => {
+            closeSheet();
+            openLogin();
+          }}
+          onBookAgain={() => {
+            bookingAgain.current = sheetVisit.key;
+          }}
+        />
       )}
     </section>
   );
 }
 
-function BookingCard({ studio, slug, booking }: { studio: string; slug: string; booking: LookupRow }) {
-  const d = bookingDetail(booking);
+const isUnconfirmed = (entry: CancelEntry | undefined) => entry !== undefined && entry.state !== "sending" && entry.state.kind === "unconfirmed";
+
+function VisitCard({ visit, studio, isUpcoming, unconfirmed, onCancel }: { visit: Visit; studio: ConnectedStudio; isUpcoming: boolean; unconfirmed: boolean; onCancel: () => void }) {
+  const info = isUpcoming ? selfServiceOf(visit) : null;
+  // Staff can cancel or move one service, so the first row may be cancelled and rows may be on different days.
+  const headDate = (visit.active[0] ?? visit.rows[0]).date;
+  const date = formatLookupDate(headDate);
+  const statuses = visit.rows.map((r) => bookingDetail(r).status);
+  const shared = statuses.every((s) => s === statuses[0]) ? statuses[0] : undefined;
 
   return (
-    <div className="rounded-[var(--radius-md)] border border-border bg-card px-4 py-3">
-      <div className="flex items-baseline justify-between gap-3">
-        <p className="font-medium text-foreground">{d.service}</p>
-        {d.status && <StatusPill>{d.status}</StatusPill>}
+    <div className="rounded-[var(--radius-md)] border border-border bg-card px-4 pb-4 pt-1">
+      <Link href={`/providers/${visit.slug}`} className="flex min-h-11 items-center text-sm text-muted-foreground underline-offset-2 hover:underline">
+        {studio.name}
+      </Link>
+      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+        <p className="font-semibold text-foreground">{date ?? "Date to be confirmed"}</p>
+        {shared && <StatusPill>{shared}</StatusPill>}
       </div>
 
-      <p className="mt-0.5 text-sm text-muted-foreground">
-        <Link href={`/providers/${slug}`} className="underline-offset-2 hover:underline">
-          {studio}
-        </Link>
-        {d.when && <> · {d.when}</>}
-      </p>
+      <ul className="divide-y divide-border">
+        {visit.rows.map((row, i) => {
+          const d = bookingDetail(row);
+          const time = row.date === headDate ? formatLookupTimeRange(row.start_time, row.end_time) : d.when;
+          return (
+            <li key={i} className="py-3 last:pb-0">
+              <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+                <p className="min-w-0 font-medium text-foreground">{d.service}</p>
+                {!shared && d.status && <StatusPill>{d.status}</StatusPill>}
+              </div>
+              {time && <p className="mt-0.5 text-sm text-muted-foreground">{time}</p>}
+              <Rows rows={d.rows} />
+            </li>
+          );
+        })}
+      </ul>
 
-      <Rows rows={d.rows} />
+      {unconfirmed && <p className="mt-4 text-sm font-medium">We couldn&rsquo;t confirm your last cancellation.</p>}
+
+      {(info || unconfirmed) &&
+        (!info || info.canCancel || unconfirmed ? (
+          <button
+            type="button"
+            onClick={onCancel}
+            className="mt-4 flex min-h-11 w-full items-center justify-center rounded-[var(--radius-full)] border border-border px-4 text-sm font-semibold transition-colors duration-150 hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 sm:w-auto sm:min-w-32"
+          >
+            Cancel booking
+          </button>
+        ) : (
+          <div className="mt-4 flex flex-col gap-3 border-t border-border pt-3 text-sm">
+            <div>
+              <p className="font-medium">Contact {studio.name}</p>
+              <p className="mt-0.5 text-muted-foreground">{reasonLine(info.reason, info.cutoffHours)}</p>
+            </div>
+            <CallLink phone={info.phone} />
+          </div>
+        ))}
     </div>
   );
 }

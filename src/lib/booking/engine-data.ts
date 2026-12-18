@@ -1,5 +1,6 @@
 "use client";
 
+import { readCancelCutoff } from "./cancel-deadline";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { MAX_PICKS } from "./booking-route";
@@ -430,6 +431,8 @@ export function fetchEnginePersonPrice(service: PricedService, therapistId: stri
 export type EngineOnlineBooking = {
   /** 1 = several services is off. */
   maxServices: number;
+  /** ZMKT-110: hours before the start a customer can still cancel online. Absent = the studio has it off. */
+  cancelCutoffHours?: number;
 };
 
 /** A1: on only when the studio says ON with a whole max of 2 or more; anything else is 1. */
@@ -443,7 +446,9 @@ export async function fetchEngineOnlineBooking(orgSlug: string): Promise<EngineO
   if (!client) return toOnlineBooking(false, 1);
   const { data, error } = await client.rpc("public_get_online_booking_settings", { p_org_slug: orgSlug });
   const row = (error ? null : data) as { multi_service_bookings?: unknown; max_online_services?: unknown } | null;
-  return toOnlineBooking(row?.multi_service_bookings, row?.max_online_services);
+  const settings = toOnlineBooking(row?.multi_service_bookings, row?.max_online_services);
+  const cutoff = readCancelCutoff(row);
+  return cutoff === null ? settings : { ...settings, cancelCutoffHours: cutoff };
 }
 
 /**

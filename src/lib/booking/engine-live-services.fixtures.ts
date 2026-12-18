@@ -54,6 +54,7 @@ export type Scenario = Record<string, unknown>;
 
 const FULL: Scenario = {
   "rpc/public_get_bookable_services": RPC_ROWS,
+  "rpc/public_get_online_booking_settings": { customer_cancel: { enabled: false } },
   organizations: ORGS,
   branches: BRANCHES,
   branch_working_hours: HOURS,

@@ -1,5 +1,6 @@
 import "server-only";
 import type { Provider, Service } from "@/lib/providers";
+import { readCancelCutoff } from "./cancel-deadline";
 import { branchBookability, weeklyHoursRows, type BranchHours, type WeeklyHoursRow } from "./engine-availability";
 import { cheapestPrice, readBookableService } from "./engine-price";
 import { servicesOfferedAtAnyBranch, type ServiceLink } from "./engine-service-scope";
@@ -96,6 +97,8 @@ export type LiveServices = {
   branchHours: NonNullable<Provider["branchHours"]> | null;
   /** ZMKT-55: org, branches, services and links for the booking pages to start from; null if any part couldn't be read. */
   seed: EngineSeed | null;
+  /** ZMKT-112: hours before the visit that online cancelling closes; null = off, or not read in time. */
+  cancelCutoffHours: number | null;
 };
 
 type BranchScope = NonNullable<Awaited<ReturnType<typeof fetchBranchScope>>>;
@@ -139,7 +142,7 @@ async function fetchBookableServices(
 
 /**
  * Every bookX read the page needs, as raw inputs to buildLiveServices. ZMKT-41: the reads run as two
- * chains side by side instead of one after another:
+ * chains (plus the cancel setting, which nobody waits for) side by side instead of one after another:
  *
  *   rpc public_get_bookable_services → branch_service_links (by service id, needs the rpc's ids)
  *   organizations → branches → branch_working_hours ∥ rooms
@@ -153,6 +156,23 @@ async function fetchBookableServices(
  */
 async function readLiveServicesInputs(base: string, key: string, orgSlug: string, scopeToBranches: boolean) {
   const servicesP = fetchBookableServices(base, key, orgSlug);
+  // ZMKT-112: never awaited. Whatever has arrived when the other reads are done is the answer.
+  // Scope off = no connected studio page to show it on.
+  let cancelCutoffHours: number | null = null;
+  if (scopeToBranches) {
+    fetchJsonWithin(
+      `${base}/rest/v1/rpc/public_get_online_booking_settings`,
+      {
+        method: "POST",
+        headers: { apikey: key, Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ p_org_slug: orgSlug }),
+        cache: "no-store",
+      },
+      TIMEOUT_MS
+    ).then((data) => {
+      cancelCutoffHours = readCancelCutoff(data);
+    }, () => {});
+  }
   const scopeP = scopeToBranches ? fetchBranchScope(base, key, orgSlug) : Promise.resolve(null);
   // We may return before awaiting it (rpc failed); a later throw must not go unhandled.
   scopeP.catch(() => {});
@@ -171,7 +191,7 @@ async function readLiveServicesInputs(base: string, key: string, orgSlug: string
   const read = await servicesP;
   if (!read) return null;
   const [scope, links] = await Promise.all([scopeP, linksP]);
-  return { allServices: read.services, rows: read.rows, scope, links };
+  return { allServices: read.services, rows: read.rows, scope, links, cancelCutoffHours };
 }
 
 /** Pure: what the page shows, from the raw reads. */
@@ -179,7 +199,8 @@ function buildLiveServices(
   allServices: Service[],
   rows: Record<string, unknown>[],
   branchScope: BranchScope | null,
-  links: ServiceLink[] | null
+  links: ServiceLink[] | null,
+  cancelCutoffHours: number | null
 ): LiveServices {
   const scope = branchScope?.perBranch ?? null;
   // Narrow to what the drawer would actually offer: services bookable at AT LEAST ONE branch
@@ -207,7 +228,7 @@ function buildLiveServices(
   // The same single charged price the drawer shows (engine-price.ts), never a tier range.
   const fromPrice = cheapestPrice(services.map((s) => s.price));
 
-  return { services, serviceCategories, fromPrice, branchHours, seed: buildSeed(rows, branchScope, links) };
+  return { services, serviceCategories, fromPrice, branchHours, seed: buildSeed(rows, branchScope, links), cancelCutoffHours };
 }
 
 /**
@@ -247,7 +268,7 @@ async function readLiveServices(orgSlug: string, scopeToBranches: boolean): Prom
   try {
     const inputs = await readLiveServicesInputs(base, key, orgSlug, scopeToBranches);
     if (!inputs) return null;
-    return buildLiveServices(inputs.allServices, inputs.rows, inputs.scope, inputs.links);
+    return buildLiveServices(inputs.allServices, inputs.rows, inputs.scope, inputs.links, inputs.cancelCutoffHours);
   } catch {
     return null;
   }

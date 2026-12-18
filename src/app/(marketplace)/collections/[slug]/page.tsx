@@ -49,8 +49,22 @@ export default async function CollectionPage({ params }: PageProps<"/collections
     isDemo: !p.engineProviderId,
   }));
 
+  const origin = process.env.NEXT_PUBLIC_SITE_URL || "https://zennly.io";
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@type": "CollectionPage",
+    name: collection.label,
+    description: collection.intro,
+    url: `${origin}/collections/${slug}`,
+    mainEntity: {
+      "@type": "ItemList",
+      itemListElement: items.map((it, i) => ({ "@type": "ListItem", position: i + 1, name: it.name, url: `${origin}/providers/${it.slug}` })),
+    },
+  };
+
   return (
     <div className="relative flex min-h-full flex-col bg-background">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
       <SiteNav />
       <main className="flex-1 pb-16">
         <div className="mx-auto max-w-7xl px-6">
