@@ -6,7 +6,7 @@ import { useStudioHistory, type ConnectedStudio } from "@/components/account/acc
 import { CallLink, CancelSheet } from "@/components/account/cancel-sheet";
 import { StatusPill } from "@/components/account/status-pill";
 import { useAuth } from "@/lib/auth/auth-provider";
-import { createCancelStore, previousBookingNumberOf, reasonLine, rescheduleOf, rescheduleReasonLine, selfServiceOf, splitAppointments, type CancelEntry, type Visit } from "@/lib/account/appointments";
+import { PAID_BOTH_LINE, createCancelStore, previousBookingNumberOf, reasonLine, rescheduleOf, rescheduleReasonLine, selfServiceOf, splitAppointments, type CancelEntry, type Visit } from "@/lib/account/appointments";
 import { bookingDetail, formatLookupDate, formatLookupTimeRange, type DetailRow } from "@/lib/account/studio-lookup";
 
 // Outside the component, so a cancel, its answer and its idempotency key outlive leaving and reopening this page.
@@ -196,8 +196,13 @@ function VisitCard({
   const move = isUpcoming && rescheduleEnabled ? rescheduleOf(visit) : null;
   const canMove = move?.canReschedule === true;
   const showCancel = unconfirmed || info?.canCancel === true;
-  const moveReason = move && !canMove ? rescheduleReasonLine(move.reason, move.deadline) : null;
-  const cancelReason = info && !showCancel ? reasonLine(info.reason, info.cutoffHours) : null;
+  let moveReason = move && !canMove ? rescheduleReasonLine(move.reason, move.deadline) : null;
+  let cancelReason = info && !showCancel ? reasonLine(info.reason, info.cutoffHours) : null;
+  // ZMKT-128: both refused as PAID is one fact, so say it once.
+  if (cancelReason && moveReason && info?.reason === "PAID" && move?.reason === "PAID") {
+    cancelReason = PAID_BOTH_LINE;
+    moveReason = null;
+  }
   const cancelClass = `${canMove ? "" : "mt-4 "}flex min-h-11 w-full items-center justify-center rounded-[var(--radius-full)] border border-border px-4 text-sm font-semibold transition-colors duration-150 hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 sm:w-auto sm:min-w-32`;
   const cancelButton = (
     <button type="button" onClick={onCancel} className={cancelClass}>
