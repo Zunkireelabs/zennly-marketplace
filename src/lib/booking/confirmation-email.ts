@@ -294,10 +294,15 @@ export async function fetchBranchLines(branchId: string): Promise<{ name: string
  */
 const SENT_MAX = 500;
 const sent = new Set<string>();
-export function alreadySent(id: string): boolean {
-  if (sent.has(id)) return true;
+/** Check-only and mark, for a caller that marks only after the send worked (ZMKT-132). Same set and cap as alreadySent. */
+export const wasSent = (id: string): boolean => sent.has(id);
+export function markSent(id: string): void {
   sent.add(id);
   if (sent.size > SENT_MAX) sent.delete(sent.values().next().value as string);
+}
+export function alreadySent(id: string): boolean {
+  if (wasSent(id)) return true;
+  markSent(id);
   return false;
 }
 
