@@ -162,6 +162,40 @@ describe("AC1 the switch and the guards", () => {
   });
 });
 
+// ZMKT-124: bookX's own ids (branch, service, professional) are Postgres uuids but not always RFC v1-v8: staging's Lazimpat
+// branch is b0000000-0000-0000-0000-000000000001. Our own idempotency key is a real v4 and stays strict.
+describe("ids from bookX are accepted in their 8-4-4-4-12 shape", () => {
+  const ODD = "b0000000-0000-0000-0000-000000000001";
+  const OPEN = (over: object = {}) => ({ studio: "samis", bookingNumber: "BK-1", action: "open_times", branchId: BRANCH, date: "2026-12-20", rows: [{ serviceId: SERVICE, therapistId: PRO }], ...over });
+  it.each([
+    ["busy_times branchId", BUSY({ branchId: ODD })],
+    ["branch_busy branchId and serviceId", BUSY({ action: "branch_busy", branchId: ODD, serviceId: ODD })],
+    ["open_times branchId", OPEN({ branchId: ODD })],
+    ["open_times serviceId and therapistId", OPEN({ rows: [{ serviceId: ODD, therapistId: ODD }] })],
+    ["a move's professionalId", () => ({ ...MOVE(), professionalId: ODD })],
+  ])("%s: not a 400, and it is sent to bookX", async (_, body) => {
+    const res = await call(typeof body === "function" ? body() : body); // MOVE() reads the per-test key, so it is built inside the test
+    expect(res.status).not.toBe(400);
+    expect(bookx).toHaveBeenCalled();
+  });
+
+  it.each([
+    ["busy_times branchId", BUSY({ branchId: "b000000g-0000-0000-0000-000000000001" })],
+    ["branch_busy serviceId", BUSY({ action: "branch_busy", serviceId: "not-an-id" })],
+    ["open_times therapistId", OPEN({ rows: [{ serviceId: SERVICE, therapistId: "b0000000-0000-0000-0000-00000000001" }] })],
+    ["a move's professionalId", () => ({ ...MOVE(), professionalId: "xyz" })],
+  ])("%s that is not a uuid shape is still 400, nothing sent", async (_, body) => {
+    const res = await call(typeof body === "function" ? body() : body);
+    expect(res.status).toBe(400);
+    expect(bookx).not.toHaveBeenCalled();
+  });
+
+  it("our own move key still has to be a real uuid", async () => {
+    expect((await call({ ...MOVE(), key: "b0000000-0000-0000-0000-000000000001" })).status).toBe(400);
+    expect(bookx).not.toHaveBeenCalled();
+  });
+});
+
 describe("AC1 the verified emails, one at a time", () => {
   it("an email or org slug in the request is ignored; the slug comes from engineProviderId", async () => {
     providerFind.mockResolvedValue({ engineProviderId: "sbal-real", name: "Sami's" });

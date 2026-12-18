@@ -3,6 +3,7 @@ import { z } from "zod";
 import { getSessionUser } from "@/lib/account/server";
 import { verifiedEmails } from "@/lib/account/verified-emails";
 import { isSameOriginJson, noStore } from "@/lib/supabase/api";
+import { engineId } from "@/lib/booking/engine-id";
 import { prisma } from "@/lib/prisma";
 import { sendBookingReschedule } from "@/lib/booking/reschedule-email";
 import type { Moved, Refusal, RescheduleCode } from "@/lib/booking/reschedule-contract";
@@ -20,17 +21,18 @@ import type { Moved, Refusal, RescheduleCode } from "@/lib/booking/reschedule-co
  */
 
 const date = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/);
+// bookX's own ids (branch, service, professional) are engineId; only our idempotency key is a real v4.
 const uuid = z.string().uuid();
 const who = { studio: z.string().min(1).max(200), bookingNumber: z.string().min(1).max(100) };
 const Body = z.discriminatedUnion("action", [
-  z.object({ ...who, action: z.literal("busy_times"), branchId: uuid, startDate: date, endDate: date }),
-  z.object({ ...who, action: z.literal("branch_busy"), branchId: uuid, startDate: date, endDate: date, serviceId: uuid.optional(), durationMinutes: z.number().int().min(1).max(1440).optional() }),
+  z.object({ ...who, action: z.literal("busy_times"), branchId: engineId, startDate: date, endDate: date }),
+  z.object({ ...who, action: z.literal("branch_busy"), branchId: engineId, startDate: date, endDate: date, serviceId: engineId.optional(), durationMinutes: z.number().int().min(1).max(1440).optional() }),
   z.object({
     ...who,
     action: z.literal("open_times"),
-    branchId: uuid,
+    branchId: engineId,
     date,
-    rows: z.array(z.object({ serviceId: uuid, therapistId: uuid.nullable() })).min(1).max(10),
+    rows: z.array(z.object({ serviceId: engineId, therapistId: engineId.nullable() })).min(1).max(10),
     stepMin: z.union([z.literal(15), z.literal(30)]).optional(),
   }),
   z.object({
@@ -39,7 +41,7 @@ const Body = z.discriminatedUnion("action", [
     key: uuid,
     newDate: date,
     newStart: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),
-    professionalId: uuid.nullable(),
+    professionalId: engineId.nullable(),
     expectedPrice: z.number().finite().min(0).max(100_000_000),
     expectedStarts: z.array(z.string().regex(/^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])T([01]\d|2[0-3]):[0-5]\d$/)).min(1).max(20),
   }),
