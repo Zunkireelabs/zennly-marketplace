@@ -297,3 +297,23 @@ Live at Nuad Thai Spa Kathmandu: 4 branches, 39 therapists, 12 rooms, 194 servic
 - FAQ: https://zennly.io/businesses/faq
 - Glossary: https://zennly.io/businesses/glossary
 - Blog guides: https://zennly.io/businesses/blog
+
+## More guides
+
+- [Hair Spa and Hair Treatment Price in Kathmandu](https://zennly.io/blogs/hair-spa-treatment-price-kathmandu): Hair spa price in Kathmandu at Nuad Thai Spa: treatments from NPR 500, L'Oreal hair spa from NPR 2,500, men's hair spa NPR 1,500. Book online on Zennly.
+- [Men's Grooming Price in Kathmandu: Beard, Cut, Colour](https://zennly.io/blogs/mens-grooming-price-kathmandu): Men's grooming price in Kathmandu at Nuad Thai Spa: haircut NPR 700, beard trim NPR 400, beard colour, hair colour and hair spa. Book online on Zennly.
+- [Blow Dry and Hair Styling Price in Kathmandu](https://zennly.io/blogs/hair-styling-blow-dry-price-kathmandu): Blow dry price in Kathmandu from NPR 800 at Nuad Thai Spa, plus ironing curl, tong set and up style prices. Book online on Zennly and pay at the spa.
+- [Nuad Thai Spa Price List in Kathmandu (2026)](https://zennly.io/blogs/nuad-thai-spa-price-list-kathmandu): Nuad Thai Spa price list for Kathmandu and Lalitpur: massage, body scrub, facial, waxing, hair, threading and sauna prices in NPR, with links to each guide.
+- [Spa Packages in Kathmandu: Prices and What's Included](https://zennly.io/blogs/spa-packages-kathmandu): Spa package price in Kathmandu at Nuad Thai Spa: Bangkok from NPR 6,600, Hua Hin from NPR 6,400, Trekking to NPR 12,000. Book online.
+- [Pre-Wedding Spa and Glow Package in Kathmandu](https://zennly.io/blogs/pre-wedding-spa-package-kathmandu): Pre-wedding spa package in Kathmandu: Nuad Thai Spa lists a Pre-Wedding Glow for NPR 6,999 (3 hours) with a facial, manicure and pedicure. Book online.
+- [Spa Day in Kathmandu: Three Plans and What They Cost](https://zennly.io/blogs/spa-day-kathmandu): Spa day in Kathmandu: three plans from listed Nuad Thai Spa prices, from NPR 4,900 for 90 minutes to NPR 15,900 for 4 hours. Add them up and book online.
+- [Hair Salon in Kathmandu: Services and Prices](https://zennly.io/blogs/hair-salon-in-kathmandu): Hair salon in Kathmandu: Nuad Thai Spa lists haircuts from NPR 700, colour, hair spa, smoothening and keratin. See prices and book online on Zennly.
+
+## Spas and salons by area (marketplace)
+
+- [Spas and salons in Kathmandu](https://zennly.io/areas/kathmandu): studios bookable in Kathmandu, with prices in NPR.
+- [Spas and salons in Lalitpur](https://zennly.io/areas/lalitpur): Nuad Thai Spa in Sanepa and Bhaisepati.
+- [Spas and salons in Lazimpat](https://zennly.io/areas/lazimpat), [Thamel](https://zennly.io/areas/thamel), [Sanepa](https://zennly.io/areas/sanepa), [Bhaisepati](https://zennly.io/areas/bhaisepati).
+- Treatment pages follow /areas/<area>/<treatment> (massage, facial, waxing, hair, nails, lashes, brows), for example https://zennly.io/areas/kathmandu/massage. A page exists only where a studio lists that treatment.
+- Nuad Thai Spa outlets: [Lazimpat](https://zennly.io/providers/nuad-thai-spa/locations/lazimpat), [Thamel](https://zennly.io/providers/nuad-thai-spa/locations/thamel), [Sanepa](https://zennly.io/providers/nuad-thai-spa/locations/sanepa), [Bhaisepati](https://zennly.io/providers/nuad-thai-spa/locations/bhaisepati).
+

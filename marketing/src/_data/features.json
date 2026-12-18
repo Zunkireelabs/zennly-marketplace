@@ -1331,6 +1331,10 @@
         {
           "question": "What staff scheduling app can a salon or spa in Nepal use?",
           "answer": "Zennly is web-based staff scheduling software for salons and spas in Nepal. It schedules staff by branch and shift, handles transfers between branches and links attendance to payroll."
+        },
+        {
+          "question": "Can I schedule trainers and instructors as well as spa and salon staff?",
+          "answer": "Yes. Gyms and fitness studios schedule trainers the same way spas schedule therapists and salons schedule stylists. A transfer is scheduled with the destination location and date, for a single day or for good, and both managers see the change in advance."
         }
       ],
       "sub": "Answers to what owners ask before their next staff transfer."
@@ -3745,6 +3749,10 @@
         {
           "question": "How much does it cost?",
           "answer": "Zennly is quoted per business, based on branches, team size and features. Book a 20-minute demo and you get a tailored quote within 24 hours."
+        },
+        {
+          "question": "How do I win back lapsed gym or studio members?",
+          "answer": "Set a win-back rule, for example that members who have not visited in 60 days get a 'We miss you' email. Each message can wait in a review queue before it goes, and a review request can follow after a completed session. SMS and WhatsApp are available on request."
         }
       ]
     },
@@ -4168,6 +4176,10 @@
         {
           "question": "How much does it cost?",
           "answer": "Zennly is quoted per business, based on branches, team size and features. Book a 20-minute demo and you get a tailored quote within 24 hours."
+        },
+        {
+          "question": "How do I calculate trainer commission in Nepal?",
+          "answer": "Set the trainer's monthly salary and commission percentage once. Each month Zennly works out salary, deductions and commission per branch from attendance and completed bookings, including referral commission. You review a draft, then finalise it, and a finalised run is locked."
         }
       ]
     },
