@@ -270,7 +270,7 @@ To record results, run `node scripts/ai-visibility-sheet.mjs`. It writes `docs/a
 | lash studio near Panipokhari | /areas/lazimpat/lashes |
 | brow lamination Lazimpat | /areas/lazimpat/brows |
 | HD brows Lazimpat | /areas/lazimpat/brows |
-| eyebrow threading Lazimpat | /areas/lazimpat/brows |
+| eyebrow threading Lazimpat | /areas/lazimpat/threading |
 | gel nails Lazimpat | /areas/lazimpat/nails |
 | gel nail extension price Lazimpat | /areas/lazimpat/nails |
 | manicure and pedicure Lazimpat | /areas/lazimpat/nails |
@@ -429,9 +429,9 @@ To record results, run `node scripts/ai-visibility-sheet.mjs`. It writes `docs/a
 | lash extensions in Kathmandu | /areas/kathmandu/lashes |
 | best lash extensions near Kathmandu | /areas/kathmandu/lashes |
 | book lash extensions in Kathmandu online | /areas/kathmandu/lashes |
-| eyebrow threading in Kathmandu | /areas/kathmandu/brows |
-| best eyebrow threading near Kathmandu | /areas/kathmandu/brows |
-| book eyebrow threading in Kathmandu online | /areas/kathmandu/brows |
+| eyebrow threading in Kathmandu | /areas/kathmandu/threading |
+| best eyebrow threading near Kathmandu | /areas/kathmandu/threading |
+| book eyebrow threading in Kathmandu online | /areas/kathmandu/threading |
 | best spa and salon near Lalitpur | /areas/lalitpur |
 | beauty salon in Lalitpur | /areas/lalitpur |
 | best massage near Lalitpur | /areas/lalitpur/massage |
@@ -448,9 +448,9 @@ To record results, run `node scripts/ai-visibility-sheet.mjs`. It writes `docs/a
 | nail salon in Lalitpur | /areas/lalitpur/nails |
 | best nail salon near Lalitpur | /areas/lalitpur/nails |
 | book nail salon in Lalitpur online | /areas/lalitpur/nails |
-| eyebrow threading in Lalitpur | /areas/lalitpur/brows |
-| best eyebrow threading near Lalitpur | /areas/lalitpur/brows |
-| book eyebrow threading in Lalitpur online | /areas/lalitpur/brows |
+| eyebrow threading in Lalitpur | /areas/lalitpur/threading |
+| best eyebrow threading near Lalitpur | /areas/lalitpur/threading |
+| book eyebrow threading in Lalitpur online | /areas/lalitpur/threading |
 | best spa and salon near Lazimpat | /areas/lazimpat |
 | beauty salon in Lazimpat | /areas/lazimpat |
 | best massage near Lazimpat | /areas/lazimpat/massage |
@@ -470,9 +470,9 @@ To record results, run `node scripts/ai-visibility-sheet.mjs`. It writes `docs/a
 | lash extensions in Lazimpat | /areas/lazimpat/lashes |
 | best lash extensions near Lazimpat | /areas/lazimpat/lashes |
 | book lash extensions in Lazimpat online | /areas/lazimpat/lashes |
-| eyebrow threading in Lazimpat | /areas/lazimpat/brows |
-| best eyebrow threading near Lazimpat | /areas/lazimpat/brows |
-| book eyebrow threading in Lazimpat online | /areas/lazimpat/brows |
+| eyebrow threading in Lazimpat | /areas/lazimpat/threading |
+| best eyebrow threading near Lazimpat | /areas/lazimpat/threading |
+| book eyebrow threading in Lazimpat online | /areas/lazimpat/threading |
 | best spa and salon near Thamel | /areas/thamel |
 | beauty salon in Thamel | /areas/thamel |
 | best massage near Thamel | /areas/thamel/massage |
@@ -489,9 +489,9 @@ To record results, run `node scripts/ai-visibility-sheet.mjs`. It writes `docs/a
 | nail salon in Thamel | /areas/thamel/nails |
 | best nail salon near Thamel | /areas/thamel/nails |
 | book nail salon in Thamel online | /areas/thamel/nails |
-| eyebrow threading in Thamel | /areas/thamel/brows |
-| best eyebrow threading near Thamel | /areas/thamel/brows |
-| book eyebrow threading in Thamel online | /areas/thamel/brows |
+| eyebrow threading in Thamel | /areas/thamel/threading |
+| best eyebrow threading near Thamel | /areas/thamel/threading |
+| book eyebrow threading in Thamel online | /areas/thamel/threading |
 | best spa and salon near Sanepa | /areas/sanepa |
 | beauty salon in Sanepa | /areas/sanepa |
 | best massage near Sanepa | /areas/sanepa/massage |
@@ -508,9 +508,9 @@ To record results, run `node scripts/ai-visibility-sheet.mjs`. It writes `docs/a
 | nail salon in Sanepa | /areas/sanepa/nails |
 | best nail salon near Sanepa | /areas/sanepa/nails |
 | book nail salon in Sanepa online | /areas/sanepa/nails |
-| eyebrow threading in Sanepa | /areas/sanepa/brows |
-| best eyebrow threading near Sanepa | /areas/sanepa/brows |
-| book eyebrow threading in Sanepa online | /areas/sanepa/brows |
+| eyebrow threading in Sanepa | /areas/sanepa/threading |
+| best eyebrow threading near Sanepa | /areas/sanepa/threading |
+| book eyebrow threading in Sanepa online | /areas/sanepa/threading |
 | best spa and salon near Bhaisepati | /areas/bhaisepati |
 | beauty salon in Bhaisepati | /areas/bhaisepati |
 | best massage near Bhaisepati | /areas/bhaisepati/massage |
@@ -527,9 +527,9 @@ To record results, run `node scripts/ai-visibility-sheet.mjs`. It writes `docs/a
 | nail salon in Bhaisepati | /areas/bhaisepati/nails |
 | best nail salon near Bhaisepati | /areas/bhaisepati/nails |
 | book nail salon in Bhaisepati online | /areas/bhaisepati/nails |
-| eyebrow threading in Bhaisepati | /areas/bhaisepati/brows |
-| best eyebrow threading near Bhaisepati | /areas/bhaisepati/brows |
-| book eyebrow threading in Bhaisepati online | /areas/bhaisepati/brows |
+| eyebrow threading in Bhaisepati | /areas/bhaisepati/threading |
+| best eyebrow threading near Bhaisepati | /areas/bhaisepati/threading |
+| book eyebrow threading in Bhaisepati online | /areas/bhaisepati/threading |
 | where can I book a salon online in Kathmandu | / |
 | book a spa online in Kathmandu | / |
 | book a lash studio online in Kathmandu | / |
