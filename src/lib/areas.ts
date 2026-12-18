@@ -26,7 +26,11 @@ export const serviceKinds: ServiceKind[] = [
   { slug: "hair", label: "Hair", plural: "hair services", match: /hair|keratin|smoothening|straighten/i },
   { slug: "nails", label: "Nails", plural: "nails, manicure and pedicure", match: /nail|mani|pedi/i },
   { slug: "lashes", label: "Lashes", plural: "lash extensions and lifts", match: /lash/i },
-  { slug: "brows", label: "Brows", plural: "brows, threading and microblading", match: /brow|threading|microblad/i },
+  // Three pages, not one: threading (NPR 150 to 700), brow styling (349 to 8,000) and permanent brows (25,000+)
+  // are different searches at different prices. Each service lands on exactly one of them.
+  { slug: "threading", label: "Threading", plural: "threading", match: /threading/i },
+  { slug: "brows", label: "Brows", plural: "brow shaping and lamination", match: /^(?!.*(threading|microblad|nano brows|combo brows|cosmetic brow)).*brow/i },
+  { slug: "microblading", label: "Microblading", plural: "microblading and nano brows", match: /microblad|nano brows|combo brows|cosmetic brow/i },
 ];
 
 export const getArea = (slug: string) => areas.find((a) => a.slug === slug);
@@ -66,3 +70,17 @@ export function areaPages(providers: Provider[]): { area: Area; kind?: ServiceKi
 }
 
 export const npr = (n: number) => `NPR ${n.toLocaleString("en-IN")}`;
+
+/**
+ * The price range to put in a title or answer. A list's cheapest and dearest items are often odd ones
+ * (a per-strand colour at NPR 200, microblading at NPR 34,999), so with six or more prices it is the
+ * middle half, rounded; the full list is still on the page. `prices` must be sorted ascending.
+ */
+export function priceSpread(prices: number[]): string {
+  const n = prices.length;
+  if (n < 6) return prices[0] === prices[n - 1] ? npr(prices[0]) : `${npr(prices[0])} to ${npr(prices[n - 1])}`;
+  const round = (v: number) => (v >= 1000 ? Math.round(v / 100) * 100 : Math.round(v / 50) * 50);
+  const lo = round(prices[Math.floor((n - 1) * 0.25)]);
+  const hi = round(prices[Math.ceil((n - 1) * 0.75)]);
+  return lo === hi ? `most ${npr(lo)}` : `most ${npr(lo)} to ${npr(hi)}`;
+}

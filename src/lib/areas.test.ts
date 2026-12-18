@@ -41,3 +41,26 @@ describe("branch coordinates", () => {
     }
   });
 });
+
+describe("brow services", () => {
+  it("land on exactly one of threading, brows or microblading", () => {
+    const kinds = ["threading", "brows", "microblading"].map((k) => getServiceKind(k)!);
+    const hit = (name: string) => kinds.filter((k) => k.match.test(name)).map((k) => k.slug);
+    expect(hit("Threading - Eyebrows")).toEqual(["threading"]);
+    expect(hit("Brow Lamination")).toEqual(["brows"]);
+    expect(hit("HD Brows")).toEqual(["brows"]);
+    expect(hit("Nano Brows")).toEqual(["microblading"]);
+    expect(hit("Cosmetic Brow Touch Ups 6 month")).toEqual(["microblading"]);
+  });
+});
+
+describe("priceSpread", () => {
+  it("ignores the odd cheapest and dearest items when there are six or more prices", async () => {
+    const { priceSpread } = await import("./areas");
+    expect(priceSpread([200, 1500, 1800, 2500, 4000, 11000])).toBe("most NPR 1,500 to NPR 4,000");
+    expect(priceSpread([150, 300, 400, 500, 600, 700, 800, 34999])).toBe("most NPR 300 to NPR 800");
+    expect(priceSpread([150, 400, 700, 34999])).toBe("NPR 150 to NPR 34,999");
+    expect(priceSpread([1900])).toBe("NPR 1,900");
+    expect(priceSpread([2000, 3000])).toBe("NPR 2,000 to NPR 3,000");
+  });
+});

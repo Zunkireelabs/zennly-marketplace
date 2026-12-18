@@ -1,7 +1,8 @@
 # Keyword map (marketplace, Kathmandu and Lalitpur)
 
-Search volumes are **not verified**: no Search Console or keyword-tool data was available. Check each row in
-Search Console once the pages are indexed. "Page" is the one URL that targets the keyword; never two.
+Search volumes are not verified for the rows below; there is no keyword-tool data. Search Console (zennly.io, one
+property for the marketplace and /businesses) is measured below, as of 2026-12-18. Check each row against it once
+the pages are indexed. "Page" is the one URL that targets the keyword; never two.
 
 | Keyword (EN) | Also search | Intent | Page | Status |
 |---|---|---|---|---|
@@ -15,7 +16,7 @@ Search Console once the pages are indexed. "Page" is the one URL that targets th
 | massage in kathmandu | thai massage kathmandu | find + price | /areas/kathmandu/massage | new |
 | massage in lalitpur / thamel / lazimpat | | find + price | /areas/<area>/massage | new |
 | facial in kathmandu / lalitpur | facial price | find + price | /areas/<area>/facial | new if listed |
-| waxing, hair, nails, lashes, brows in <area> | | find + price | /areas/<area>/<service> | new only where a studio lists it |
+| waxing, hair, nails, lashes, brows, eyebrow threading, microblading in <area> | | find + price | /areas/<area>/<service> | new only where a studio lists it |
 | massage price kathmandu | oil massage, foot massage, head massage | price | /blogs/*-price-kathmandu | exists (34 guides) |
 | how to book a spa online nepal | | how-to | /blogs/how-to-book-a-spa-online-nepal | exists |
 | spa package price kathmandu | bangkok package, hua hin, london package | price | /blogs/spa-packages-kathmandu | new |
@@ -29,6 +30,22 @@ Search Console once the pages are indexed. "Page" is the one URL that targets th
 
 Nepali-script terms (स्पा काठमाडौं, मसाज ललितपुर) are not targeted yet: pages are English only. Add a Nepali
 title/description pass once someone fluent can review it.
+
+## Measured in Search Console, 28 days to 2026-12-16 (export 2026-12-18)
+32 clicks, about 2,100 impressions for the whole domain; 23 clicks from Nepal. The area pages and the 8 newest guides
+were not live, so they have no data yet.
+
+| Query people used | Impressions | Position | Page |
+|---|---|---|---|
+| samis brows and lashes (and nepal, sami's brow and lashes, sami brow and lashes) | about 300 | 8 to 10 | /providers/sami-s-brow-and-lashes |
+| sami's brow and lashes kathmandu appointments / reviews / kathmandu | 69 / 30 / 52 | 6 to 8 | /providers/sami-s-brow-and-lashes (summary now says "book an appointment") |
+| nuad thai spa lalitpur / nuad thai bhaisepati | 12 / 10 | 8 to 11 | /providers/nuad-thai-spa/locations/sanepa, /bhaisepati |
+| zennly | 12 | 1.5 | / |
+| book spa appointment online | 3 | 11 | /blogs/how-to-book-a-spa-online-nepal |
+
+The generic keywords above ("spa in kathmandu", "massage thamel") have no impressions yet. Re-export 4 weeks after the
+area pages go live and fill in this table. Business-site queries (salon management system and similar) are tracked in
+docs/marketing/keyword-map.md.
 
 ## Gaps still open
 - Bhaktapur and Pokhara: no studio there, so no page (an empty page would hurt, not help).

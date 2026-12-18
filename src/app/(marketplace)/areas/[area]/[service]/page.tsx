@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AreaLayout, jsonLdGraph, type Faq } from "@/components/area/area-layout";
-import { areas, getArea, getServiceKind, npr, serviceKinds, servicesOfKind, studiosIn } from "@/lib/areas";
+import { areas, getArea, getServiceKind, npr, priceSpread, serviceKinds, servicesOfKind, studiosIn } from "@/lib/areas";
 import { getProvidersWithLiveServices } from "@/lib/areas-data";
 import { formatDuration } from "@/lib/providers";
 
@@ -22,10 +22,12 @@ async function load(params: Props["params"]) {
   return { area, kind, studios, all, list };
 }
 
+const prices = (l: { price: number }[]) => l.map((s) => s.price);
+
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { area, kind, list } = await load(params);
-  const title = `${kind.label} in ${area.name}: prices from ${npr(list[0].price)} | Zennly`;
-  const description = `${kind.label} in ${area.name}, Nepal: ${list.length} service${list.length === 1 ? "" : "s"} from ${npr(list[0].price)} to ${npr(list[list.length - 1].price)}. See prices and book online on Zennly.`.slice(0, 160);
+  const title = `${kind.label} in ${area.name}: ${priceSpread(prices(list))} | Zennly`;
+  const description = `${kind.label} in ${area.name}, Nepal: ${list.length} service${list.length === 1 ? "" : "s"}, ${priceSpread(prices(list))}. See prices and book online on Zennly.`.slice(0, 160);
   const path = `/areas/${area.slug}/${kind.slug}`;
   return { title, description, alternates: { canonical: path }, openGraph: { type: "website", url: path, title, description, images: [{ url: "/businesses/assets/images/og-default.jpg", width: 1200, height: 630 }] } };
 }
@@ -40,12 +42,12 @@ export default async function AreaServicePage({ params }: Props) {
   const studioNames = studioList.join(" and ");
   const n = `${list.length} ${kind.label.toLowerCase()} service${list.length === 1 ? "" : "s"}`;
   // The words people search with: "hair salon", "nail salon", "lash extensions", "eyebrow threading".
-  const noun = ({ hair: "hair salon", nails: "nail salon", lashes: "lash extensions", brows: "eyebrow threading" } as Record<string, string>)[kind.slug] ?? kind.label.toLowerCase();
-  const answer = `${kind.label} in ${area.name} starts from ${npr(cheapest.price)} (${cheapest.name} at ${cheapest.studio.name}) and goes up to ${npr(list[list.length - 1].price)}. ${studioNames} ${studioList.length > 1 ? "list" : "lists"} ${n} here. Prices are what the studios list on Zennly and can change, so the booking page shows the current price.`;
+  const noun = ({ hair: "hair salon", nails: "nail salon", lashes: "lash extensions", threading: "eyebrow threading", brows: "eyebrow lamination", microblading: "microblading" } as Record<string, string>)[kind.slug] ?? kind.label.toLowerCase();
+  const answer = `${kind.label} in ${area.name} costs ${priceSpread(prices(list))}. The full list runs from ${npr(cheapest.price)} (${cheapest.name} at ${cheapest.studio.name}) to ${npr(list[list.length - 1].price)}. ${studioNames} ${studioList.length > 1 ? "list" : "lists"} ${n} here. Prices are what the studios list on Zennly and can change, so the booking page shows the current price.`;
   const faq: Faq[] = [
-    { q: `How much does ${kind.label.toLowerCase()} cost in ${area.name}?`, a: `From ${npr(cheapest.price)} to ${npr(list[list.length - 1].price)}, depending on the service and its length.` },
+    { q: `How much does ${kind.label.toLowerCase()} cost in ${area.name}?`, a: `${priceSpread(prices(list))[0].toUpperCase()}${priceSpread(prices(list)).slice(1)}, depending on the service and its length.` },
     { q: `Where can I get ${kind.label.toLowerCase()} in ${area.name}?`, a: `${studioNames}, bookable on Zennly.` },
-    { q: `Which is the best ${noun} near ${area.name}?`, a: `${studioNames} ${studioList.length > 1 ? "are" : "is"} on Zennly in ${area.name}. Compare the ${n} and prices from ${npr(cheapest.price)}, then book the one that suits you.` },
+    { q: `Which is the best ${noun} near ${area.name}?`, a: `${studioNames} ${studioList.length > 1 ? "are" : "is"} on Zennly in ${area.name}. Compare the ${n} and prices (${priceSpread(prices(list))}), then book the one that suits you.` },
     { q: `Can I book ${noun} in ${area.name} online?`, a: `Yes. Book ${studioNames} on Zennly: choose the service, pick a day and time, and confirm. You pay at the studio.` },
     { q: "How do I book?", a: "Open the studio on Zennly, choose the service, pick a day and time, and confirm. You can pay at the studio." },
   ];
