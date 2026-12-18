@@ -135,6 +135,18 @@ describe("sendBookingConfirmation", () => {
     expect(f).toHaveBeenCalledTimes(2);
     expect((await Promise.all(f.mock.results.map((r) => r.value))).filter((r: Response) => r.ok)).toHaveLength(1);
   });
+
+  it("two concurrent calls with the same request id while the send is pending: one send", async () => {
+    vi.stubEnv("RESEND_API_KEY", "k");
+    let open!: (r: Response) => void;
+    const f = vi.fn().mockReturnValue(new Promise<Response>((res) => (open = res)));
+    vi.stubGlobal("fetch", f);
+    const both = Promise.all([sendBookingConfirmation({ ...args, clientRequestId: "req-race" }), sendBookingConfirmation({ ...args, clientRequestId: "req-race" })]);
+    await new Promise((r) => setTimeout(r, 0));
+    open(new Response("{}", { status: 200 }));
+    await both;
+    expect(f).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe("fetchBranchLines", () => {

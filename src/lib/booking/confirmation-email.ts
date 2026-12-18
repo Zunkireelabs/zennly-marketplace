@@ -294,12 +294,17 @@ export async function fetchBranchLines(branchId: string): Promise<{ name: string
  */
 const SENT_MAX = 500;
 const sent = new Set<string>();
-/** Check, then mark only after the send worked (ZMKT-132, ZMKT-133): a failed send must stay retryable. */
-export const wasSent = (id: string): boolean => sent.has(id);
-export function markSent(id: string): void {
+/**
+ * Claim, then release if the send fails (ZMKT-133). The claim is synchronous, so a second call while the first is in
+ * flight returns at once; releasing on failure keeps a failed send retryable. true = already taken.
+ */
+export function claimSend(id: string): boolean {
+  if (sent.has(id)) return true;
   sent.add(id);
   if (sent.size > SENT_MAX) sent.delete(sent.values().next().value as string);
+  return false;
 }
+export const releaseSend = (id: string): void => void sent.delete(id);
 
 /** The studio's online-cancel cutoff, from the same anon read the booking pages use. null on any failure. */
 export async function fetchCancelCutoff(orgSlug: string): Promise<number | null> {
@@ -345,20 +350,23 @@ export type SendArgs = ConfirmationInput & { clientRequestId: string; branchId?:
 export async function sendBookingConfirmation(args: SendArgs): Promise<void> {
   const to = str(args.to);
   if (!to) return;
-  if (wasSent(args.clientRequestId)) return;
-
-  const cutoff = args.orgSlug ? fetchCancelCutoff(args.orgSlug) : null; // alongside the reads below
-  let { branchName, branchAddress } = args;
-  if (args.branchId && !branchName && !branchAddress) {
-    const lines = await fetchBranchLines(args.branchId);
-    branchName = lines?.name ?? null;
-    branchAddress = lines?.address ?? null;
+  if (claimSend(args.clientRequestId)) return;
+  try {
+    const cutoff = args.orgSlug ? fetchCancelCutoff(args.orgSlug) : null; // alongside the reads below
+    let { branchName, branchAddress } = args;
+    if (args.branchId && !branchName && !branchAddress) {
+      const lines = await fetchBranchLines(args.branchId);
+      branchName = lines?.name ?? null;
+      branchAddress = lines?.address ?? null;
+    }
+    const named = readVisit(args.booking)?.lines.some((l) => l.therapistId);
+    const staffNames = named && args.orgSlug && args.branchId ? await fetchStaffNames(args.orgSlug, args.branchId) : args.staffNames;
+    const message = renderBookingConfirmation({ ...args, branchName, branchAddress, staffNames, cancelCutoffHours: await cutoff });
+    await deliver(to, message, "booking confirmation");
+  } catch (e) {
+    releaseSend(args.clientRequestId); // a failed send must stay retryable on a replay
+    throw e;
   }
-  const named = readVisit(args.booking)?.lines.some((l) => l.therapistId);
-  const staffNames = named && args.orgSlug && args.branchId ? await fetchStaffNames(args.orgSlug, args.branchId) : args.staffNames;
-  const message = renderBookingConfirmation({ ...args, branchName, branchAddress, staffNames, cancelCutoffHours: await cutoff });
-  await deliver(to, message, "booking confirmation");
-  markSent(args.clientRequestId); // only after it worked: a failed send must stay retryable on a replay
 }
 
 export async function deliver(to: string, { subject, html, text }: { subject: string; html: string; text: string }, what: string, idempotencyKey?: string): Promise<void> {
