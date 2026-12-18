@@ -194,6 +194,68 @@ export function createMover(newId: () => string = () => crypto.randomUUID(), fet
   };
 }
 
+/** A move that happened, kept until the customer has been told (ZMKT-129). `bookingNumber` is the one the link was opened for. */
+export type KeptMove = {
+  key: string;
+  slug: string;
+  bookingNumber: string;
+  moved: Moved;
+  /** The booking as it was before, for the Done screen. */
+  rows: BookedRow[];
+  studioName: string;
+  studioImage: string | null;
+  seen: boolean;
+};
+
+const NO_MOVES: readonly KeptMove[] = [];
+
+/**
+ * ZMKT-129: sends moves and keeps each "moved" answer per signed-in customer, like createCancelStore does for cancels. The
+ * send outlives the page, so an answer that lands after the customer left is still recorded, and Appointments is still
+ * asked to read the list again. Nothing here is React: the page reads it with useSyncExternalStore.
+ */
+export function createMoveStore(mover: ReturnType<typeof createMover> = createMover()) {
+  const kept = new Map<string, readonly KeptMove[]>();
+  const listeners = new Set<() => void>();
+  const set = (userId: string, list: readonly KeptMove[]) => {
+    kept.set(userId, list);
+    listeners.forEach((l) => l());
+  };
+  const patch = (userId: string, key: string, change: Partial<KeptMove> | null) => {
+    const list = kept.get(userId) ?? NO_MOVES;
+    if (!list.some((k) => k.key === key)) return;
+    set(userId, change ? list.map((k) => (k.key === key ? { ...k, ...change } : k)) : list.filter((k) => k.key !== key));
+  };
+
+  return {
+    subscribe(listener: () => void) {
+      listeners.add(listener);
+      return () => void listeners.delete(listener);
+    },
+    get: (userId: string): readonly KeptMove[] => kept.get(userId) ?? NO_MOVES,
+    /** `synced` is the list being read again after a move that happened, null for any other answer. */
+    async move(
+      userId: string,
+      input: MoveInput,
+      ctx: { rows: BookedRow[]; studioName: string; studioImage: string | null; onScreen?: () => boolean },
+      reload: () => Promise<boolean>
+    ): Promise<{ out: MoveOutcome; synced: Promise<boolean> | null }> {
+      const out = await mover.move(input);
+      if (out.kind !== "moved") return { out, synced: null };
+      const key = `${input.studio}:${input.bookingNumber}`;
+      // Told already when the customer is still on the page that shows the answer; unseen when they left.
+      const entry: KeptMove = { key, slug: input.studio, bookingNumber: input.bookingNumber, moved: out.moved, rows: ctx.rows, studioName: ctx.studioName, studioImage: ctx.studioImage, seen: ctx.onScreen?.() ?? false };
+      set(userId, [...(kept.get(userId) ?? NO_MOVES).filter((k) => k.key !== key), entry]);
+      return { out, synced: reload().catch(() => false) };
+    },
+    markSeen: (userId: string, key: string) => patch(userId, key, { seen: true }),
+    dismiss: (userId: string, key: string) => patch(userId, key, null),
+  };
+}
+
+/** Outside any component, so a move and its answer outlive leaving and reopening the page. */
+export const moves = createMoveStore();
+
 /** The day the Time step opens on, for what is shown AND for the times asked about: the pick, else the booking's own day, never before today. */
 export const startDay = (picked: string | undefined, current: string, today: string) => (picked && picked >= today ? picked : current >= today ? current : today);
 

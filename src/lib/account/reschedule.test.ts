@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { splitAppointments } from "./appointments";
-import { backToTimes, bookedRows, bookedTotal, createMover, findVisit, insideCutoff, newPrices, refusalLine, rescheduleInfoOf, startDay, startsOf, type MoveInput } from "./reschedule";
+import { backToTimes, bookedRows, bookedTotal, createMoveStore, createMover, findVisit, insideCutoff, newPrices, refusalLine, rescheduleInfoOf, startDay, startsOf, type MoveInput } from "./reschedule";
 import type { LookupResult, LookupRow } from "./studio-lookup";
 
 const row = (over: LookupRow = {}): LookupRow => ({
@@ -201,5 +201,79 @@ describe("CodeRabbit on PR #73 (ZMKT-125)", () => {
     // once the first has settled, the different ask can go
     expect((await mover.move(ask({ newStart: "16:00" }))).kind).toBe("moved");
     expect(sent.map((s) => s.newStart)).toEqual(["11:30", "16:00"]);
+  });
+});
+
+describe("keeping the move's answer when the customer has left (ZMKT-129)", () => {
+  const rows = [{ serviceId: "s1", name: "Brow Lamination", minutes: 60, personId: "t1", personName: "Anita Gurung", price: 2500, date: "2099-12-18", start: "14:00" }];
+  const ctx = { rows, studioName: "Sami's", studioImage: null };
+  // A send that stays out until we say so: the customer leaves meanwhile, so nothing on screen is waiting for it.
+  function slowStore(reply: () => unknown = () => ({ ok: true, moved })) {
+    let release: () => void = () => {};
+    const f = vi.fn(() => new Promise<Response>((res) => (release = () => res({ status: 200, json: async () => reply() } as Response))));
+    return { store: createMoveStore(createMover(() => "k", f as unknown as typeof fetch)), release: () => release() };
+  }
+
+  it("AC1/AC5: an answer that lands after leaving is kept, unseen, for that customer; the list is read again", async () => {
+    const { store, release } = slowStore();
+    const reload = vi.fn().mockResolvedValue(true);
+    const sent = store.move("u1", ask(), ctx, reload); // the page is gone: nobody reads this result
+    expect(store.get("u1")).toEqual([]);
+    release();
+    await sent;
+    expect(reload).toHaveBeenCalledTimes(1);
+    expect(store.get("u1")).toEqual([expect.objectContaining({ key: "sami:ZB-1", slug: "sami", bookingNumber: "ZB-1", seen: false, studioName: "Sami's", rows, moved })]);
+  });
+
+  it("an answer that lands while the customer is still on the page is kept as already seen: nobody is told twice", async () => {
+    const { store, release } = slowStore();
+    const sent = store.move("u1", ask(), { ...ctx, onScreen: () => true }, async () => true);
+    release();
+    await sent;
+    expect(store.get("u1")[0].seen).toBe(true);
+  });
+
+  it("a different customer in the same tab has none of it", async () => {
+    const { store, release } = slowStore();
+    const sent = store.move("u1", ask(), ctx, async () => true);
+    release();
+    await sent;
+    expect(store.get("u2")).toEqual([]);
+    expect(store.get("")).toEqual([]);
+  });
+
+  it("shown once: seen takes it out of what a reopened link or the notice offers; dismiss removes it", async () => {
+    const { store, release } = slowStore();
+    const sent = store.move("u1", ask(), ctx, async () => true);
+    release();
+    await sent;
+    store.markSeen("u1", "sami:ZB-1");
+    expect(store.get("u1")[0].seen).toBe(true);
+    store.dismiss("u1", "sami:ZB-1");
+    expect(store.get("u1")).toEqual([]);
+  });
+
+  it("only a move that happened is kept: refused, unconfirmed and signed-out answers are not", async () => {
+    for (const reply of [() => ({ ok: false, code: "TIME_GONE" }), () => "junk"]) {
+      const { store, release } = slowStore(reply);
+      const reload = vi.fn();
+      const sent = store.move("u1", ask(), ctx, reload);
+      release();
+      const { out, synced } = await sent;
+      expect(out.kind).not.toBe("moved");
+      expect(synced).toBeNull();
+      expect(reload).not.toHaveBeenCalled();
+      expect(store.get("u1")).toEqual([]);
+    }
+  });
+
+  it("a same-tab listener hears when the answer lands", async () => {
+    const { store, release } = slowStore();
+    const heard = vi.fn();
+    store.subscribe(heard);
+    const sent = store.move("u1", ask(), ctx, async () => true);
+    release();
+    await sent;
+    expect(heard).toHaveBeenCalled();
   });
 });
