@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { directionsUrl, mapEmbedUrl, placeQuery } from "./directions";
+import { branchDirectionsUrl, directionsUrl, mapEmbedUrl, placeQuery } from "./directions";
 
 const sami = { name: "Sami's Brow and Lashes", address: "Lazimpat Rd, Kathmandu, Bagmati Province 44600" };
 
@@ -29,5 +29,21 @@ describe("studio map links", () => {
     expect(embed).toContain("q=Salt%20%26%20Stone%20%232%2C%2050%25%20Off%20St%3F%2C%20Kathmandu%3D1&");
     expect(new URL(embed).searchParams.get("q")).toBe("Salt & Stone #2, 50% Off St?, Kathmandu=1");
     expect(new URL(directionsUrl(tricky)).searchParams.get("query")).toBe("Salt & Stone #2, 50% Off St?, Kathmandu=1");
+  });
+});
+
+describe("branchDirectionsUrl (ZMKT-141)", () => {
+  const search = directionsUrl(sami);
+  const go = (mapsUrl?: string | null) => branchDirectionsUrl(sami.name, sami.address, mapsUrl);
+
+  it("uses the branch's Map link when it is https or http", () => {
+    expect(go("https://share.google/XMxeeHsqq5K2tQAOP")).toBe("https://share.google/XMxeeHsqq5K2tQAOP");
+    expect(go(" http://maps.example/x ")).toBe("http://maps.example/x");
+  });
+
+  it("falls back to the name + address search for anything else", () => {
+    for (const bad of ["javascript:alert(1)", "data:text/html,x", "ftp://x.test/a", "not a url", "", "   ", null, undefined]) {
+      expect(go(bad)).toBe(search);
+    }
   });
 });

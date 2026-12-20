@@ -1,5 +1,6 @@
 import "server-only";
 import { formatLookupDate, formatLookupTimeRange } from "@/lib/account/studio-lookup";
+import { branchDirectionsUrl } from "@/lib/directions";
 import { cancelDeadline, readCancelCutoff } from "./cancel-deadline";
 
 /**
@@ -31,6 +32,8 @@ export type ConfirmationInput = {
   studioName?: string | null;
   branchName?: string | null;
   branchAddress?: string | null;
+  /** ZMKT-141: the branch's Map link in bookX (branches.maps_url). Only an http(s) one is used. */
+  branchMapsUrl?: string | null;
   /** bookX's `booking` object from the success response, or a visit's {total, rows}. */
   booking: unknown;
   /** ZMKT-87: professional id → name, for a visit's named rows. bookX sends ids only there. */
@@ -140,7 +143,11 @@ export function renderBookingConfirmation(input: Omit<ConfirmationInput, "to">):
   const withSub = r.therapist ? "" : sub("The studio will assign one");
 
   const whereMain = studio ? (branch && branch !== studio ? `${esc(studio)} &middot; ${esc(branch)}` : esc(studio)) : branch ? esc(branch) : "";
-  const whereSub = address ? sub(address) : "";
+  // ZMKT-141: Gmail turns a bare address into a road link, so the real pin goes in a "Get directions" link.
+  const directions = whereMain && (address || str(input.branchMapsUrl)) ? branchDirectionsUrl(studio ?? branch ?? "", address ?? "", input.branchMapsUrl) : null;
+  const whereSub =
+    (address ? sub(address) : "") +
+    (directions ? `<br><a href="${esc(directions)}" style="font-weight:700;font-size:13px;color:#3F6839;text-decoration:none">Get directions &rarr;</a>` : "");
 
   // A visit: who does each service. An id with no name (the lookup failed) still says it was their choice.
   const who = (l: Line) => (l.therapistId ? `with ${input.staffNames?.[l.therapistId] ?? "your chosen professional"}` : "The studio will assign someone");
@@ -194,6 +201,7 @@ export function renderBookingConfirmation(input: Omit<ConfirmationInput, "to">):
     ...(visit ? visit.lines.map((l) => `${[l.time, l.service ?? "Service"].filter(Boolean).join(" ")}: ${detail(l)}`) : []),
     visit && r.amount !== undefined && `Total: ${npr(r.amount)}`,
     whereMain && `Where: ${[studio, branch && branch !== studio ? branch : undefined, address].filter(Boolean).join(", ")}`,
+    directions && `Get directions: ${directions}`,
     "",
     grey.length ? [r.number && `${visit ? "Booking nos." : "Booking no."} ${r.number}`, !visit && r.amount !== undefined && npr(r.amount)].filter(Boolean).join(" · ") : "",
     noteText,
@@ -265,12 +273,12 @@ export function emailHtml(p: {
  * same grant the browser flow uses). Deliberately does NOT import src/lib/booking/engine-*.ts: those
  * are "use client". Any failure returns null and the email simply leaves the branch lines out.
  */
-export async function fetchBranchLines(branchId: string): Promise<{ name: string | null; address: string | null } | null> {
+export async function fetchBranchLines(branchId: string): Promise<{ name: string | null; address: string | null; mapsUrl: string | null } | null> {
   const url = process.env.NEXT_PUBLIC_BOOK_SPA_ENGINE_URL;
   const key = process.env.NEXT_PUBLIC_BOOK_SPA_ENGINE_ANON_KEY;
   if (!url || !key || !ENGINE_ID.test(branchId)) return null;
   try {
-    const res = await fetch(`${url.replace(/\/$/, "")}/rest/v1/branches?id=eq.${branchId}&select=name,address`, {
+    const res = await fetch(`${url.replace(/\/$/, "")}/rest/v1/branches?id=eq.${branchId}&select=name,address,maps_url`, {
       headers: { apikey: key, Authorization: `Bearer ${key}` },
       signal: AbortSignal.timeout(BRANCH_TIMEOUT_MS),
     });
@@ -278,7 +286,7 @@ export async function fetchBranchLines(branchId: string): Promise<{ name: string
     const rows: unknown = await res.json();
     const row = Array.isArray(rows) ? (rows[0] as Record<string, unknown> | undefined) : undefined;
     if (!row) return null;
-    return { name: str(row.name) ?? null, address: str(row.address) ?? null };
+    return { name: str(row.name) ?? null, address: str(row.address) ?? null, mapsUrl: str(row.maps_url) ?? null };
   } catch {
     return null;
   }
@@ -353,15 +361,16 @@ export async function sendBookingConfirmation(args: SendArgs): Promise<void> {
   if (claimSend(args.clientRequestId)) return;
   try {
     const cutoff = args.orgSlug ? fetchCancelCutoff(args.orgSlug) : null; // alongside the reads below
-    let { branchName, branchAddress } = args;
+    let { branchName, branchAddress, branchMapsUrl } = args;
     if (args.branchId && !branchName && !branchAddress) {
       const lines = await fetchBranchLines(args.branchId);
       branchName = lines?.name ?? null;
       branchAddress = lines?.address ?? null;
+      branchMapsUrl = lines?.mapsUrl ?? null;
     }
     const named = readVisit(args.booking)?.lines.some((l) => l.therapistId);
     const staffNames = named && args.orgSlug && args.branchId ? await fetchStaffNames(args.orgSlug, args.branchId) : args.staffNames;
-    const message = renderBookingConfirmation({ ...args, branchName, branchAddress, staffNames, cancelCutoffHours: await cutoff });
+    const message = renderBookingConfirmation({ ...args, branchName, branchAddress, branchMapsUrl, staffNames, cancelCutoffHours: await cutoff });
     await deliver(to, message, "booking confirmation", `booking-confirm/${args.clientRequestId}`.slice(0, 256));
   } catch (e) {
     releaseSend(args.clientRequestId); // a failed send must stay retryable on a replay

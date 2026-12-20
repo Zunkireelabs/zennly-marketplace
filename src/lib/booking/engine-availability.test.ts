@@ -346,7 +346,7 @@ describe("one branch vs another (hours are per branch)", () => {
   });
 });
 
-import { branchBookability, weeklyHoursRows } from "./engine-availability";
+import { branchBookability, openingHoursLd, weeklyHoursRows } from "./engine-availability";
 
 describe("the studio page's opening hours come from the same rule as the drawer", () => {
   it("lists each weekday with its own hours and shows a day off as Closed", () => {
@@ -369,6 +369,12 @@ describe("the studio page's opening hours come from the same rule as the drawer"
       const day = run({ dates: [date], durationMinutes: 30 })[0];
       expect(day.isClosed).toBe(rows[i].open === "Closed");
     });
+  });
+
+  it("ZMKT-141: schema.org openingHours groups days with the same hours and leaves days off out", () => {
+    expect(openingHoursLd(HOURS)).toEqual(["Mo 09:00-17:00", "Tu 10:00-20:00", "We-Fr 08:00-12:00", "Sa 11:00-15:00"]);
+    expect(openingHoursLd({ weekly: [], openTime: "10:00:00", closeTime: "19:00:00" })).toEqual(["Mo-Su 10:00-19:00"]);
+    expect(openingHoursLd({ weekly: [], openTime: null, closeTime: null })).toEqual([]);
   });
 
   it("seven identical days collapse to one Every day row", () => {
