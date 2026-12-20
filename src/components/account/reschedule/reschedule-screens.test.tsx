@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import type { SmartTip, SoloDay } from "@/lib/booking/engine-availability";
-import { backToTimes, isNoChange, pickPerson, togglePersons, type BookedRow, type Choice } from "@/lib/account/reschedule";
+import { backToTimes, isNoChange, newPeopleOf, pickPerson, togglePersons, type BookedRow, type Choice } from "@/lib/account/reschedule";
 
 vi.mock("server-only", () => ({}));
 vi.mock("next/navigation", () => ({ usePathname: () => "/account/appointments/reschedule/ZB-1", useRouter: () => ({ push: () => {} }) }));
@@ -193,6 +193,64 @@ describe("Review (AC4)", () => {
     expect(html).toContain("The price stays the same.");
     expect(html).toContain("You pay at the studio. You can reschedule online up to 12 hours before.");
     expect(html).not.toContain("won&#x27;t be able");
+  });
+
+  it("ZMKT-140: WAS and NOW sit over the old and new values: the header row has the same three columns as the rows, and no header cell leaves the grid", () => {
+    const rows = [...review().matchAll(/<div role="row" class="([^"]*)">(.*?)<\/div>/g)].map(([, cls, inner]) => ({
+      cls,
+      cells: [...inner.matchAll(/<span role="(\w+)"(?: class="([^"]*)")?>([^<]*)<\/span>/g)].map(([, role, c = "", text]) => ({ role, c, text })),
+    }));
+    const [head, date, time] = rows;
+    expect(head.cells.map((c) => [c.role, c.text])).toEqual([["columnheader", "Detail"], ["columnheader", "Was"], ["columnheader", "Now"]]);
+    // sr-only is position:absolute: an absolute child is not a grid item, so Was and Now would slide one column left.
+    for (const c of head.cells) expect(c.c).not.toMatch(/(^|\s)(sr-only|absolute|hidden)(\s|$)/);
+    // The same column template as the lines below, and the same number of cells in each.
+    const template = (cls: string) => cls.match(/grid-cols-\[\S+/)![0];
+    for (const line of [date, time]) {
+      expect(template(line.cls)).toBe(template(head.cls));
+      expect(line.cells).toHaveLength(head.cells.length);
+    }
+    expect(date.cells.map((c) => c.text)).toEqual(["Date", "Fri 18 Dec 2099", "Sat 19 Dec 2099"]); // label, then the Was column, then the Now column
+  });
+
+  describe("ZMKT-139: the With row says the same on both sides when the person is not changing", () => {
+    // Review gets newPeople=[] when the person is untouched (the flow passes one only when it changed).
+    const withRow = (html: string) => html.match(/<span role="rowheader"[^>]*>With<\/span><span role="cell"[^>]*>([^<]*)<\/span><span role="cell" class="([^"]*)">([^<]*)<\/span>/)!;
+    const highlighted = (cls: string) => cls.includes("bg-primary/10");
+
+    it("the flow passes a person on only when it changed (one service, full mode)", () => {
+      expect(newPeopleOf(true, "full", false, null)).toEqual([]); // Any booking, picker shown, untouched
+      expect(newPeopleOf(true, "full", false, "Anita Gurung")).toEqual([]); // named, untouched
+      expect(newPeopleOf(true, "full", true, null)).toEqual([null]); // named → Any
+      expect(newPeopleOf(true, "full", true, "Pooja Tamang")).toEqual(["Pooja Tamang"]);
+      expect(newPeopleOf(false, "full", true, "Pooja Tamang")).toEqual([]); // several services: never
+      expect(newPeopleOf(true, "date_time_only", true, "Pooja Tamang")).toEqual([]); // date and time only: never
+    });
+
+    it("nobody named, untouched: 'Studio assigns' on both sides, no highlight", () => {
+      const [, was, cls, now] = withRow(review({ rows: [row({ personId: null, personName: null })], newPeople: [] }));
+      expect([was, now, highlighted(cls)]).toEqual(["Studio assigns", "Studio assigns", false]);
+    });
+
+    it("named, untouched: the name on both sides, no highlight", () => {
+      const [, was, cls, now] = withRow(review({ newPeople: [] }));
+      expect([was, now, highlighted(cls)]).toEqual(["Anita Gurung", "Anita Gurung", false]);
+    });
+
+    it("named → Any: 'Any professional' is the change, highlighted", () => {
+      const [, was, cls, now] = withRow(review({ newPeople: [null] }));
+      expect([was, now, highlighted(cls)]).toEqual(["Anita Gurung", "Any professional", true]);
+    });
+
+    it("named → someone else: the new name is the change, highlighted", () => {
+      const [, was, cls, now] = withRow(review({ newPeople: ["Pooja Tamang"] }));
+      expect([was, now, highlighted(cls)]).toEqual(["Anita Gurung", "Pooja Tamang", true]);
+    });
+
+    it("nobody named → a named person: highlighted", () => {
+      const [, was, cls, now] = withRow(review({ rows: [row({ personId: null, personName: null })], newPeople: ["Pooja Tamang"] }));
+      expect([was, now, highlighted(cls)]).toEqual(["Studio assigns", "Pooja Tamang", true]);
+    });
   });
 
   it("a new professional with a higher price says so in the table and in words", () => {
