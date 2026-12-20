@@ -57,3 +57,16 @@ describe("applyLive sets the one branch's Map link (ZMKT-141)", () => {
   it("several branches → unset (the search stays)", () => expect(apply([detail("https://a.test"), detail("https://b.test")])).toBeUndefined());
   it("branches not read → unset", () => expect(apply(null)).toBeUndefined());
 });
+
+describe("applyLive sets the one branch's address (ZMKT-141)", () => {
+  const detail = (address: string | null) => ({ branch: { id: "b", address, mapsUrl: null }, hours: null });
+  const apply = (branchDetails: unknown) => {
+    const p = provider({ address: "db address" });
+    applyLive(p, { ...live(null), branchDetails } as unknown as LiveServices);
+    return p.address;
+  };
+  it("one branch with an address → bookX's address", () => expect(apply([detail("Lazimpat, Kathmandu")])).toBe("Lazimpat, Kathmandu"));
+  it("one branch with no address → keeps the stored one", () => expect(apply([detail(null)])).toBe("db address"));
+  it("several branches → unchanged", () => expect(apply([detail("A"), detail("B")])).toBe("db address"));
+  it("branches not read → unchanged", () => expect(apply(null)).toBe("db address"));
+});
