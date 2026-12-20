@@ -101,6 +101,10 @@ export function insideCutoff(date: string, time: string, cutoffHours: number | n
 export const isNoChange = (current: Pick<BookedRow, "date" | "start">, date: string, time24: string | undefined, personChanged: boolean) =>
   time24 !== undefined && date === current.date && time24.slice(0, 5) === current.start && !personChanged;
 
+/** ZMKT-139: what Review is told about the new professional. Only a person who actually changes is passed on; untouched, Review says the same on both sides. */
+export const newPeopleOf = (single: boolean, mode: RescheduleMode, personChanged: boolean, newName: string | null): (string | null)[] =>
+  single && mode === "full" && personChanged ? [newName] : [];
+
 /** "YYYY-MM-DDTHH:MM" of every open service, or undefined when it can't be sent whole. */
 export function startsOf(visit: Visit): string[] | undefined {
   const starts = visit.active.map((r) => `${text(r.date)}T${text(r.start_time).slice(0, 5)}`);

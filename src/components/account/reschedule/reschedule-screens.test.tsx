@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import type { SmartTip, SoloDay } from "@/lib/booking/engine-availability";
-import { backToTimes, isNoChange, pickPerson, togglePersons, type BookedRow, type Choice } from "@/lib/account/reschedule";
+import { backToTimes, isNoChange, newPeopleOf, pickPerson, togglePersons, type BookedRow, type Choice } from "@/lib/account/reschedule";
 
 vi.mock("server-only", () => ({}));
 vi.mock("next/navigation", () => ({ usePathname: () => "/account/appointments/reschedule/ZB-1", useRouter: () => ({ push: () => {} }) }));
@@ -211,6 +211,46 @@ describe("Review (AC4)", () => {
       expect(line.cells).toHaveLength(head.cells.length);
     }
     expect(date.cells.map((c) => c.text)).toEqual(["Date", "Fri 18 Dec 2099", "Sat 19 Dec 2099"]); // label, then the Was column, then the Now column
+  });
+
+  describe("ZMKT-139: the With row says the same on both sides when the person is not changing", () => {
+    // Review gets newPeople=[] when the person is untouched (the flow passes one only when it changed).
+    const withRow = (html: string) => html.match(/<span role="rowheader"[^>]*>With<\/span><span role="cell"[^>]*>([^<]*)<\/span><span role="cell" class="([^"]*)">([^<]*)<\/span>/)!;
+    const highlighted = (cls: string) => cls.includes("bg-primary/10");
+
+    it("the flow passes a person on only when it changed (one service, full mode)", () => {
+      expect(newPeopleOf(true, "full", false, null)).toEqual([]); // Any booking, picker shown, untouched
+      expect(newPeopleOf(true, "full", false, "Anita Gurung")).toEqual([]); // named, untouched
+      expect(newPeopleOf(true, "full", true, null)).toEqual([null]); // named → Any
+      expect(newPeopleOf(true, "full", true, "Pooja Tamang")).toEqual(["Pooja Tamang"]);
+      expect(newPeopleOf(false, "full", true, "Pooja Tamang")).toEqual([]); // several services: never
+      expect(newPeopleOf(true, "date_time_only", true, "Pooja Tamang")).toEqual([]); // date and time only: never
+    });
+
+    it("nobody named, untouched: 'Studio assigns' on both sides, no highlight", () => {
+      const [, was, cls, now] = withRow(review({ rows: [row({ personId: null, personName: null })], newPeople: [] }));
+      expect([was, now, highlighted(cls)]).toEqual(["Studio assigns", "Studio assigns", false]);
+    });
+
+    it("named, untouched: the name on both sides, no highlight", () => {
+      const [, was, cls, now] = withRow(review({ newPeople: [] }));
+      expect([was, now, highlighted(cls)]).toEqual(["Anita Gurung", "Anita Gurung", false]);
+    });
+
+    it("named → Any: 'Any professional' is the change, highlighted", () => {
+      const [, was, cls, now] = withRow(review({ newPeople: [null] }));
+      expect([was, now, highlighted(cls)]).toEqual(["Anita Gurung", "Any professional", true]);
+    });
+
+    it("named → someone else: the new name is the change, highlighted", () => {
+      const [, was, cls, now] = withRow(review({ newPeople: ["Pooja Tamang"] }));
+      expect([was, now, highlighted(cls)]).toEqual(["Anita Gurung", "Pooja Tamang", true]);
+    });
+
+    it("nobody named → a named person: highlighted", () => {
+      const [, was, cls, now] = withRow(review({ rows: [row({ personId: null, personName: null })], newPeople: ["Pooja Tamang"] }));
+      expect([was, now, highlighted(cls)]).toEqual(["Studio assigns", "Pooja Tamang", true]);
+    });
   });
 
   it("a new professional with a higher price says so in the table and in words", () => {

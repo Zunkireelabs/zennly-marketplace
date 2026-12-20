@@ -26,6 +26,7 @@ import {
   rescheduleInfoOf,
   startsOf,
   isNoChange,
+  newPeopleOf,
   type BookedRow,
   type RescheduleInfo,
 } from "@/lib/account/reschedule";
@@ -415,7 +416,7 @@ function RescheduleBooking({
               rows={rows}
               newDate={activeISO}
               newTime={chosen.time24.slice(0, 5)}
-              newPeople={single && info.mode === "full" ? [personName(choice.personId)] : []}
+              newPeople={newPeopleOf(single, info.mode, personChanged, personName(choice.personId))}
               oldTotal={oldTotal}
               newTotal={newTotal}
               priceMayChange={single && info.mode === "full" && choice.personId === null && priced.tiered === true}
