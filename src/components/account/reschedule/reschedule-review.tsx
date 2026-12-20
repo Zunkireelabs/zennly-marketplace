@@ -72,7 +72,8 @@ export function RescheduleReview(p: ReviewProps) {
       </h2>
       <div role="table" aria-label="Your booking, before and after" className="overflow-hidden rounded-[var(--radius-md)] border border-border">
         <div role="row" className={`${cell} bg-muted py-1.5 font-[family-name:var(--font-inter)] text-xs font-semibold uppercase tracking-[0.06em] text-muted-foreground`}>
-          <span role="columnheader" className="sr-only">
+          {/* Hidden from the eye but still a grid item: sr-only is position:absolute, which would drop it out of the grid and slide Was/Now one column left. */}
+          <span role="columnheader" className="overflow-hidden [clip-path:inset(50%)]">
             Detail
           </span>
           <span role="columnheader">Was</span>

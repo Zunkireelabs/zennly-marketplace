@@ -195,6 +195,24 @@ describe("Review (AC4)", () => {
     expect(html).not.toContain("won&#x27;t be able");
   });
 
+  it("ZMKT-140: WAS and NOW sit over the old and new values: the header row has the same three columns as the rows, and no header cell leaves the grid", () => {
+    const rows = [...review().matchAll(/<div role="row" class="([^"]*)">(.*?)<\/div>/g)].map(([, cls, inner]) => ({
+      cls,
+      cells: [...inner.matchAll(/<span role="(\w+)"(?: class="([^"]*)")?>([^<]*)<\/span>/g)].map(([, role, c = "", text]) => ({ role, c, text })),
+    }));
+    const [head, date, time] = rows;
+    expect(head.cells.map((c) => [c.role, c.text])).toEqual([["columnheader", "Detail"], ["columnheader", "Was"], ["columnheader", "Now"]]);
+    // sr-only is position:absolute: an absolute child is not a grid item, so Was and Now would slide one column left.
+    for (const c of head.cells) expect(c.c).not.toMatch(/(^|\s)(sr-only|absolute|hidden)(\s|$)/);
+    // The same column template as the lines below, and the same number of cells in each.
+    const template = (cls: string) => cls.match(/grid-cols-\[\S+/)![0];
+    for (const line of [date, time]) {
+      expect(template(line.cls)).toBe(template(head.cls));
+      expect(line.cells).toHaveLength(head.cells.length);
+    }
+    expect(date.cells.map((c) => c.text)).toEqual(["Date", "Fri 18 Dec 2099", "Sat 19 Dec 2099"]); // label, then the Was column, then the Now column
+  });
+
   it("a new professional with a higher price says so in the table and in words", () => {
     const html = review({ newPeople: ["Pooja Tamang"], newTotal: 3000 });
     expect(html).toContain("The price goes up by NPR 500.");
