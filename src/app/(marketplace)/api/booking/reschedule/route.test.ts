@@ -553,21 +553,43 @@ describe("ZMKT-137 a move to the day, time and person the booking already has", 
     ["a 500", () => new Response("", { status: 500 })],
     ["not JSON", () => new Response("oops", { status: 200 })],
     ["a network error", () => Promise.reject(new TypeError("fetch failed"))],
-  ])("the lookup fails (%s): UNAVAILABLE, nothing asked of bookX, no email, and no key is lost (it is a definite 'again')", async (_, answer) => {
+  ])("the lookup fails (%s): the guard is skipped and bookX is asked; its replayed:true comes back ok, with the email", async (_, answer) => {
     lookup.mockImplementation(async () => answer());
+    bookx.mockImplementation(async () => moved({ replayed: true }));
     const res = await call(SAME());
-    expect([res.status, await res.json()]).toEqual([503, { ok: false, code: "UNAVAILABLE" }]);
-    expect(bookx).not.toHaveBeenCalled();
-    expect(await emailsSent()).toBe(0);
+    expect([res.status, (await res.json()).ok]).toEqual([200, true]);
+    expect(bookx).toHaveBeenCalledTimes(1);
+    expect(await emailsSent()).toBe(1);
+    const logged = vi.mocked(console.error).mock.calls.flat().join(" ");
+    expect(logged).toContain("skipping the no-change check");
+    expect(logged).not.toContain("lookup-secret");
   });
 
-  it("a slow lookup is cut at 3 s, taken from the move's own 10 s, and then nothing is moved", async () => {
-    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
-    try {
+  it("a lost reply, then the retry (same key, old number) while the lookup is down: bookX replays it, one email, and bookX's own refusal still passes through", async () => {
+    bookx.mockImplementation(async () => timeout()); // the move went through at bookX, but no reply came back (both tries)
+    const first = await call(MOVE());
+    expect([first.status, await first.json()]).toEqual([502, { ok: false }]);
+    bookx.mockReset().mockImplementation(async () => moved({ replayed: true }));
+    lookup.mockImplementation(async () => new Response("", { status: 500 }));
+    const retry = await call(MOVE()); // same key
+    expect((await retry.json()).moved.replayed).toBe(true);
+    expect(JSON.parse(bookx.mock.calls[0][0].body).idempotency_key).toBe(key);
+    expect(await emailsSent()).toBe(1);
+    bookx.mockImplementation(async () => refused("BOOKING_CHANGED", { current_starts: ["2099-01-05T14:00"] }));
+    expect(await (await call({ ...MOVE(), key: "7d9f1f0e-2b57-4a39-9c1a-eeeeeeeeeeee" })).json()).toMatchObject({ ok: false, code: "BOOKING_CHANGED" });
+  });
+
+  describe("a lookup that hangs", () => {
+    beforeEach(() => vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] }));
+    afterEach(() => vi.useRealTimers());
+
+    // answers: "silent" = nothing ever arrives; "stalled body" = the headers arrive, the body never finishes (until aborted).
+    it.each(["silent", "stalled body"])("%s: given up at 3 s, from the move's own 10 s, and then bookX is asked", async (kind) => {
       let signal!: AbortSignal;
+      const hangs = (init: RequestInit) => new Promise<never>((_, reject) => init.signal!.addEventListener("abort", () => reject(new DOMException("aborted", "AbortError"))));
       lookup.mockImplementation((init: RequestInit) => {
         signal = init.signal!;
-        return new Promise((_, reject) => signal.addEventListener("abort", () => reject(new DOMException("aborted", "AbortError"))));
+        return kind === "silent" ? hangs(init) : Promise.resolve({ ok: true, status: 200, json: () => hangs(init) });
       });
       const pending = call(SAME());
       await vi.advanceTimersByTimeAsync(2900);
@@ -575,11 +597,9 @@ describe("ZMKT-137 a move to the day, time and person the booking already has", 
       await vi.advanceTimersByTimeAsync(200);
       expect(signal.aborted).toBe(true);
       const res = await pending;
-      expect([res.status, await res.json()]).toEqual([503, { ok: false, code: "UNAVAILABLE" }]);
-      expect(bookx).not.toHaveBeenCalled();
-    } finally {
-      vi.useRealTimers();
-    }
+      expect([res.status, (await res.json()).ok]).toEqual([200, true]);
+      expect(bookx).toHaveBeenCalledTimes(1);
+    });
   });
 
   it("the lookup's time comes out of the move's budget, and the first try gives way so the retry still fits", async () => {

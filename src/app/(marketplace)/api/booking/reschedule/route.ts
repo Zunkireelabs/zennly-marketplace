@@ -267,7 +267,7 @@ export async function POST(request: NextRequest) {
 
   /**
    * ZMKT-137: bookX's lookup (the only read of the booking itself) says what this booking is NOW. A move to the day, time and
-   * person it already has is refused here, before bookX is asked and before any email. null = go on and ask bookX.
+   * person it already has is refused here, before bookX is asked and before any email. null = go on and ask bookX (also when the read failed).
    * Only the booking's CURRENT number is checked: a retry of a move that already went through carries the OLD number and the
    * same key, and by then the booking equals what was asked, so refusing it would break the replay. bookX decides those.
    */
@@ -275,12 +275,14 @@ export async function POST(request: NextRequest) {
     if (body.action !== "move") return null;
     const left = deadline - Date.now();
     const look = await lookupOne(orgSlug!, email, functionsUrl!, lookupSecret!, Math.min(LOOKUP_MS, Math.max(0, deadline - Date.now())));
-    if (!look.reachable) {
-      console.error("booking reschedule: could not read the booking before the move; nothing was moved");
-      return no("UNAVAILABLE", 503);
-    }
     // The wait for the lookup must not take the retry's time away: if a retry fitted before it, the first try gives up early so it still does.
     if (left - firstTryMs >= RETRY_WAIT_MS + MIN_RETRY_MS) firstTryMs = Math.min(firstTryMs, deadline - Date.now() - RETRY_WAIT_MS - MIN_RETRY_MS);
+    // Not read: the guard is skipped and bookX decides. Refusing here could say "not changed" about a move bookX already made and whose
+    // reply was lost; the customer's retry (same key) must reach bookX to be replayed. shortcut: a no-change can slip through only while the lookup is down.
+    if (!look.reachable) {
+      console.error("booking reschedule: could not read the booking before the move; skipping the no-change check");
+      return null;
+    }
     const at = findVisit(look, body.studio, body.bookingNumber, new Date());
     if (!at?.upcoming || !at.visit.active.some((r) => r.booking_number === body.bookingNumber)) return null;
     const first = bookedRows(at.visit)[0];
