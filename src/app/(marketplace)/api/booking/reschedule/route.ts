@@ -6,6 +6,8 @@ import { isSameOriginJson, noStore } from "@/lib/supabase/api";
 import { engineId } from "@/lib/booking/engine-id";
 import { prisma } from "@/lib/prisma";
 import { sendBookingReschedule } from "@/lib/booking/reschedule-email";
+import { bookedRows, findVisit, rescheduleInfoOf } from "@/lib/account/reschedule";
+import { lookupOne } from "@/lib/account/studio-lookup-fetch";
 import type { Moved, Refusal, RescheduleCode } from "@/lib/booking/reschedule-contract";
 
 /**
@@ -53,6 +55,8 @@ const MOVE_BUDGET_MS = 10000;
 const READ_BUDGET_MS = 7000;
 const RETRY_WAIT_MS = 300;
 const MIN_RETRY_MS = 2000;
+/** ZMKT-137: the read of the booking as it is now, before a move. Taken from the move's own budget. */
+const LOOKUP_MS = 3000;
 /** bookX cuts a reader's reply at this many rows, silently (ZMKT-101): a reply this long may be incomplete. */
 const ROW_CAP = 1000;
 
@@ -140,6 +144,7 @@ export async function POST(request: NextRequest) {
   let user, body: Parsed, orgSlug: string | null | undefined, studioName: string | undefined, emails: string[];
   const functionsUrl = process.env.BOOK_SPA_FUNCTIONS_URL;
   const secret = process.env.BOOK_SPA_SELF_SERVICE_SECRET;
+  const lookupSecret = process.env.BOOK_SPA_MARKETPLACE_SECRET;
   try {
     user = await getSessionUser();
     if (!user) return send(no("UNAVAILABLE", 401));
@@ -150,6 +155,11 @@ export async function POST(request: NextRequest) {
     if (limited(user.id, body.action === "move" ? "move" : "read")) return send(no("RATE_LIMITED", 429));
 
     if (!prisma || !functionsUrl || !secret) return send(no("UNAVAILABLE", 503));
+    // A move is checked against the booking as it is now (ZMKT-137): without that secret it can't be, so it does not go ahead.
+    if (body.action === "move" && !lookupSecret) {
+      console.error("booking reschedule: BOOK_SPA_MARKETPLACE_SECRET is not set, so a move cannot be checked; refusing every move");
+      return send(no("UNAVAILABLE", 503));
+    }
     const provider = await prisma.provider.findUnique({ where: { slug: body.studio }, select: { engineProviderId: true, name: true } });
     orgSlug = provider?.engineProviderId;
     studioName = provider?.name;
@@ -163,7 +173,7 @@ export async function POST(request: NextRequest) {
 
   const isMove = body.action === "move";
   const deadline = Date.now() + (isMove ? MOVE_BUDGET_MS : READ_BUDGET_MS);
-  const firstTryMs = (isMove ? MOVE_BUDGET_MS : READ_BUDGET_MS) * 0.6;
+  let firstTryMs = (isMove ? MOVE_BUDGET_MS : READ_BUDGET_MS) * 0.6;
   const fields = (email: string, range?: [string, string]): Record<string, unknown> => {
     const base = { org_slug: orgSlug, booking_number: body.bookingNumber, email, action: body.action };
     switch (body.action) {
@@ -255,6 +265,29 @@ export async function POST(request: NextRequest) {
     return Array.isArray(a) ? b : a;
   };
 
+  /**
+   * ZMKT-137: bookX's lookup (the only read of the booking itself) says what this booking is NOW. A move to the day, time and
+   * person it already has is refused here, before bookX is asked and before any email. null = go on and ask bookX.
+   * Only the booking's CURRENT number is checked: a retry of a move that already went through carries the OLD number and the
+   * same key, and by then the booking equals what was asked, so refusing it would break the replay. bookX decides those.
+   */
+  const noChange = async (email: string): Promise<Out | null> => {
+    if (body.action !== "move") return null;
+    const left = deadline - Date.now();
+    const look = await lookupOne(orgSlug!, email, functionsUrl!, lookupSecret!, Math.min(LOOKUP_MS, Math.max(0, deadline - Date.now())));
+    if (!look.reachable) {
+      console.error("booking reschedule: could not read the booking before the move; nothing was moved");
+      return no("UNAVAILABLE", 503);
+    }
+    // The wait for the lookup must not take the retry's time away: if a retry fitted before it, the first try gives up early so it still does.
+    if (left - firstTryMs >= RETRY_WAIT_MS + MIN_RETRY_MS) firstTryMs = Math.min(firstTryMs, deadline - Date.now() - RETRY_WAIT_MS - MIN_RETRY_MS);
+    const at = findVisit(look, body.studio, body.bookingNumber, new Date());
+    if (!at?.upcoming || !at.visit.active.some((r) => r.booking_number === body.bookingNumber)) return null;
+    const first = bookedRows(at.visit)[0];
+    if (!first || body.newDate !== first.date || body.newStart !== first.start) return null;
+    return rescheduleInfoOf(at.visit).mode === "date_time_only" || body.professionalId === first.personId ? no("NO_CHANGE", 200) : null;
+  };
+
   // One email at a time. Only a definite "not found" moves on to the next one.
   for (const email of emails) {
     let result: Out | typeof NOT_FOUND;
@@ -262,6 +295,8 @@ export async function POST(request: NextRequest) {
       const rows = await rowsOver(email, body.startDate, body.endDate);
       result = Array.isArray(rows) ? { status: 200, body: { ok: true, data: rows } } : rows;
     } else {
+      const same = await noChange(email);
+      if (same) return send(same);
       const answer = await askAgain(fields(email));
       const json = answer?.status === 200 && answer.json?.success === true ? answer.json : null;
       if (!json) result = refused(answer);
