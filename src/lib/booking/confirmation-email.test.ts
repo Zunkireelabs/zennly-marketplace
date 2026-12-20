@@ -88,6 +88,40 @@ describe("renderBookingConfirmation", () => {
     expect(html + text).not.toContain("Get directions");
   });
 
+  describe("ZMKT-145: only Get directions looks like a link", () => {
+    const whereRow = (html: string) => html.match(/Where<\/td>[\s\S]*?<\/tr>/)![0];
+    const PLAIN = /text-decoration:none/;
+
+    it("with a Map link: name and address sit inside anchors to it, styled as plain text (no blue)", () => {
+      const row = whereRow(renderBookingConfirmation({ ...BASE, branchMapsUrl: "https://share.google/x" }).html);
+      const anchors = [...row.matchAll(/<a href="([^"]*)" style="([^"]*)">(.*?)<\/a>/g)];
+      expect(anchors).toHaveLength(3);
+      expect(anchors.every((a) => a[1] === "https://share.google/x" && PLAIN.test(a[2]))).toBe(true);
+      expect(anchors[0][3]).toBe("Himalayan Serenity Spa &middot; Lazimpat");
+      expect(anchors[1][3]).toBe("Lazimpat Road, Kathmandu 44600");
+      expect(anchors[0][2]).not.toMatch(/#0000ee|blue|#1a0dab|#15c|underline/i);
+      expect(anchors[1][2]).not.toMatch(/#0000ee|blue|#1a0dab|#15c|underline/i);
+    });
+
+    it("no Map link but an address: the same, pointing at the name + address search", () => {
+      const row = whereRow(renderBookingConfirmation({ ...BASE, branchMapsUrl: null }).html);
+      expect(row.match(/<a href="https:\/\/www\.google\.com\/maps\/search/g)).toHaveLength(3);
+    });
+
+    it("no address and no Map link: no anchor in the Where row, name stays plain text", () => {
+      const row = whereRow(renderBookingConfirmation({ ...BASE, branchAddress: null, branchMapsUrl: null }).html);
+      expect(row).not.toContain("<a ");
+      expect(row).toContain("Himalayan Serenity Spa &middot; Lazimpat");
+    });
+
+    it("Get directions → is unchanged, and the plain-text part has no extra links", () => {
+      const { html, text } = renderBookingConfirmation({ ...BASE, branchMapsUrl: "https://share.google/x" });
+      expect(whereRow(html)).toContain('<a href="https://share.google/x" style="font-weight:700;font-size:13px;color:#3F6839;text-decoration:none">Get directions &rarr;</a>');
+      expect(text).toContain("Where: Himalayan Serenity Spa, Lazimpat, Lazimpat Road, Kathmandu 44600");
+      expect(text).not.toContain("<a ");
+    });
+  });
+
   it("first name: profile first name, else first word of the form name, else none", () => {
     expect(renderBookingConfirmation({ ...BASE, profileFirstName: null, formName: "Asha Rai" }).html).toContain("You&rsquo;re booked, Asha<");
     const none = renderBookingConfirmation({ ...BASE, profileFirstName: null, formName: "" });
