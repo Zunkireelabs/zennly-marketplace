@@ -15,19 +15,20 @@ export function directionsUrl(provider: Place): string {
   return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(placeQuery(provider))}`;
 }
 
-/**
- * ZMKT-141: the "Get directions" link for one branch. bookX's per-branch Map link when it is a real
- * http(s) URL, otherwise today's name + address search. Anything else (javascript:, junk, empty) is
- * never linked.
- */
-export function branchDirectionsUrl(name: string, address: string, mapsUrl?: string | null): string {
+/** ZMKT-141: bookX's Map link when it is a real http(s) URL; anything else (javascript:, junk, empty) is null. */
+export function validMapsUrl(mapsUrl?: string | null): string | null {
   try {
     const u = new URL((mapsUrl ?? "").trim());
     if (u.protocol === "https:" || u.protocol === "http:") return u.href;
   } catch {
-    // not a URL: fall back to the search
+    // not a URL
   }
-  return directionsUrl({ name, address });
+  return null;
+}
+
+/** ZMKT-141: the "Get directions" link for one branch: its Map link when valid, otherwise today's name + address search. */
+export function branchDirectionsUrl(name: string, address: string, mapsUrl?: string | null): string {
+  return validMapsUrl(mapsUrl) ?? directionsUrl({ name, address });
 }
 
 /**

@@ -8,7 +8,7 @@ import { CheckIcon, StarIcon } from "@/components/provider/icons";
 import { Price } from "@/components/ui/price";
 import { formatDuration } from "@/lib/providers";
 import { dateLabel, SummaryBlock } from "@/components/provider/booking-drawer";
-import { branchDirectionsUrl } from "@/lib/directions";
+import { branchDirectionsUrl, validMapsUrl } from "@/lib/directions";
 import { primaryButtonClass } from "./ui";
 import { useBookFlow, useStoredBooked } from "./flow";
 import { linkButtonClass, PriceNote } from "./visit-parts";
@@ -21,16 +21,16 @@ export function DoneStep() {
   const booked = live ?? stored;
   // ZMKT-141: the booked branch as bookX has it (name, address, Map link). Never a copy kept here.
   const b = engine.selectedBranch;
+  // Get directions needs a place to point at: the address, or a valid Map link on its own.
+  const directions = b && (b.address || validMapsUrl(b.mapsUrl)) ? branchDirectionsUrl(provider.name, b.address ?? "", b.mapsUrl) : null;
   const where = b ? (
     <>
       {b.name}
-      {b.address && (
-        <>
-          <span className="block">{b.address}</span>
-          <a href={branchDirectionsUrl(provider.name, b.address, b.mapsUrl)} target="_blank" rel="noopener noreferrer" className={linkButtonClass}>
-            Get directions
-          </a>
-        </>
+      {b.address && <span className="block">{b.address}</span>}
+      {directions && (
+        <a href={directions} target="_blank" rel="noopener noreferrer" className={linkButtonClass}>
+          Get directions
+        </a>
       )}
     </>
   ) : null;

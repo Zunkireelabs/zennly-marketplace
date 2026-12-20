@@ -26,8 +26,16 @@ test("no Map link: Get directions is the name + address search", () => {
   expect(render({ ...branch, mapsUrl: null })).toContain("https://www.google.com/maps/search/?api=1&amp;query=Studio%2C%20Paryatan%20Marg");
 });
 
-test("no address from bookX: just the branch name, no directions link", () => {
+test("no address but a valid Map link: the branch name, and Get directions to that link", () => {
   const html = render({ ...branch, address: null });
+  expect(html).toContain("Thamel");
+  expect(html).not.toContain("Paryatan");
+  expect(html).toContain('href="https://share.google/abc"');
+  expect(html).toContain("Get directions");
+});
+
+test.each([[null], ["javascript:alert(1)"]])("no address and no usable Map link (%s): just the branch name, no directions link", (mapsUrl) => {
+  const html = render({ ...branch, address: null, mapsUrl });
   expect(html).toContain("Thamel");
   expect(html).not.toContain("Get directions");
 });

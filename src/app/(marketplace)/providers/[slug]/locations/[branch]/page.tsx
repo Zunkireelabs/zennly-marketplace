@@ -8,7 +8,7 @@ import { BranchCards } from "@/components/provider/studio-guides";
 import { bookUrl } from "@/lib/booking/booking-route";
 import { branchFacts } from "@/lib/booking/branch-facts";
 import { openingHoursLd, weeklyHoursRows } from "@/lib/booking/engine-availability";
-import { loadLiveServices } from "@/lib/booking/load-provider";
+import { fetchLiveServices } from "@/lib/booking/engine-live-services";
 import { branchDirectionsUrl } from "@/lib/directions";
 import { getProvider } from "@/lib/providers-data";
 import { clampDescription } from "@/lib/seo/description";
@@ -42,9 +42,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function BranchPage({ params }: Props) {
   const { provider, branch, others } = await load(params);
-  // ZMKT-141: address, phone, hours and Map link are bookX's, from the same cached live read the studio page uses.
-  // If that read fails every one of them is left out: the page never falls back to an old copy.
-  const live = await loadLiveServices(provider).catch(() => null);
+  // ZMKT-141: address, phone, hours and Map link are bookX's, from the cached live read. scopeToBranches is always on
+  // here (a read only): the booking switch must not blank a branch's facts. If the read fails every one of them is
+  // left out: the page never falls back to an old copy.
+  const live = provider.engineProviderId ? await fetchLiveServices(provider.engineProviderId, { scopeToBranches: true }).catch(() => null) : null;
   const facts = branchFacts(live?.branchDetails, branch.id);
   const address = facts?.address ?? null;
   const phone = facts?.phone ?? null;
