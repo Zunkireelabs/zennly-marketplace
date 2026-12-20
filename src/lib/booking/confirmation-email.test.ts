@@ -70,6 +70,24 @@ describe("renderBookingConfirmation", () => {
     expect(noBranch.html).not.toContain("&middot; Lazimpat");
   });
 
+  it("ZMKT-141: Where row has a Get directions link, the branch's Map link when set, else the name + address search", () => {
+    const withLink = renderBookingConfirmation({ ...BASE, branchMapsUrl: "https://share.google/XMxeeHsqq5K2tQAOP" });
+    expect(withLink.html).toContain('<a href="https://share.google/XMxeeHsqq5K2tQAOP"');
+    expect(withLink.html).toContain("Get directions");
+    expect(withLink.text).toContain("Get directions: https://share.google/XMxeeHsqq5K2tQAOP");
+    const search = renderBookingConfirmation({ ...BASE, branchMapsUrl: null });
+    expect(search.html).toContain('<a href="https://www.google.com/maps/search/?api=1&amp;query=Himalayan%20Serenity%20Spa%2C%20Lazimpat%20Road');
+    expect(search.text).toContain("Get directions: https://www.google.com/maps/search/?api=1&query=Himalayan%20Serenity%20Spa");
+    const bad = renderBookingConfirmation({ ...BASE, branchMapsUrl: "javascript:alert(1)" });
+    expect(bad.html + bad.text).not.toContain("javascript:");
+    expect(bad.html).toContain("google.com/maps/search");
+  });
+
+  it("ZMKT-141: no address and no Map link: no directions link", () => {
+    const { html, text } = renderBookingConfirmation({ ...BASE, branchAddress: null });
+    expect(html + text).not.toContain("Get directions");
+  });
+
   it("first name: profile first name, else first word of the form name, else none", () => {
     expect(renderBookingConfirmation({ ...BASE, profileFirstName: null, formName: "Asha Rai" }).html).toContain("You&rsquo;re booked, Asha<");
     const none = renderBookingConfirmation({ ...BASE, profileFirstName: null, formName: "" });
@@ -167,12 +185,12 @@ describe("fetchBranchLines", () => {
     expect(f).not.toHaveBeenCalled();
   });
 
-  it("reads name and address; any failure gives null", async () => {
+  it("reads name, address and Map link; any failure gives null", async () => {
     vi.stubEnv("NEXT_PUBLIC_BOOK_SPA_ENGINE_URL", "https://e.test");
     vi.stubEnv("NEXT_PUBLIC_BOOK_SPA_ENGINE_ANON_KEY", "anon");
     const id = "11111111-1111-4111-8111-111111111111";
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify([{ name: "Lazimpat", address: "Road 1" }]))));
-    expect(await fetchBranchLines(id)).toEqual({ name: "Lazimpat", address: "Road 1" });
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify([{ name: "Lazimpat", address: "Road 1", maps_url: "https://share.google/x" }]))));
+    expect(await fetchBranchLines(id)).toEqual({ name: "Lazimpat", address: "Road 1", mapsUrl: "https://share.google/x" });
     vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("down")));
     expect(await fetchBranchLines(id)).toBeNull();
   });

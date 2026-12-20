@@ -16,6 +16,21 @@ export function directionsUrl(provider: Place): string {
 }
 
 /**
+ * ZMKT-141: the "Get directions" link for one branch. bookX's per-branch Map link when it is a real
+ * http(s) URL, otherwise today's name + address search. Anything else (javascript:, junk, empty) is
+ * never linked.
+ */
+export function branchDirectionsUrl(name: string, address: string, mapsUrl?: string | null): string {
+  try {
+    const u = new URL((mapsUrl ?? "").trim());
+    if (u.protocol === "https:" || u.protocol === "http:") return u.href;
+  } catch {
+    // not a URL: fall back to the search
+  }
+  return directionsUrl({ name, address });
+}
+
+/**
  * Google's keyless embed for the Location map, found by the same text search. No API key and no
  * coordinates needed (real studios have none). English labels whatever the visitor's locale.
  */

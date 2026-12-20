@@ -37,7 +37,7 @@ export default async function AreaPage({ params }: Props) {
   const answer = `${area.intro} You can book ${names} here on Zennly${kinds.length ? `, for ${kinds.slice(0, 4).map((k) => k.plural).join(", ")}` : ""}. Prices are in NPR and shown before you confirm.`;
   const faq: Faq[] = [
     { q: `Which spas and salons can I book in ${area.name}?`, a: `On Zennly you can book ${names} in ${area.name}.` },
-    ...(outlets.length ? [{ q: `Where in ${area.name} are the outlets?`, a: outlets.map(({ provider, branch }) => `${provider.name} ${branch.name}: ${branch.address}`).join(". ") + "." }] : []),
+    ...(outlets.length ? [{ q: `Where in ${area.name} are the outlets?`, a: outlets.map(({ provider, branch }) => `${provider.name} ${branch.name}, ${branch.city}`).join(". ") + ". Each outlet's page has its address, phone and opening hours." }] : []),
     ...kinds.slice(0, 3).map((k) => {
       const list = servicesOfKind(k, studios);
       return { q: `How much does ${k.label.toLowerCase()} cost in ${area.name}?`, a: `${k.label} on Zennly in ${area.name} costs ${priceSpread(list.map((s) => s.price))}, from ${npr(list[0].price)} at ${list[0].studio.name}. The booking page shows the current price.` };
@@ -108,9 +108,8 @@ export default async function AreaPage({ params }: Props) {
               <li key={`${provider.slug}-${branch.slug}`}>
                 <Link href={`/providers/${provider.slug}/locations/${branch.slug}`} className="group block h-full rounded-[var(--radius-lg)] border border-border bg-card p-5 transition-all hover:border-foreground/30 hover:shadow-sm">
                   <span className="block font-semibold">{provider.name} {branch.name}</span>
-                  <span className="mt-1 block text-sm text-muted-foreground">{branch.address}</span>
-                  {branch.hours && <span className="mt-2 block text-sm text-foreground/80">Open {branch.hours.say}</span>}
-                  <span className="mt-3 block text-sm font-medium text-primary">Hours, phone and booking <span aria-hidden className="inline-block transition-transform group-hover:translate-x-0.5">→</span></span>
+                  <span className="mt-1 block text-sm text-muted-foreground">{branch.city}</span>
+                  <span className="mt-3 block text-sm font-medium text-primary">Address, hours, phone and booking <span aria-hidden className="inline-block transition-transform group-hover:translate-x-0.5">→</span></span>
                 </Link>
               </li>
             ))}

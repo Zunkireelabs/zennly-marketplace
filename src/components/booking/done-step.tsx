@@ -8,9 +8,10 @@ import { CheckIcon, StarIcon } from "@/components/provider/icons";
 import { Price } from "@/components/ui/price";
 import { formatDuration } from "@/lib/providers";
 import { dateLabel, SummaryBlock } from "@/components/provider/booking-drawer";
+import { branchDirectionsUrl } from "@/lib/directions";
 import { primaryButtonClass } from "./ui";
 import { useBookFlow, useStoredBooked } from "./flow";
-import { PriceNote } from "./visit-parts";
+import { linkButtonClass, PriceNote } from "./visit-parts";
 
 /** The booked screen. What it shows is what the studio's system replied with, never the form. */
 export function DoneStep() {
@@ -18,6 +19,21 @@ export function DoneStep() {
   // After a refresh the page's own memory is gone; the reply was kept for this tab.
   const stored = useStoredBooked(provider.slug);
   const booked = live ?? stored;
+  // ZMKT-141: the booked branch as bookX has it (name, address, Map link). Never a copy kept here.
+  const b = engine.selectedBranch;
+  const where = b ? (
+    <>
+      {b.name}
+      {b.address && (
+        <>
+          <span className="block">{b.address}</span>
+          <a href={branchDirectionsUrl(provider.name, b.address, b.mapsUrl)} target="_blank" rel="noopener noreferrer" className={linkButtonClass}>
+            Get directions
+          </a>
+        </>
+      )}
+    </>
+  ) : null;
 
   return (
     <div className="mx-auto flex max-w-xl flex-col items-center gap-5 py-6 text-center">
@@ -34,7 +50,7 @@ export function DoneStep() {
         )}
       </div>
       {booked?.lines ? (
-        <VisitBooked booked={booked} provider={provider.name} branch={engine.selectedBranch?.name ?? null} />
+        <VisitBooked booked={booked} provider={provider.name} branch={where} />
       ) : booked && (
         <div className="w-full text-left">
           <SummaryBlock
@@ -45,13 +61,13 @@ export function DoneStep() {
             total={booked.amount}
             minutes={null}
             engineProviderId={provider.engineProviderId}
-            branch={engine.selectedBranch?.name ?? null}
+            branch={where}
           />
           {booked.priceMayChange && <PriceNote />}
         </div>
       )}
       <p className="text-sm text-muted-foreground">{cancelLine(engine.cancelCutoffHours, booked?.date, booked?.startTime, studioPhone)}</p>
-      <p className="text-xs text-muted-foreground">The studio has received your booking.</p>
+      <p className="text-xs text-muted-foreground">The studio has received your booking. A confirmation is on its way to your email.</p>
       <Link href={`/providers/${provider.slug}`} className={`${primaryButtonClass} flex items-center justify-center`}>
         Done
       </Link>
@@ -60,7 +76,7 @@ export function DoneStep() {
 }
 
 /** ZMKT-87 (B7): each service of a visit, all from the create reply. */
-export function VisitBooked({ booked, provider, branch }: { booked: BookedSummary; provider: string; branch: string | null }) {
+export function VisitBooked({ booked, provider, branch }: { booked: BookedSummary; provider: string; branch: React.ReactNode }) {
   const lines = booked.lines ?? [];
   const when = bookedWhen(booked, dateLabel);
   const minutes = lines.reduce((sum, l) => sum + (l.minutes ?? 0), 0);

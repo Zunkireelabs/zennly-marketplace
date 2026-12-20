@@ -6,6 +6,10 @@ import { SiteNav } from "@/components/layout/site-nav";
 import { Footer } from "@/components/layout/footer";
 import { BranchCards } from "@/components/provider/studio-guides";
 import { bookUrl } from "@/lib/booking/booking-route";
+import { branchFacts } from "@/lib/booking/branch-facts";
+import { openingHoursLd, weeklyHoursRows } from "@/lib/booking/engine-availability";
+import { loadLiveServices } from "@/lib/booking/load-provider";
+import { branchDirectionsUrl } from "@/lib/directions";
 import { getProvider } from "@/lib/providers-data";
 import { clampDescription } from "@/lib/seo/description";
 import { sameAsLinks, studioBranches } from "@/lib/studio-branches";
@@ -38,6 +42,14 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function BranchPage({ params }: Props) {
   const { provider, branch, others } = await load(params);
+  // ZMKT-141: address, phone, hours and Map link are bookX's, from the same cached live read the studio page uses.
+  // If that read fails every one of them is left out: the page never falls back to an old copy.
+  const live = await loadLiveServices(provider).catch(() => null);
+  const facts = branchFacts(live?.branchDetails, branch.id);
+  const address = facts?.address ?? null;
+  const phone = facts?.phone ?? null;
+  const hoursRows = facts?.hours ? weeklyHoursRows(facts.hours) : null;
+  const hours = hoursRows && !hoursRows.every((r) => r.open === "Hours not set") ? hoursRows : null;
   const origin = process.env.NEXT_PUBLIC_SITE_URL || "https://zennly.io";
   const studio = `${origin}/providers/${provider.slug}`;
   // One service per category, so the list shows the range and not ten hair colours.
@@ -46,12 +58,12 @@ export default async function BranchPage({ params }: Props) {
   const where = `${branch.name}, ${branch.city}`;
   // Shown on the page and published as FAQPage data from the same array, so the two always match.
   const faq = [
-    { q: `Where is ${provider.name} in ${branch.name}?`, a: `${provider.name} has a branch in ${where}. The listed address is ${branch.address}, and the phone number is ${branch.phone}.` },
-    ...(branch.hours ? [{ q: `What time is ${provider.name} ${branch.name} open?`, a: `${provider.name} ${branch.name} is open ${branch.hours.say}.` }] : []),
-    { q: `How do I book a ${branch.service ?? "massage"} at ${provider.name} ${branch.name}?`, a: `Book online on Zennly: tap "Book at ${branch.name}", choose a service, pick a day and time, and confirm. You can also call the branch on ${branch.phone}.` },
+    { q: `Where is ${provider.name} in ${branch.name}?`, a: `${provider.name} has a branch in ${where}.${address ? ` The listed address is ${address}.` : ""}${phone ? ` The phone number is ${phone}.` : ""}` },
+    ...(hours ? [{ q: `What time is ${provider.name} ${branch.name} open?`, a: `Opening hours at ${provider.name} ${branch.name}: ${hours.map((r) => `${r.day} ${r.open}`).join("; ")}.` }] : []),
+    { q: `How do I book a ${branch.service ?? "massage"} at ${provider.name} ${branch.name}?`, a: `Book online on Zennly: tap "Book at ${branch.name}", choose a service, pick a day and time, and confirm.${phone ? ` You can also call the branch on ${phone}.` : ""}` },
     ...(services.length ? [{ q: `How much does ${provider.name} cost?`, a: `Prices listed on Zennly include ${services.slice(0, 3).map((s) => `${s.name} at ${npr(s.price)}`).join("; ")}. The booking page shows the current price for ${branch.name} before you confirm.` }] : []),
     // Customer self-cancel and self-reschedule: confirmed by the owner 2026-12-17 (lives in the booking app, not this repo); re-check it is live before merge.
-    { q: `Can I cancel or reschedule my booking at ${provider.name} ${branch.name}?`, a: `Yes. Sign in to your Zennly account and open Appointments to see your booking time. You can cancel it yourself within the cancellation window the studio sets, or move it to a new time yourself. If you need help, call ${provider.name} ${branch.name} on ${branch.phone}.` },
+    { q: `Can I cancel or reschedule my booking at ${provider.name} ${branch.name}?`, a: `Yes. Sign in to your Zennly account and open Appointments to see your booking time. You can cancel it yourself within the cancellation window the studio sets, or move it to a new time yourself. If you need help, ${phone ? `call ${provider.name} ${branch.name} on ${phone}` : `contact ${provider.name} ${branch.name}`}.` },
     { q: `Do I pay online?`, a: `No. You book on Zennly and pay at the ${branch.service ? "studio" : "spa"}.` },
   ];
   const crumbs = [
@@ -59,21 +71,21 @@ export default async function BranchPage({ params }: Props) {
     { name: provider.name, url: studio },
     { name: where, url: `${studio}/locations/${branch.slug}` },
   ];
-  const directions = branch.googleUrl;
+  const directions = address || facts?.mapsUrl ? branchDirectionsUrl(provider.name, address ?? "", facts?.mapsUrl) : null;
   const business = {
     "@type": "HealthAndBeautyBusiness",
     areaServed: where,
-    sameAs: sameAsLinks(provider.slug, branch.googleUrl),
+    sameAs: sameAsLinks(provider.slug),
     currenciesAccepted: "NPR",
-    hasMap: directions,
+    ...(directions ? { hasMap: directions } : {}),
     makesOffer: services.map((s) => ({ "@type": "Offer", price: s.price, priceCurrency: "NPR", itemOffered: { "@type": "Service", name: s.name } })),
     "@id": `${studio}/locations/${branch.slug}#business`,
     name: `${provider.name} ${branch.name}`,
     url: `${studio}/locations/${branch.slug}`,
     image: `${origin}${branch.image}`,
-    telephone: branch.phone,
-    address: { "@type": "PostalAddress", streetAddress: branch.address, addressLocality: branch.city, addressCountry: "NP" },
-    ...(branch.hours ? { openingHours: branch.hours.ld } : {}),
+    ...(phone ? { telephone: phone } : {}),
+    address: { "@type": "PostalAddress", ...(address ? { streetAddress: address } : {}), addressLocality: branch.city, addressCountry: "NP" },
+    ...(facts?.hours && openingHoursLd(facts.hours).length ? { openingHours: openingHoursLd(facts.hours) } : {}),
     ...(branch.lat !== undefined && branch.lng !== undefined ? { geo: { "@type": "GeoCoordinates", latitude: branch.lat, longitude: branch.lng } } : {}),
     parentOrganization: { "@id": `${studio}#business` },
   };
@@ -102,23 +114,33 @@ export default async function BranchPage({ params }: Props) {
               {provider.name} in {branch.name}, {branch.city}
             </h1>
             <p className="mt-4 leading-relaxed text-foreground/80">
-              {branch.about} {provider.name} has {branch.service ? "a studio" : "a spa"} in {where}{branch.hours ? `, open ${branch.hours.say}` : ""}. {branch.intro}
+              {branch.about} {provider.name} has {branch.service ? "a studio" : "a spa"} in {where}. {branch.intro}
             </p>
             <dl className="mt-6 space-y-3 text-sm">
-              <div><dt className="font-semibold">Address</dt><dd>{branch.address}</dd></div>
-              <div><dt className="font-semibold">Phone</dt><dd><a href={`tel:${branch.phone}`} className="underline underline-offset-2">{branch.phone}</a></dd></div>
-              {branch.hours && <div><dt className="font-semibold">Opening hours</dt><dd>{branch.hours.text}</dd></div>}
+              {address && <div><dt className="font-semibold">Address</dt><dd>{address}</dd></div>}
+              {phone && <div><dt className="font-semibold">Phone</dt><dd><a href={`tel:${phone}`} className="underline underline-offset-2">{phone}</a></dd></div>}
+              {hours && (
+                <div>
+                  <dt className="font-semibold">Opening hours</dt>
+                  <dd>
+                    <ul>
+                      {hours.map((r) => (
+                        <li key={r.day} className="flex justify-between gap-4"><span>{r.day}</span><span className="tabular-nums text-muted-foreground">{r.open}</span></li>
+                      ))}
+                    </ul>
+                  </dd>
+                </div>
+              )}
             </dl>
             <div className="mt-8 flex flex-wrap gap-2 lg:flex-nowrap">
               <Link href={bookUrl(provider.slug, "services", branch.id ? { branch: branch.id } : {})} className="inline-flex min-h-12 items-center rounded-[var(--radius-full)] bg-accent whitespace-nowrap px-4 text-sm font-semibold text-accent-foreground">
                 Book at {branch.name}
               </Link>
-              <a href={directions} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-12 items-center rounded-[var(--radius-full)] border border-border whitespace-nowrap px-4 text-sm font-semibold">
-                Get directions
-              </a>
-              <a href={branch.googleUrl} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-12 items-center rounded-[var(--radius-full)] border border-border whitespace-nowrap px-4 text-sm font-semibold">
-                Google reviews
-              </a>
+              {directions && (
+                <a href={directions} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-12 items-center rounded-[var(--radius-full)] border border-border whitespace-nowrap px-4 text-sm font-semibold">
+                  Get directions
+                </a>
+              )}
             </div>
           </div>
         </div>

@@ -45,3 +45,15 @@ describe("applyLive copies the cancel setting (ZMKT-112)", () => {
     expect(p.cancelCutoffHours).toBe(expected);
   });
 });
+
+describe("applyLive sets the one branch's Map link (ZMKT-141)", () => {
+  const detail = (mapsUrl: string | null) => ({ branch: { id: "b", mapsUrl }, hours: null });
+  const apply = (branchDetails: unknown, p = provider({ branchMapsUrl: "old" })) => {
+    applyLive(p, { ...live(null), branchDetails } as unknown as LiveServices);
+    return p.branchMapsUrl;
+  };
+  it("one branch with a Map link → that link", () => expect(apply([detail("https://share.google/x")])).toBe("https://share.google/x"));
+  it("one branch with none → unset", () => expect(apply([detail(null)])).toBeUndefined());
+  it("several branches → unset (the search stays)", () => expect(apply([detail("https://a.test"), detail("https://b.test")])).toBeUndefined());
+  it("branches not read → unset", () => expect(apply(null)).toBeUndefined());
+});

@@ -25,6 +25,8 @@ export function applyLive(provider: Provider, live: LiveServices | null): void {
     provider.serviceCategories = live.serviceCategories;
     provider.fromPrice = live.fromPrice;
     provider.branchHours = live.branchHours ?? undefined;
+    // ZMKT-141: a one-branch studio's own Map link for Get directions; several branches keep the search.
+    provider.branchMapsUrl = (live.branchDetails?.length === 1 && live.branchDetails[0].branch.mapsUrl) || undefined;
     provider.cancelCutoffHours = live.cancelCutoffHours ?? undefined;
     // ZMKT-58: same rule as /book's own redirect (exactly one active branch), from the same read.
     provider.bookBranchId = (live.seed && initialBranch(live.seed.branches)?.id) || undefined;
