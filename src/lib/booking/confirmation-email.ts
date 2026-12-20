@@ -142,11 +142,15 @@ export function renderBookingConfirmation(input: Omit<ConfirmationInput, "to">):
   const withMain = r.therapist ? esc(r.therapist) : "Any professional";
   const withSub = r.therapist ? "" : sub("The studio will assign one");
 
-  const whereMain = studio ? (branch && branch !== studio ? `${esc(studio)} &middot; ${esc(branch)}` : esc(studio)) : branch ? esc(branch) : "";
+  const whereText = studio ? (branch && branch !== studio ? `${esc(studio)} &middot; ${esc(branch)}` : esc(studio)) : branch ? esc(branch) : "";
   // ZMKT-141: Gmail turns a bare address into a road link, so the real pin goes in a "Get directions" link.
-  const directions = whereMain && (address || str(input.branchMapsUrl)) ? branchDirectionsUrl(studio ?? branch ?? "", address ?? "", input.branchMapsUrl) : null;
+  const directions = whereText && (address || str(input.branchMapsUrl)) ? branchDirectionsUrl(studio ?? branch ?? "", address ?? "", input.branchMapsUrl) : null;
+  // ZMKT-145: with a pin, the name and address are links to it too, styled as plain text, so Gmail has nothing left
+  // to auto-link to a road search. Colours are explicit (same as the cell/sub text) because some clients ignore inherit.
+  const plain = (color: string) => `style="color:${color};text-decoration:none"`;
+  const whereMain = directions ? `<a href="${esc(directions)}" ${plain("#1C1C1C")}>${whereText}</a>` : whereText;
   const whereSub =
-    (address ? sub(address) : "") +
+    (address ? (directions ? `<br><span style="font-weight:400;font-size:13px;color:#6A6E65"><a href="${esc(directions)}" ${plain("#6A6E65")}>${esc(address)}</a></span>` : sub(address)) : "") +
     (directions ? `<br><a href="${esc(directions)}" style="font-weight:700;font-size:13px;color:#3F6839;text-decoration:none">Get directions &rarr;</a>` : "");
 
   // A visit: who does each service. An id with no name (the lookup failed) still says it was their choice.
