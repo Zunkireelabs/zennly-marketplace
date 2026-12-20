@@ -8,9 +8,11 @@ import { CheckIcon, StarIcon } from "@/components/provider/icons";
 import { Price } from "@/components/ui/price";
 import { formatDuration } from "@/lib/providers";
 import { dateLabel, SummaryBlock } from "@/components/provider/booking-drawer";
+import { directionsUrl } from "@/lib/directions";
+import { studioBranches } from "@/lib/studio-branches";
 import { primaryButtonClass } from "./ui";
 import { useBookFlow, useStoredBooked } from "./flow";
-import { PriceNote } from "./visit-parts";
+import { linkButtonClass, PriceNote } from "./visit-parts";
 
 /** The booked screen. What it shows is what the studio's system replied with, never the form. */
 export function DoneStep() {
@@ -18,6 +20,21 @@ export function DoneStep() {
   // After a refresh the page's own memory is gone; the reply was kept for this tab.
   const stored = useStoredBooked(provider.slug);
   const booked = live ?? stored;
+  // Several outlets: the booked one, with the address and Maps listing its own page shows.
+  const branch = engine.selectedBranch;
+  // A one-outlet studio's entry has no id.
+  const outlet = studioBranches[provider.slug]?.find((b) => (b.id ? b.id === branch?.id : engine.branches.length <= 1));
+  const address = outlet?.address ?? (engine.branches.length > 1 ? branch?.address : provider.address);
+  const where = address ? (
+    <>
+      {address}
+      <span className="block">
+        <a href={outlet?.googleUrl ?? directionsUrl({ name: provider.name, address })} target="_blank" rel="noopener noreferrer" className={linkButtonClass}>
+          Get directions
+        </a>
+      </span>
+    </>
+  ) : (engine.selectedBranch?.name ?? null);
 
   return (
     <div className="mx-auto flex max-w-xl flex-col items-center gap-5 py-6 text-center">
@@ -34,7 +51,7 @@ export function DoneStep() {
         )}
       </div>
       {booked?.lines ? (
-        <VisitBooked booked={booked} provider={provider.name} branch={engine.selectedBranch?.name ?? null} />
+        <VisitBooked booked={booked} provider={provider.name} branch={where} />
       ) : booked && (
         <div className="w-full text-left">
           <SummaryBlock
@@ -45,7 +62,7 @@ export function DoneStep() {
             total={booked.amount}
             minutes={null}
             engineProviderId={provider.engineProviderId}
-            branch={engine.selectedBranch?.name ?? null}
+            branch={where}
           />
           {booked.priceMayChange && <PriceNote />}
         </div>
@@ -60,7 +77,7 @@ export function DoneStep() {
 }
 
 /** ZMKT-87 (B7): each service of a visit, all from the create reply. */
-export function VisitBooked({ booked, provider, branch }: { booked: BookedSummary; provider: string; branch: string | null }) {
+export function VisitBooked({ booked, provider, branch }: { booked: BookedSummary; provider: string; branch: React.ReactNode }) {
   const lines = booked.lines ?? [];
   const when = bookedWhen(booked, dateLabel);
   const minutes = lines.reduce((sum, l) => sum + (l.minutes ?? 0), 0);

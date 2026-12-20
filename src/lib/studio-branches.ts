@@ -55,7 +55,7 @@ export const studioBranches: Record<string, StudioBranch[]> = {
       slug: "lazimpat",
       name: "Lazimpat",
       city: "Kathmandu",
-      address: "Lazimpat Road, Panipokhari, Kathmandu, Nepal",
+      address: "Panipokhari, Lazimpat, Kathmandu 44600, Nepal",
       phone: "+977-9705385984",
       image: "/images/providers/sami-s-brow-and-lashes/hero-reception.webp",
       googleUrl: "https://maps.app.goo.gl/bptZG6YY25Sb8ZMj9",
