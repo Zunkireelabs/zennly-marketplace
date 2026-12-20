@@ -39,6 +39,8 @@ export type RescheduleTimeProps = {
   currentISO: string;
   date: string | undefined;
   time: string | undefined;
+  /** The day, time and professional picked are the ones the booking has now: nothing to move. */
+  noChange: boolean;
   totalMinutes: number;
   studioPhone: string | null;
   /** A time a change just ruled out. */
@@ -214,6 +216,7 @@ export function RescheduleTime(p: RescheduleTimeProps) {
                 {dateLabel(activeISO)}, {chosen.time12} – {minutesToTime12(timeToMinutes(chosen.time24) + p.totalMinutes)}
               </p>
             )}
+            {chosen && p.noChange && <p className="mt-2 text-sm text-muted-foreground">That’s the time you already have. Pick a different day, time or professional.</p>}
           </div>
         </div>
       </section>

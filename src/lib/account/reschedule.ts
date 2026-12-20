@@ -97,6 +97,10 @@ export function insideCutoff(date: string, time: string, cutoffHours: number | n
   return start - now.getTime() < cutoffHours * 3_600_000;
 }
 
+/** ZMKT-137: the day and time picked are the ones the booking has now, and the professional is not being changed. The route says the same from bookX's own read. */
+export const isNoChange = (current: Pick<BookedRow, "date" | "start">, date: string, time24: string | undefined, personChanged: boolean) =>
+  time24 !== undefined && date === current.date && time24.slice(0, 5) === current.start && !personChanged;
+
 /** "YYYY-MM-DDTHH:MM" of every open service, or undefined when it can't be sent whole. */
 export function startsOf(visit: Visit): string[] | undefined {
   const starts = visit.active.map((r) => `${text(r.date)}T${text(r.start_time).slice(0, 5)}`);
@@ -123,7 +127,7 @@ export type MoveInput = Omit<MoveRequest, "action" | "key">;
 const AGAIN = new Set<RescheduleCode>(["RETRY", "UNAVAILABLE", "RATE_LIMITED"]);
 const CODES = new Set<string>([
   "BOOKING_NOT_FOUND", "RESCHEDULE_OFF", "TOO_LATE", "NOT_UPCOMING", "STARTED", "ALREADY_CANCELLED", "LOCKED", "PAID", "MOVE_LIMIT",
-  "DATE_TIME_ONLY", "TIME_GONE", "TOO_FAR_AHEAD", "PRICE_CHANGED", "BOOKING_CHANGED", "IDEMPOTENCY_KEY_CONFLICT", "BAD_INPUT", ...AGAIN,
+  "DATE_TIME_ONLY", "TIME_GONE", "NO_CHANGE", "TOO_FAR_AHEAD", "PRICE_CHANGED", "BOOKING_CHANGED", "IDEMPOTENCY_KEY_CONFLICT", "BAD_INPUT", ...AGAIN,
 ]);
 
 const sameAsk = (a: MoveInput, b: MoveInput) =>
@@ -319,7 +323,7 @@ export function refusalLine(code: string | null, cutoffHours: number | null): st
 }
 
 /** Refusals where the customer picks another time: the flow goes back to the Time step with the times refreshed. */
-export const backToTimes = (code: string) => code === "TIME_GONE" || code === "TOO_FAR_AHEAD";
+export const backToTimes = (code: string) => code === "TIME_GONE" || code === "TOO_FAR_AHEAD" || code === "NO_CHANGE";
 
 /** Codes where the answer is "ask the studio". */
 export const CONTACT_STUDIO = new Set(["TOO_LATE", "PAID", "MOVE_LIMIT", "RESCHEDULE_OFF", "LOCKED", "STARTED", "ALREADY_CANCELLED", "NOT_UPCOMING", "DATE_TIME_ONLY", "BOOKING_NOT_FOUND"]);

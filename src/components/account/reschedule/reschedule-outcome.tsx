@@ -84,6 +84,10 @@ export function OutcomeNotice({
         title = "That time was just taken";
         body = "Pick another time. Your booking has not been changed.";
         break;
+      case "NO_CHANGE":
+        title = "That’s the time you already have";
+        body = "Pick a different day, time or professional. Your booking has not been changed.";
+        break;
       case "PRICE_CHANGED":
         title = "The price changed. Check the new price.";
         body = `The price is now ${r.newPrice !== undefined ? npr(r.newPrice) : "different"}${r.oldPrice !== undefined ? `, not ${npr(r.oldPrice)}` : ""}. Your booking has not been rescheduled yet.`;

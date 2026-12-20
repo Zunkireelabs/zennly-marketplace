@@ -54,6 +54,8 @@ export type RescheduleCode =
   | "MOVE_LIMIT"
   | "DATE_TIME_ONLY"
   | "TIME_GONE"
+  /** ZMKT-137: the day, time and professional picked are the ones the booking already has. Nothing was sent to bookX. */
+  | "NO_CHANGE"
   /** The date is beyond the studio's booking window (bookX ZNLY-793). */
   | "TOO_FAR_AHEAD"
   | "PRICE_CHANGED"

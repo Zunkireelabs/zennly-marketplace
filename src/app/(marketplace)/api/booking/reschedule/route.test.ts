@@ -24,6 +24,7 @@ import { POST } from "./route";
 
 // The real reschedule email runs; only the network is faked, so "no second email" is proved end to end.
 const bookx = vi.fn();
+const lookup = vi.fn(); // bookX's marketplace-customer-lookup: the booking as it is now (ZMKT-137)
 const resend = vi.fn();
 let n = 0;
 let key: string;
@@ -34,6 +35,21 @@ const SERVICE = "22222222-2222-4222-8222-222222222222";
 const PRO = "33333333-3333-4333-8333-333333333333";
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
 const timeout = () => Promise.reject(new DOMException("timed out", "TimeoutError"));
+
+// The booking as the lookup shows it: far ahead, so it is always upcoming. MOVE() asks for another day, so by default it is a real change.
+const ROW = {
+  booking_number: "BK-20261220-0007",
+  visit_id: "55555555-5555-4555-8555-555555555555",
+  status: "confirmed",
+  date: "2099-01-05",
+  start_time: "10:00:00",
+  end_time: "11:00:00",
+  service_id: SERVICE,
+  therapist_id: PRO,
+  final_amount: 900,
+};
+const found = (...rows: object[]) => json({ found: true, bookings: rows.length ? rows : [ROW] });
+const SAME = () => ({ ...MOVE(), newDate: "2099-01-05", newStart: "10:00" });
 
 // Bodies as bookX's docs/reschedule-move-wrappers.md gives them.
 const MOVED = {
@@ -85,11 +101,15 @@ beforeEach(() => {
   factorFind.mockReset().mockResolvedValue([{ value: "session@example.com" }, { value: "old@example.com" }]);
   bookx.mockReset().mockImplementation(async () => moved());
   resend.mockReset().mockImplementation(async () => json({}));
-  vi.stubGlobal("fetch", (url: string, init: RequestInit) => (String(url).startsWith("https://api.resend.com") ? resend(init) : bookx(init, url)));
+  lookup.mockReset().mockImplementation(async () => found());
+  vi.stubGlobal("fetch", (url: string, init: RequestInit) =>
+    String(url).startsWith("https://api.resend.com") ? resend(init) : String(url).endsWith("/marketplace-customer-lookup") ? lookup(init, url) : bookx(init, url)
+  );
   vi.spyOn(console, "error").mockImplementation(() => {});
   vi.stubEnv("RESCHEDULE_ENABLED", "on");
   vi.stubEnv("BOOK_SPA_FUNCTIONS_URL", "https://engine.example.test/functions/v1");
   vi.stubEnv("BOOK_SPA_SELF_SERVICE_SECRET", "self-secret");
+  vi.stubEnv("BOOK_SPA_MARKETPLACE_SECRET", "lookup-secret");
   vi.stubEnv("RESEND_API_KEY", "k");
   vi.stubEnv("NEXT_PUBLIC_BOOK_SPA_ENGINE_URL", "");
 });
@@ -437,6 +457,183 @@ describe("AC3 every answer, as the contract says", () => {
     await call(BUSY());
     expect(spy.mock.calls.slice(0, 2).map((c) => c[0])).toEqual([4200, 2000]);
     vi.mocked(Date.now).mockRestore();
+  });
+});
+
+describe("ZMKT-137 a move to the day, time and person the booking already has", () => {
+  const emailsSent = async () => {
+    await settle();
+    return resend.mock.calls.length;
+  };
+  const refusedAsNoChange = async (body: unknown) => {
+    const res = await call(body);
+    expect([res.status, await res.json()]).toEqual([200, { ok: false, code: "NO_CHANGE" }]);
+    expect(bookx).not.toHaveBeenCalled(); // no move asked of bookX
+    expect(await emailsSent()).toBe(0); // and no email
+  };
+
+  it("the same day, time and named professional: NO_CHANGE", async () => {
+    await refusedAsNoChange(SAME());
+  });
+
+  it("Any on both sides (null and null): NO_CHANGE", async () => {
+    lookup.mockImplementation(async () => found({ ...ROW, therapist_id: null }));
+    await refusedAsNoChange({ ...SAME(), professionalId: null });
+  });
+
+  it("date_time_only (a combo): the person is always sent null, so the same day and time is NO_CHANGE", async () => {
+    const second = { ...ROW, booking_number: "BK-20261220-0008", start_time: "11:00:00", end_time: "12:00:00", therapist_id: "66666666-6666-4666-8666-666666666666" };
+    lookup.mockImplementation(async () => found({ ...ROW, reschedule: { can_reschedule: true, mode: "date_time_only" } }, second));
+    await refusedAsNoChange({ ...SAME(), professionalId: null, expectedStarts: ["2099-01-05T10:00", "2099-01-05T11:00"] });
+  });
+
+  it("the lookup is asked with the marketplace secret, for the verified email, and is never cached", async () => {
+    await call(SAME());
+    const [init, url] = lookup.mock.calls[0];
+    expect(url).toBe("https://engine.example.test/functions/v1/marketplace-customer-lookup");
+    expect(init.headers.Authorization).toBe("Bearer lookup-secret");
+    expect(init.cache).toBe("no-store");
+    expect(JSON.parse(init.body)).toEqual({ org_slug: "samis", email: "session@example.com" });
+  });
+
+  it("a real change of day still moves, with its email", async () => {
+    expect((await (await call(MOVE())).json()).ok).toBe(true);
+    expect(bookx).toHaveBeenCalledTimes(1);
+    expect(await emailsSent()).toBe(1);
+  });
+
+  it("the same day and time with a different professional still moves", async () => {
+    expect((await (await call({ ...SAME(), professionalId: "66666666-6666-4666-8666-666666666666" })).json()).ok).toBe(true);
+    expect(bookx).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ["named → Any", PRO, null],
+    ["Any → named", null, PRO],
+  ])("the same day and time, %s: still moves", async (_, was, now) => {
+    lookup.mockImplementation(async () => found({ ...ROW, therapist_id: was }));
+    expect((await (await call({ ...SAME(), professionalId: now })).json()).ok).toBe(true);
+    expect(bookx).toHaveBeenCalledTimes(1);
+  });
+
+  it("the same day, another time: still moves", async () => {
+    expect((await (await call({ ...SAME(), newStart: "10:30" })).json()).ok).toBe(true);
+  });
+
+  it("the read is fresh each time: a booking staff moved elsewhere is NOT refused when the customer picks its old time", async () => {
+    await refusedAsNoChange(SAME()); // shown at 10:00: the customer's pick is the booking
+    bookx.mockClear();
+    lookup.mockImplementation(async () => found({ ...ROW, start_time: "14:00:00", end_time: "15:00:00" })); // staff moved it to 14:00
+    bookx.mockImplementation(async () => refused("BOOKING_CHANGED", { current_starts: ["2099-01-05T14:00"] }));
+    const res = await call({ ...SAME(), key: "7d9f1f0e-2b57-4a39-9c1a-ffffffffffff" });
+    expect(await res.json()).toMatchObject({ ok: false, code: "BOOKING_CHANGED" }); // bookX decides; we did not refuse it
+    expect(bookx).toHaveBeenCalledTimes(1);
+    expect(lookup).toHaveBeenCalledTimes(2);
+  });
+
+  it("an OLD booking number (a retry of a move that went through) is not checked: bookX replays it, with its email", async () => {
+    lookup.mockImplementation(async () => found({ ...ROW, booking_number: "BK-20261222-0003", previous_booking_number: "BK-20261220-0007", date: "2026-12-22", start_time: "10:30:00" }));
+    bookx.mockImplementation(async () => moved({ replayed: true }));
+    expect((await (await call({ ...MOVE(), newDate: "2026-12-22", newStart: "10:30" })).json()).ok).toBe(true);
+    expect(bookx).toHaveBeenCalledTimes(1);
+    expect(await emailsSent()).toBe(1);
+  });
+
+  it("a booking the lookup does not show for one email goes on to bookX (not found), and the next email's read is then checked", async () => {
+    lookup.mockResolvedValueOnce(json({ found: false, bookings: [] })).mockImplementationOnce(async () => found()); // email 2 shows it at the picked time
+    bookx.mockResolvedValueOnce(refused("BOOKING_NOT_FOUND"));
+    const res = await call(SAME());
+    expect([res.status, await res.json()]).toEqual([200, { ok: false, code: "NO_CHANGE" }]);
+    expect(emailsAsked()).toEqual(["session@example.com"]); // bookX was asked once, for email 1; email 2 stopped at its read
+    expect(lookup.mock.calls.map((c) => JSON.parse(c[0].body).email)).toEqual(["session@example.com", "old@example.com"]);
+    expect(await emailsSent()).toBe(0);
+  });
+
+  it.each([
+    ["a 500", () => new Response("", { status: 500 })],
+    ["not JSON", () => new Response("oops", { status: 200 })],
+    ["a network error", () => Promise.reject(new TypeError("fetch failed"))],
+  ])("the lookup fails (%s): the guard is skipped and bookX is asked; its replayed:true comes back ok, with the email", async (_, answer) => {
+    lookup.mockImplementation(async () => answer());
+    bookx.mockImplementation(async () => moved({ replayed: true }));
+    const res = await call(SAME());
+    expect([res.status, (await res.json()).ok]).toEqual([200, true]);
+    expect(bookx).toHaveBeenCalledTimes(1);
+    expect(await emailsSent()).toBe(1);
+    const logged = vi.mocked(console.error).mock.calls.flat().join(" ");
+    expect(logged).toContain("skipping the no-change check");
+    expect(logged).not.toContain("lookup-secret");
+  });
+
+  it("a lost reply, then the retry (same key, old number) while the lookup is down: bookX replays it, one email, and bookX's own refusal still passes through", async () => {
+    bookx.mockImplementation(async () => timeout()); // the move went through at bookX, but no reply came back (both tries)
+    const first = await call(MOVE());
+    expect([first.status, await first.json()]).toEqual([502, { ok: false }]);
+    bookx.mockReset().mockImplementation(async () => moved({ replayed: true }));
+    lookup.mockImplementation(async () => new Response("", { status: 500 }));
+    const retry = await call(MOVE()); // same key
+    expect((await retry.json()).moved.replayed).toBe(true);
+    expect(JSON.parse(bookx.mock.calls[0][0].body).idempotency_key).toBe(key);
+    expect(await emailsSent()).toBe(1);
+    bookx.mockImplementation(async () => refused("BOOKING_CHANGED", { current_starts: ["2099-01-05T14:00"] }));
+    expect(await (await call({ ...MOVE(), key: "7d9f1f0e-2b57-4a39-9c1a-eeeeeeeeeeee" })).json()).toMatchObject({ ok: false, code: "BOOKING_CHANGED" });
+  });
+
+  describe("a lookup that hangs", () => {
+    beforeEach(() => vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] }));
+    afterEach(() => vi.useRealTimers());
+
+    // answers: "silent" = nothing ever arrives; "stalled body" = the headers arrive, the body never finishes (until aborted).
+    it.each(["silent", "stalled body"])("%s: given up at 3 s, from the move's own 10 s, and then bookX is asked", async (kind) => {
+      let signal!: AbortSignal;
+      const hangs = (init: RequestInit) => new Promise<never>((_, reject) => init.signal!.addEventListener("abort", () => reject(new DOMException("aborted", "AbortError"))));
+      lookup.mockImplementation((init: RequestInit) => {
+        signal = init.signal!;
+        return kind === "silent" ? hangs(init) : Promise.resolve({ ok: true, status: 200, json: () => hangs(init) });
+      });
+      const pending = call(SAME());
+      await vi.advanceTimersByTimeAsync(2900);
+      expect(signal.aborted).toBe(false);
+      await vi.advanceTimersByTimeAsync(200);
+      expect(signal.aborted).toBe(true);
+      const res = await pending;
+      expect([res.status, (await res.json()).ok]).toEqual([200, true]);
+      expect(bookx).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  it("the lookup's time comes out of the move's budget, and the first try gives way so the retry still fits", async () => {
+    let now = 1_000_000;
+    vi.spyOn(Date, "now").mockImplementation(() => now);
+    const spy = vi.spyOn(AbortSignal, "timeout");
+    lookup.mockImplementationOnce(async () => {
+      now += 3000; // a slow lookup
+      return found();
+    });
+    bookx.mockImplementation(async () => refused("TIME_GONE"));
+    await call(MOVE());
+    // 10 s - 3 s = 7 s left: the first try is 4.7 s (not 6 s), so 2.3 s of waiting and trying again still fit.
+    expect(spy.mock.calls[0][0]).toBe(4700);
+    vi.mocked(Date.now).mockRestore();
+  });
+
+  it("without BOOK_SPA_MARKETPLACE_SECRET a move is refused (fail closed), logged without the secret, and the reads still work", async () => {
+    vi.stubEnv("BOOK_SPA_MARKETPLACE_SECRET", "");
+    const res = await call(MOVE());
+    expect([res.status, await res.json()]).toEqual([503, { ok: false, code: "UNAVAILABLE" }]);
+    expect(bookx).not.toHaveBeenCalled();
+    expect(lookup).not.toHaveBeenCalled();
+    const logged = vi.mocked(console.error).mock.calls.flat().join(" ");
+    expect(logged).toContain("BOOK_SPA_MARKETPLACE_SECRET is not set");
+    expect(logged).not.toContain("lookup-secret");
+    bookx.mockImplementation(async () => json({ success: true, rows: [] }));
+    expect((await (await call(BUSY())).json()).ok).toBe(true);
+  });
+
+  it("a read action never asks the lookup", async () => {
+    bookx.mockImplementation(async () => json({ success: true, rows: [] }));
+    await call(BUSY());
+    expect(lookup).not.toHaveBeenCalled();
   });
 });
 

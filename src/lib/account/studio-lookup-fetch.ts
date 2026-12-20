@@ -17,16 +17,19 @@ export const emptyResult: LookupResult = {
 
 const LOOKUP_TIMEOUT_MS = 6000;
 
-export async function lookupOne(orgSlug: string, email: string, functionsUrl: string, secret: string): Promise<LookupResult> {
+/** `timeoutMs` lets a caller with its own time budget (the reschedule move, ZMKT-137) cap the wait; the answer is never cached. */
+export async function lookupOne(orgSlug: string, email: string, functionsUrl: string, secret: string, timeoutMs = LOOKUP_TIMEOUT_MS): Promise<LookupResult> {
+  const controller = new AbortController();
+  // Runs until the body has been read too (cleared in the finally), so a reply that stalls after its headers still gives up.
+  const timeout = setTimeout(() => controller.abort(), timeoutMs);
   try {
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), LOOKUP_TIMEOUT_MS);
     const res = await fetch(`${functionsUrl}/marketplace-customer-lookup`, {
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${secret}` },
       body: JSON.stringify({ org_slug: orgSlug, email }),
+      cache: "no-store",
       signal: controller.signal,
-    }).finally(() => clearTimeout(timeout));
+    });
 
     if (!res.ok) {
       // bookX answered, so it IS reachable. A 404 ORG_NOT_ENABLED means the studio has switched
@@ -71,5 +74,7 @@ export async function lookupOne(orgSlug: string, email: string, functionsUrl: st
   } catch {
     // Network error, timeout, or book-spa down — fail soft, same shape as "nothing found".
     return emptyResult;
+  } finally {
+    clearTimeout(timeout);
   }
 }

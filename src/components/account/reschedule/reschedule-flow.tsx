@@ -25,6 +25,7 @@ import {
   refusalLine,
   rescheduleInfoOf,
   startsOf,
+  isNoChange,
   type BookedRow,
   type RescheduleInfo,
 } from "@/lib/account/reschedule";
@@ -287,6 +288,8 @@ function RescheduleBooking({
   const totalMinutes = rows.reduce((sum, r) => sum + r.minutes, 0);
   const oldTotal = bookedTotal(rows)!;
   const personChanged = single && info.mode === "full" && choice.personId !== current.personId;
+  // ZMKT-137: the day, the time and the professional the booking already has is not a move (the route refuses it too).
+  const noChange = isNoChange(current, activeISO, chosen?.time24, personChanged);
   const picked = personChanged ? priceOf(choice.personId) : oldTotal;
   // newTotal is what we show (null: the price couldn't be read). askedTotal is what Confirm sends to be compared: an unread
   // price falls back to the old total, and PRICE_CHANGED is the safety net.
@@ -440,6 +443,7 @@ function RescheduleBooking({
               currentISO={currentISO}
               date={choice.date}
               time={choice.time}
+              noChange={noChange}
               totalMinutes={totalMinutes}
               studioPhone={info.phone}
               lost={lost}
@@ -480,7 +484,7 @@ function RescheduleBooking({
           was={review || personChanged ? oldTotal : null}
           actionLabel={review ? (sending ? "Moving…" : "Confirm reschedule") : "Continue"}
           onAction={review ? confirm : () => { fresh(); setStep("review"); }}
-          disabled={sending || (!review && (!chosen || times.checking || !priceReady))}
+          disabled={sending || (!review && (!chosen || noChange || times.checking || !priceReady))}
         />
       </div>
     </section>

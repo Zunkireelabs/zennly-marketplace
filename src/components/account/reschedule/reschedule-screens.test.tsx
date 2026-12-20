@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import type { SmartTip, SoloDay } from "@/lib/booking/engine-availability";
-import { pickPerson, togglePersons, type BookedRow, type Choice } from "@/lib/account/reschedule";
+import { backToTimes, isNoChange, pickPerson, togglePersons, type BookedRow, type Choice } from "@/lib/account/reschedule";
 
 vi.mock("server-only", () => ({}));
 vi.mock("next/navigation", () => ({ usePathname: () => "/account/appointments/reschedule/ZB-1", useRouter: () => ({ push: () => {} }) }));
@@ -9,7 +9,7 @@ vi.mock("next/navigation", () => ({ usePathname: () => "/account/appointments/re
 vi.mock("@/components/booking/flow", () => ({ useBookFlow: () => ({}) }));
 
 import { OutcomeNotice, RescheduleDone, type Unmoved } from "./reschedule-outcome";
-import { RescheduleHeader } from "./reschedule-parts";
+import { RescheduleHeader, ReschedulePanel } from "./reschedule-parts";
 import { RescheduleReview, type ReviewProps } from "./reschedule-review";
 import { RescheduleTime, type RescheduleTimeProps } from "./reschedule-time";
 
@@ -36,6 +36,7 @@ const timeProps = (over: Partial<RescheduleTimeProps> = {}): RescheduleTimeProps
   currentISO: "2099-01-01",
   date: undefined,
   time: undefined,
+  noChange: false,
   totalMinutes: 60,
   studioPhone: null,
   lost: null,
@@ -122,6 +123,45 @@ describe("Time step (AC1-3)", () => {
   it("a picked time is shown as the visit and a time that no longer fits says so", () => {
     expect(time({ time: "16:00" })).toContain("16:00 –");
     expect(time({ lost: { date: "2099-01-01", time: "09:00" } })).toContain("no longer fits");
+  });
+});
+
+describe("ZMKT-137: a pick that is the booking as it is now", () => {
+  const SAME = "That’s the time you already have. Pick a different day, time or professional.";
+  const current = { date: "2099-01-01", start: "14:00" };
+
+  it.each([
+    ["same day, same time, same professional", "2099-01-01", "14:00", false, true],
+    ["same time as HH:MM:SS from the slot", "2099-01-01", "14:00:00", false, true],
+    ["same day and time, a different professional (or Any)", "2099-01-01", "14:00", true, false],
+    ["same day, another time", "2099-01-01", "16:00", false, false],
+    ["another day, same time", "2099-01-02", "14:00", false, false],
+    ["nothing picked yet", "2099-01-01", undefined, false, false],
+  ])("%s", (_, date, t, personChanged, expected) => {
+    expect(isNoChange(current, date, t, personChanged)).toBe(expected);
+  });
+
+  it("the reason is one line under the picked time, and only when it is the same", () => {
+    const html = time({ date: "2099-01-01", time: "16:00", noChange: true });
+    expect(html).toContain(SAME);
+    expect(html).toContain("16:00 –");
+    expect(time({ date: "2099-01-01", time: "16:00", noChange: false })).not.toContain(SAME);
+    expect(time({ noChange: true })).not.toContain(SAME); // nothing picked: nothing to say
+  });
+
+  it("Continue is switched off when the panel is told so, and on otherwise", () => {
+    const panel = (disabled: boolean) =>
+      renderToStaticMarkup(<ReschedulePanel studioName="Sami's" branchLine={null} when="Fri 1 Jan · 2:00 PM" lines={[]} summary="x" price={2500} was={null} actionLabel="Continue" onAction={() => {}} disabled={disabled} />);
+    expect(panel(true)).toMatch(/<button[^>]*disabled=""[^>]*>Continue/);
+    expect(panel(false)).not.toMatch(/disabled=""/);
+  });
+
+  it("the route's NO_CHANGE says nothing moved, sends the customer back to the times, and is not a 'contact the studio'", () => {
+    const html = refused("NO_CHANGE");
+    expect(html).toContain("That’s the time you already have");
+    expect(html).toContain("has not been changed");
+    expect(html).not.toContain("Contact");
+    expect(backToTimes("NO_CHANGE")).toBe(true);
   });
 });
 
