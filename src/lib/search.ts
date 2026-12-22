@@ -34,7 +34,7 @@ export type SearchResult = {
 const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9 ]/g, " ").replace(/\s+/g, " ").trim();
 
 /** Every word the person typed must appear somewhere in the haystack. */
-const matches = (haystack: string, needle: string) => {
+export const matches = (haystack: string, needle: string) => {
   const n = norm(needle);
   if (!n) return true;
   const h = norm(haystack);
@@ -61,14 +61,16 @@ function toResult(p: Provider): SearchResult {
   };
 }
 
+/** Also `areas` and `address`: a studio with outlets across several neighbourhoods should answer to any of them,
+ *  and addresses already carry areas nothing else indexes (Quiet Practice Yoga sits on "Thamel Marg, Thamel"
+ *  with no `areas` of its own). */
+export const placeText = (p: Provider) => `${p.city} ${p.region} ${p.location} ${(p.areas ?? []).join(" ")} ${p.address}`;
+
 /** Studios matching Where and What, best-rated first. */
 export async function searchStudios(q: Pick<SearchQuery, "where" | "what">): Promise<SearchResult[]> {
   const all = await getProviders();
   return all
-    // Also `areas` and `address`: a studio with outlets across several neighbourhoods should
-    // answer to any of them, and addresses already carry areas nothing else indexes (Quiet
-    // Practice Yoga sits on "Thamel Marg, Thamel" with no `areas` of its own).
-    .filter((p) => matches(`${p.city} ${p.region} ${p.location} ${(p.areas ?? []).join(" ")} ${p.address}`, q.where))
+    .filter((p) => matches(placeText(p), q.where))
     .filter((p) =>
       matches(
         [p.name, p.modality, ...p.modalities, ...p.serviceCategories, ...p.services.map((s) => s.name)].join(" "),
