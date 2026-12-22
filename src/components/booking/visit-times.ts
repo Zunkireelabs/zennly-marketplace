@@ -9,80 +9,17 @@ import {
   isTherapistFree,
   minutesToTime12,
   timeToMinutes,
-  type Segment,
   type SmartTip,
   type SoloDay,
 } from "@/lib/booking/engine-availability";
 import { datesBetween, lastBookableDay } from "@/lib/booking/booking-route";
-import {
-  fetchEngineAvailabilityWindow,
-  fetchEngineBranchHours,
-  fetchEngineClosedRanges,
-  fetchEngineGenderHeadcount,
-  fetchEngineOpenAnyTimes,
-  fetchEngineTherapistWindow,
-  type AvailabilityReader,
-  type EngineTherapist,
-} from "@/lib/booking/engine-data";
+import type { AvailabilityReader, EngineTherapist } from "@/lib/booking/engine-data";
+import { onlyOpen, openTimesKey, publicReader, readWindow, tipRows, tipStands, visitInput, visitSegments } from "@/lib/booking/free-times";
 import type { useEngineBooking } from "@/lib/booking/use-engine-booking";
 
+export { onlyOpen, openTimesKey, tipRows, tipStands };
+
 /** ZMKT-83: free times for a several-service visit. The single-service flow keeps its own reads (A2). */
-
-/** The booking pages' busy-time reads: bookX's public ones. Wrapped, so each is looked up when it is called. */
-const publicReader: AvailabilityReader = {
-  therapistWindow: (...a) => fetchEngineTherapistWindow(...a),
-  branchWindow: (...a) => fetchEngineAvailabilityWindow(...a),
-  openTimes: (...a) => fetchEngineOpenAnyTimes(...a),
-};
-
-/** null = a read failed: no times are offered. */
-async function readWindow(reader: AvailabilityReader, orgSlug: string, branchId: string, start: string, end: string, services: { id: string; minutes: number }[], staffOn: boolean) {
-  const [windows, closedRanges, hours, busy, headcounts] = await Promise.all([
-    // Once per service: bookX's "no_staff" starts depend on the service and its duration.
-    Promise.all(services.map((s) => reader.branchWindow(branchId, start, end, { serviceId: s.id, durationMinutes: s.minutes }))),
-    fetchEngineClosedRanges(branchId, start, end),
-    fetchEngineBranchHours(branchId),
-    reader.therapistWindow(orgSlug, branchId, start, end),
-    // A16: the gender headcount only matters where the customer can't choose.
-    staffOn ? null : Promise.all(services.map((s) => fetchEngineGenderHeadcount(orgSlug, branchId, s.id))),
-  ]);
-  if (!closedRanges || !hours || !busy || windows.some((w) => !w) || headcounts?.some((c) => !c)) return null;
-  return {
-    rooms: windows[0]!.rooms,
-    bookings: windows[0]!.bookings,
-    closedRanges,
-    hours,
-    busy,
-    noStaff: Object.fromEntries(services.map((s, i) => [s.id, windows[i]!.noStaffStarts])),
-    genderCounts: headcounts && Object.fromEntries(services.map((s, i) => [s.id, headcounts[i]!])),
-  };
-}
-
-/**
- * ZMKT-87 (B14): what to ask bookX about one day, or null when there is nothing to ask: every row is named,
- * or we offer no start that day, not even in a Smart tip (`tipped`). An answer only counts for the question
- * it was asked (date, rows, refresh).
- */
-export function openTimesKey(
-  orgSlug: string,
-  branchId: string,
-  day: SoloDay | undefined,
-  rows: readonly { serviceId: string; personId: string | null }[],
-  tick: number,
-  tipped = false
-): string | null {
-  if (!day || !(tipped || day.slots.some((s) => s.isAvailable)) || rows.every((r) => r.personId !== null)) return null;
-  // Our starts run every 30 minutes from opening, so they are on :15 or :45 only when the branch opens then.
-  const step = day.slots.some((s) => timeToMinutes(s.time24) % 30 !== 0) ? 15 : 30;
-  return JSON.stringify([orgSlug, branchId, day.date, rows.map((r) => ({ serviceId: r.serviceId, therapistId: r.personId })), step, tick]);
-}
-
-/** A start on `date` stays free only if bookX lists it too. Other days are left as they are. */
-export function onlyOpen(days: SoloDay[], date: string, open: readonly string[]): SoloDay[] {
-  return days.map((d) =>
-    d.date !== date ? d : { ...d, slots: d.slots.map((s) => (s.isAvailable && !open.includes(s.time24) ? { ...s, isAvailable: false } : s)) }
-  );
-}
 
 /**
  * ZMKT-87 (B14b): the days the nearest times after a refusal may come from. null: no list to hold them to,
@@ -92,16 +29,6 @@ export function onlyOpen(days: SoloDay[], date: string, open: readonly string[])
 export function refusalDays(days: SoloDay[], date: string, open: readonly string[] | null | undefined): SoloDay[] {
   if (open === null) return days;
   return open ? onlyOpen(days, date, open).filter((d) => d.date === date) : [];
-}
-
-/** The rows a Smart tip would book: who it keeps, and "Any" for the rows it switches. */
-export function tipRows(rows: readonly { serviceId: string }[], tip: SmartTip) {
-  return rows.map((r, i) => ({ serviceId: r.serviceId, personId: tip.therapistIds[i] }));
-}
-
-/** A tip stands unless bookX, asked about the tip's own rows, doesn't list its start. No answer: it stands. */
-export function tipStands(tip: SmartTip, open: readonly string[] | null | undefined): boolean {
-  return !open || open.includes(tip.time24);
 }
 
 /** bookX's answer to one openTimesKey question. null = couldn't be read; undefined = none yet, or nothing asked. */
@@ -183,27 +110,8 @@ export function useVisitTimes({
       tipOn: () => null,
     };
     if (!data || rows.length === 0 || !rows.every((r) => lists[r.serviceId])) return none;
-    const segments: Segment[] = rows.map((r) => ({
-      durationMinutes: r.minutes,
-      therapistId: r.personId,
-      eligibleIds: lists[r.serviceId]!.map((t) => t.id),
-      noStaffStarts: data.noStaff[r.serviceId],
-      genderCounts: data.genderCounts?.[r.serviceId],
-    }));
-    const input = {
-      rooms: data.rooms,
-      bookings: data.bookings,
-      therapistWindowRows: data.busy,
-      therapistWindowError: false,
-      therapistFilter: null,
-      durationMinutes: 0, // not used with segments
-      genderPreference: "no-preference" as const,
-      enableRooms: engine.enableRooms,
-      therapistCounts: { male: 0, female: 0 },
-      closedRanges: data.closedRanges,
-      hours: data.hours,
-      onlineCapacity: capacity,
-    };
+    const segments = visitSegments(rows, lists, data);
+    const input = visitInput(data, engine.enableRooms, capacity);
     const all = computeSoloSlots({ ...input, dates: datesBetween(minISO, maxISO), segments });
     return {
       days: all,
