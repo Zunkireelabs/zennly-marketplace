@@ -5,6 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { syncEmailToStudios } from "@/lib/account/contact-sync";
 import { normalizeCode, normalizeEmail } from "@/lib/auth/normalize";
 import { fail, isSameOriginJson, noStore, notConfigured, ok } from "@/lib/supabase/api";
+import { appAuth } from "@/lib/supabase/app-call";
 import { createSupabaseServer } from "@/lib/supabase/server";
 
 // `email` is a legacy field from when the client named the address; accepted and ignored (ZMKT-77).
@@ -124,5 +125,12 @@ export async function POST(request: NextRequest) {
   // very page they're on, mid-flow, which reads as a failure.
   await supabase.auth.signOut({ scope: "others" }).catch(() => {});
 
-  return ok({ complete: true, user: await getAuthUser(data.user) });
+  // ZAPP-9: finishing the change started a new session and the sign-out above just ended the app's old one, so the
+  // app is handed the new one. A website reply never carries a token: its session stays in httpOnly cookies.
+  const session =
+    appAuth(request.headers).kind === "none"
+      ? undefined
+      : { accessToken: data.session.access_token, refreshToken: data.session.refresh_token, expiresAt: data.session.expires_at };
+
+  return ok({ complete: true, user: await getAuthUser(data.user), session });
 }

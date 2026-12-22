@@ -2,6 +2,8 @@ import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { appApiOn, appAuth } from "@/lib/supabase/app-call";
+import { requestOrigin } from "@/lib/supabase/api";
 import { SESSION_COOKIE_OPTIONS, supabaseConfig } from "@/lib/supabase/config";
 import { isPortedBusinessesPath } from "@/lib/businesses-ported";
 
@@ -85,6 +87,48 @@ function handleRootOAuthCode(request: NextRequest): NextResponse | null {
   return NextResponse.redirect(url);
 }
 
+/** ZAPP-9: the only routes outside /api/app/v1/ that the app may call. Everything else is website-only. */
+const APP_ROUTES = new Set(
+  [
+    "auth/me",
+    "account",
+    "account/avatar",
+    "account/email",
+    "account/email/verify",
+    "account/export",
+    "account/studio-history",
+    "saved",
+    "saved/merge",
+    "referral",
+    "referral/claim",
+    "events",
+    "booking/create",
+    "booking/cancel",
+    "booking/reschedule",
+  ].map((path) => `/api/${path}`),
+);
+
+/**
+ * ZAPP-9: an /api request with an Authorization header is the app. It is refused here unless the switch is on, the
+ * token is well formed, any Origin is ours and the route is one the app may call; then it goes on without cookies.
+ */
+function handleAppCall(request: NextRequest): NextResponse | null {
+  const { pathname } = request.nextUrl;
+  if (!pathname.startsWith("/api/")) return null;
+  const auth = appAuth(request.headers);
+  if (auth.kind === "none") return null;
+  const refuse = (status: number, code: string) =>
+    NextResponse.json({ ok: false, code }, { status, headers: { "Cache-Control": "no-store" } });
+  if (!appApiOn()) return refuse(403, "APP_API_OFF");
+  if (auth.kind === "bad") return refuse(401, "BAD_TOKEN");
+  const origin = request.headers.get("origin");
+  if (origin !== null && origin !== requestOrigin(request)) return refuse(403, "BAD_ORIGIN");
+  if (!APP_ROUTES.has(pathname) && !pathname.startsWith("/api/app/v1/")) return refuse(403, "NOT_FOR_APP");
+  const headers = new Headers(request.headers);
+  headers.delete("cookie");
+  return NextResponse.next({ request: { headers } });
+}
+
 /** Keeps the Supabase session fresh: refreshes expiring tokens and writes them back as httpOnly cookies. */
 export async function proxy(request: NextRequest) {
   const businessesResponse = handleBusinessesPath(request);
@@ -92,6 +136,9 @@ export async function proxy(request: NextRequest) {
 
   const oauthResponse = handleRootOAuthCode(request);
   if (oauthResponse) return oauthResponse;
+
+  const appResponse = handleAppCall(request);
+  if (appResponse) return appResponse;
 
   const config = supabaseConfig();
   if (!config) return NextResponse.next();
