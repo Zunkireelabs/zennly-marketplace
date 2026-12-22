@@ -176,6 +176,7 @@ const READS = [
   `app/v1/search?what=massage`,
   `app/v1/studios/${studio.slug}`,
   `app/v1/studios/${studio.slug}/team?branch=${studio.branch}&service=${studio.service}`,
+  `app/v1/studios/${studio.slug}/days?branch=${studio.branch}&service=${studio.service}`,
 ];
 
 async function switchOff() {
@@ -214,14 +215,47 @@ async function publicReads() {
     [`app/v1/studios/${studio.slug}/team?branch=${studio.branch}`, 400],
     ["app/v1/studios/Bad_Slug", 400],
     ["app/v1/search?openNow=yes", 400],
+    [`app/v1/studios/no-such-studio/days?branch=${studio.branch}&service=${studio.service}`, 404],
+    [`app/v1/studios/${studio.slug}/days?branch=${studio.branch}`, 400],
   ]) {
     const r = await call("GET", route);
     check(`GET ${route.replace(/=[0-9a-f-]{36}/g, "=…")} is ${status}`, r.status === status, show(r));
   }
 }
 
+/** ZAPP-15: what the screens need on top of those reads. */
+async function screenData() {
+  const get = async (route) => (await call("GET", route)).json.data;
+  const about = `branch=${studio.branch}&service=${studio.service}`;
+  const { days } = await get(`app/v1/studios/${studio.slug}/days?${about}`);
+  check("days: from today, in order", days.length > 1 && days.every((d, i) => i === 0 || d.date > days[i - 1].date), JSON.stringify(days.slice(0, 3)));
+  const open = days.slice(1).find((d) => !d.closed && !d.full);
+  const times = await get(`app/v1/studios/${studio.slug}/times?${about}&date=${open.date}`);
+  check("times: a day the strip calls open has a free start", times.times.length > 0, JSON.stringify(times));
+  check("times: taken and free never overlap", Array.isArray(times.taken) && !times.taken.some((t) => times.times.includes(t)), JSON.stringify(times));
+
+  const detail = await get(`app/v1/studios/${studio.slug}`);
+  check("studio: how many services may be picked", detail.maxServices === 3, String(detail.maxServices));
+  check("studio: every option says whether it is booked alone", detail.services.every((g) => g.options.every((o) => typeof o.bookedAlone === "boolean")));
+  const lazimpat = detail.branches.find((b) => b.id === studio.branch);
+  check("studio: Lazimpat's pin", lazimpat?.lat === 27.730428750138067 && lazimpat?.lng === 85.32523153069121, JSON.stringify(lazimpat));
+
+  const home = await get("app/v1/home");
+  const shown = [...home.tiles, ...home.banners];
+  check("home: tiles and banners", home.tiles.length > 0 && home.banners.some((b) => b.to.type === "invite"), JSON.stringify(home.tiles.map((t) => t.label)));
+  for (const what of new Set(shown.filter((s) => s.to.type === "search").map((s) => s.to.what))) {
+    const found = await get(`app/v1/search?what=${encodeURIComponent(what)}`);
+    check(`home: the search "${what}" finds a studio`, found.studios.length > 0 || found.incomplete);
+  }
+  for (const image of new Set(shown.map((s) => s.image))) {
+    const res = await fetch(`${SITE}${image}`);
+    check(`home: picture ${image}`, res.status === 200, String(res.status));
+  }
+}
+
 async function switchOn() {
   await publicReads();
+  await screenData();
   // AC1: a good token works on all 15.
   let session = await appSignIn(email, "new customer");
   session = await appSignIn(email, "returning customer");
@@ -364,11 +398,12 @@ async function switchOn() {
 
 // ---- ZAPP-14: the app's reschedule times and first sign-in ----
 
+const daysPath = (number) => `app/v1/bookings/${number}/days?studio=${studio.slug}`;
 const timesPath = (number, date, staff) => `app/v1/bookings/${number}/times?studio=${studio.slug}&date=${date}${staff ? `&staff=${staff}` : ""}`;
 
 async function zapp14Off() {
   const { access_token: token } = await appSignIn(`a-off-${stamp}@sample.test`, "ZAPP-14 customer");
-  for (const [method, route] of [["POST", "app/v1/session"], ["GET", timesPath("none", day(3))]]) {
+  for (const [method, route] of [["POST", "app/v1/session"], ["GET", timesPath("none", day(3))], ["GET", daysPath("none")]]) {
     for (const [label, who] of [["with a token", { token }], ["without one", { origin: SITE }]]) {
       const r = await call(method, route, who);
       check(`switch off: ${method} ${route.split("?")[0]} refused ${label}`, r.status === 403 && r.json?.code === "APP_API_OFF", show(r));
@@ -377,7 +412,7 @@ async function zapp14Off() {
 }
 
 async function zapp14On() {
-  for (const [method, route] of [["POST", "app/v1/session"], ["GET", timesPath("none", day(3))]]) {
+  for (const [method, route] of [["POST", "app/v1/session"], ["GET", timesPath("none", day(3))], ["GET", daysPath("none")]]) {
     const r = await call(method, route, { origin: SITE });
     check(`no token: ${method} ${route.split("?")[0]} is 401`, r.status === 401, show(r));
   }
@@ -400,6 +435,8 @@ async function zapp14On() {
   if (!number) throw new Error(`Could not book: ${show(made)}`);
   const free = await call("GET", timesPath(number, row(number)[1]), app);
   check("times: the booking's own time is offered", free.json?.data?.times?.includes(row(number)[2]), `${row(number)[2]} ${show(free)}`);
+  const strip = await call("GET", daysPath(number), app);
+  check("days for a move: the booking's own day is open", strip.json?.data?.days?.find((d) => d.date === row(number)[1])?.full === false, show(strip));
   const bad = await call("GET", timesPath(number, "2000-01-01"), app);
   check("times: a past date is refused", bad.status === 400, show(bad));
 
@@ -407,6 +444,9 @@ async function zapp14On() {
   const other = await appSignIn(`b-${stamp}@sample.test`, "customer b");
   const theirs = await call("GET", timesPath(number, row(number)[1]), { token: other.access_token });
   check("another customer: not found and nothing else", JSON.stringify(theirs.json) === JSON.stringify({ ok: false, code: "BOOKING_NOT_FOUND" }), show(theirs));
+
+  const theirStrip = await call("GET", daysPath(number), { token: other.access_token });
+  check("another customer: no date strip either", JSON.stringify(theirStrip.json) === JSON.stringify({ ok: false, code: "BOOKING_NOT_FOUND" }), show(theirStrip));
 
   // AC3: two hours from now on the studio's clock is inside Nuad's 12-hour notice.
   const soon = await book(app);
@@ -426,12 +466,12 @@ async function zapp14On() {
   const gone = await call("GET", timesPath(number, day(3)), app);
   check("cancelled booking: the website page's code, NOT_UPCOMING", row(number)[0] === "Cancelled" && gone.json?.code === "NOT_UPCOMING", show(gone));
 
-  // One allowance of 120 reads a minute, shared by the website's reschedule reads and the app's times.
+  // One allowance of 120 reads a minute, shared by the website's reschedule reads and the app's times and date strip.
   const spender = { token: other.access_token };
   const read = { studio: studio.slug, bookingNumber: "none", action: "busy_times", branchId: studio.branch, startDate: day(1), endDate: day(2) };
   const statuses = [];
-  for (let i = 0; i < 119; i++) statuses.push((await call("POST", "booking/reschedule", { ...spender, body: read })).status);
-  // customer b has already made one times read above, so this is read 121.
+  for (let i = 0; i < 118; i++) statuses.push((await call("POST", "booking/reschedule", { ...spender, body: read })).status);
+  // customer b has already made one times read and one days read above, so this is read 121.
   const over = await call("GET", timesPath("none", day(3)), spender);
   check("read limit covers the times route", !statuses.includes(429) && over.status === 429, show(over));
 }
