@@ -92,6 +92,8 @@ export type Provider = {
   /** ZMKT-58: set (from the live read) when a connected studio has exactly one active branch, so
    *  Book goes straight to Services for it. Unset: Book opens the Location step, as before. */
   bookBranchId?: string;
+  /** ZMKT-141: bookX's Map link for the studio's only branch. Set from the live read; unset for several branches. */
+  branchMapsUrl?: string;
 };
 
 export function slugify(name: string): string {

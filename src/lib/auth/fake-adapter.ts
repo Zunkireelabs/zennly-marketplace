@@ -190,6 +190,9 @@ export function createFakeAdapter(): AuthAdapter {
       return readSession();
     },
 
+    // The session is read synchronously from localStorage, so there is nothing to wait for.
+    isReady: () => true,
+
     onChange(cb) {
       if (listeners.size === 0 && typeof window !== "undefined") {
         window.addEventListener("storage", listener);

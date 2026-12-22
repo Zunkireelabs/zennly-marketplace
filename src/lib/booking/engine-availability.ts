@@ -542,6 +542,28 @@ export function weeklyHoursRows(hours: BranchHours): { day: string; open: string
   return rows.every((r) => r.open === rows[0].open) ? [{ day: "Every day", open: rows[0].open }] : rows;
 }
 
+const LD_DAYS = ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"];
+
+/**
+ * ZMKT-141: the same weekly hours as schema.org openingHours ("Mo-Fr 09:00-19:00"), one entry per run
+ * of days with the same hours, by the same rule (slotRangeForDate). Days off and unset days are left out.
+ */
+export function openingHoursLd(hours: BranchHours): string[] {
+  const days = DAY_LABELS.map((_, i) => {
+    const [y, m, d] = REFERENCE_MONDAY.split("-").map(Number);
+    const range = slotRangeForDate(new Date(Date.UTC(y, m - 1, d + i)).toISOString().slice(0, 10), hours);
+    return typeof range === "object" ? `${minutesToTime24(range.startMin)}-${minutesToTime24(range.endMin)}` : null;
+  });
+  const out: string[] = [];
+  for (let i = 0; i < 7; ) {
+    let j = i;
+    while (j + 1 < 7 && days[j + 1] === days[i]) j++;
+    if (days[i]) out.push(`${LD_DAYS[i]}${j > i ? `-${LD_DAYS[j]}` : ""} ${days[i]}`);
+    i = j + 1;
+  }
+  return out;
+}
+
 export type Bookability =
   | { bookable: true }
   | { bookable: false; reason: "all-days-off" | "hours-not-set" | "no-rooms" };

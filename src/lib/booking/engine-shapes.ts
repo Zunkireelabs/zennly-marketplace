@@ -26,6 +26,8 @@ export type EngineBranch = {
   name: string;
   address: string | null;
   phone: string | null;
+  /** The studio's own Google Maps link for this branch (branches.maps_url), or null. Use branchDirectionsUrl, which checks it. */
+  mapsUrl: string | null;
   /** The branch's photo in book-spa (branches.photo_url), or null. */
   photoUrl: string | null;
   isActive: boolean;
@@ -49,7 +51,7 @@ export type EngineService = {
 /** The columns the browser reads, and the server's seed read reads too (no others). */
 export const ORG_SELECT = "id,name,currency,settings,industries(enable_rooms,enable_staff_gender,staff_label)";
 export const BRANCH_SELECT =
-  "id,name,address,phone,photo_url,is_active,open_time,close_time,online_booking_capacity,advance_booking_days";
+  "id,name,address,phone,maps_url,photo_url,is_active,open_time,close_time,online_booking_capacity,advance_booking_days";
 
 type Industry = { enable_rooms?: boolean | null; enable_staff_gender?: boolean | null; staff_label?: string | null };
 
@@ -76,6 +78,7 @@ export function toEngineBranch(b: Record<string, unknown>): EngineBranch {
     name: b.name as string,
     address: (b.address ?? null) as string | null,
     phone: (b.phone ?? null) as string | null,
+    mapsUrl: typeof b.maps_url === "string" && b.maps_url.trim() ? b.maps_url.trim() : null,
     photoUrl: typeof b.photo_url === "string" && b.photo_url ? b.photo_url : null,
     isActive: b.is_active as boolean,
     openTime: (b.open_time ?? null) as string | null,

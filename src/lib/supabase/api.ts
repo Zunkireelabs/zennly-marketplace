@@ -2,6 +2,7 @@ import "server-only";
 import type { User } from "@supabase/supabase-js";
 import { NextResponse, type NextRequest } from "next/server";
 import type { AuthError, AuthUser } from "@/lib/auth/types";
+import { appApiOn, appAuth } from "./app-call";
 
 export const noStore = { "Cache-Control": "no-store" };
 
@@ -31,6 +32,8 @@ export function isSameOriginJson(request: NextRequest): boolean {
  */
 export function isSameOrigin(request: NextRequest): boolean {
   const origin = request.headers.get("origin");
+  // ZAPP-9: an app call carries no cookies, so there is nothing to forge: no Origin is fine, a foreign one is not.
+  if (appAuth(request.headers).kind !== "none") return appApiOn() && (origin === null || origin === requestOrigin(request));
   return Boolean(origin) && origin === requestOrigin(request);
 }
 

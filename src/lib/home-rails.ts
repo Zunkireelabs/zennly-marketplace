@@ -134,19 +134,23 @@ function toRail(p: Provider, modality = p.modality): RailProvider {
   };
 }
 
-export async function getHomeRails(): Promise<HomeRails> {
-  const all = await getProviders();
-  const bySlug = new Map(all.map((p) => [p.slug, p]));
-
-  // One entry per city, busiest first; the photo is the city's top-rated studio.
+/** One entry per city, busiest first; the photo is the city's top-rated studio. */
+export function destinationsOf(studios: Provider[]): Destination[] {
   const byCity = new Map<string, Provider[]>();
-  for (const p of all) byCity.set(p.city, [...(byCity.get(p.city) ?? []), p]);
-  const destinations: Destination[] = Array.from(byCity.values())
+  for (const p of studios) byCity.set(p.city, [...(byCity.get(p.city) ?? []), p]);
+  return Array.from(byCity.values())
     .map((ps) => {
       const best = [...ps].sort(compareByRating)[0];
       return { city: best.city, region: best.region, count: ps.length, image: best.image, lat: best.lat, lng: best.lng };
     })
     .sort((a, b) => b.count - a.count || a.city.localeCompare(b.city));
+}
+
+export async function getHomeRails(): Promise<HomeRails> {
+  const all = await getProviders();
+  const bySlug = new Map(all.map((p) => [p.slug, p]));
+
+  const destinations = destinationsOf(all);
   const pick = <T,>(slugs: string[], build: (p: Provider, slug: string) => T): T[] =>
     slugs.flatMap((slug) => {
       const p = bySlug.get(slug);

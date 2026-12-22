@@ -18,6 +18,7 @@ export function createUnavailableAdapter(): AuthAdapter {
     signInWithGoogle: () => fail(),
     signOut: async () => {},
     getUser: () => null,
+    isReady: () => true,
     onChange: () => () => {},
   };
 }

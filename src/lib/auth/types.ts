@@ -83,6 +83,8 @@ export interface AuthAdapter {
    * listeners once it arrives.
    */
   getUser(): AuthUser | null;
+  /** True once the first session check has finished (user known, or known to be signed out). */
+  isReady(): boolean;
   onChange(listener: () => void): Unsubscribe;
 }
 
@@ -100,5 +102,6 @@ export interface Auth {
   signInWithGoogle(): Promise<AuthResult<AuthUser>>;
   signOut(): Promise<void>;
   getUser(): AuthUser | null;
+  isReady(): boolean;
   onChange(listener: () => void): Unsubscribe;
 }

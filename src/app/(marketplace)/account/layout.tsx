@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { connection } from "next/server";
 import { SiteNav } from "@/components/layout/site-nav";
 import { Footer } from "@/components/layout/footer";
 import { AccountDataProvider } from "@/components/account/account-data-provider";
@@ -10,8 +11,6 @@ export const metadata: Metadata = {
   title: "Your account | Zennly",
   robots: { index: false, follow: false },
 };
-
-export const revalidate = 300;
 
 /**
  * The first nested layout in this repo — every other page hand-rolls
@@ -26,6 +25,9 @@ export const revalidate = 300;
  * component can't read.
  */
 export default async function AccountLayout({ children }: { children: React.ReactNode }) {
+  // ZMKT-120: render per request. The image is built with no DATABASE_URL, so a prerendered copy has the placeholder
+  // providers and so no connected studios: Appointments then answered "No visits yet" without asking anyone.
+  await connection();
   const providers = await getProviders();
   const connectedStudios = providers
     .filter((p) => p.engineProviderId)
@@ -35,7 +37,7 @@ export default async function AccountLayout({ children }: { children: React.Reac
     <div className="relative flex min-h-full flex-col bg-background">
       <SiteNav />
       <main className="flex-1 pb-16">
-        <AccountDataProvider connectedStudios={connectedStudios}>
+        <AccountDataProvider connectedStudios={connectedStudios} rescheduleEnabled={process.env.RESCHEDULE_ENABLED === "on"}>
           <AccountShell>{children}</AccountShell>
         </AccountDataProvider>
       </main>

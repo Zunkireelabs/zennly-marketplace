@@ -4,7 +4,7 @@ import Link from "next/link";
 import type { Provider } from "@/lib/providers";
 import { isEngineActive } from "@/lib/booking/engine-flag";
 import { studioCancelPolicy, studioCancelText } from "@/lib/booking/cancel-deadline";
-import { directionsUrl, mapEmbedUrl } from "@/lib/directions";
+import { branchDirectionsUrl, mapEmbedUrl } from "@/lib/directions";
 import { ChevronIcon, ClockIcon, PinIcon, StarIcon } from "./icons";
 import { LocationMap } from "./location-map";
 import { AmenityIcon } from "./amenity-icons";
@@ -145,7 +145,7 @@ export function Amenities({ provider }: { provider: Provider }) {
 }
 
 export function Location({ provider }: { provider: Provider }) {
-  const directions = directionsUrl(provider);
+  const directions = branchDirectionsUrl(provider.name, provider.address, provider.branchMapsUrl);
 
   return (
     <section id="location" className="scroll-mt-20 pt-12">

@@ -1,0 +1,460 @@
+{
+    "found": true,
+    "bookings": [
+        {
+            "date": "2026-12-29",
+            "branch": {
+                "id": "fa000000-0000-0000-0000-0000000000a1",
+                "name": "Fixture Spa Central",
+                "phone": "+977 1 5550100"
+            },
+            "status": "Confirmed",
+            "end_time": "11:00:00",
+            "visit_id": null,
+            "reschedule": {
+                "mode": "full",
+                "reason": "MOVE_LIMIT",
+                "deadline": "2026-12-29T02:15:00+00:00",
+                "moves_left": 0,
+                "can_reschedule": false
+            },
+            "service_id": "fa000000-0000-0000-0000-0000000f0001",
+            "start_time": "10:00:00",
+            "paid_amount": 0,
+            "final_amount": 1500.00,
+            "self_service": {
+                "reason": null,
+                "can_cancel": true,
+                "cancel_deadline": "2026-12-29T02:15:00+00:00"
+            },
+            "therapist_id": "fa000000-0000-0000-0000-000000000001",
+            "booking_number": "BK-20261229-0001",
+            "payment_status": "unpaid",
+            "customer_gender": null,
+            "discount_amount": 0.00,
+            "special_requests": null,
+            "room_name_snapshot": "Room 1",
+            "service_name_snapshot": "Haircut",
+            "service_price_snapshot": 1500.00,
+            "previous_booking_number": null,
+            "therapist_name_snapshot": "Asha Staff",
+            "service_category_snapshot": "Spa",
+            "service_duration_snapshot": 60
+        },
+        {
+            "date": "2026-12-28",
+            "branch": {
+                "id": "fa000000-0000-0000-0000-0000000000a1",
+                "name": "Fixture Spa Central",
+                "phone": "+977 1 5550100"
+            },
+            "status": "Confirmed",
+            "end_time": "11:00:00",
+            "visit_id": null,
+            "reschedule": {
+                "mode": "full",
+                "reason": null,
+                "deadline": "2026-12-28T02:15:00+00:00",
+                "moves_left": 1,
+                "can_reschedule": true
+            },
+            "service_id": "fa000000-0000-0000-0000-0000000f0001",
+            "start_time": "10:00:00",
+            "paid_amount": 0,
+            "final_amount": 1500.00,
+            "self_service": {
+                "reason": null,
+                "can_cancel": true,
+                "cancel_deadline": "2026-12-28T02:15:00+00:00"
+            },
+            "therapist_id": "fa000000-0000-0000-0000-000000000001",
+            "booking_number": "BK-20261228-0001",
+            "payment_status": "unpaid",
+            "customer_gender": null,
+            "discount_amount": 0.00,
+            "special_requests": null,
+            "room_name_snapshot": "Room 1",
+            "service_name_snapshot": "Haircut",
+            "service_price_snapshot": 1500.00,
+            "previous_booking_number": null,
+            "therapist_name_snapshot": "Asha Staff",
+            "service_category_snapshot": "Spa",
+            "service_duration_snapshot": 60
+        },
+        {
+            "date": "2026-12-27",
+            "branch": {
+                "id": "fa000000-0000-0000-0000-0000000000a1",
+                "name": "Fixture Spa Central",
+                "phone": "+977 1 5550100"
+            },
+            "status": "Cancelled",
+            "end_time": "11:00:00",
+            "visit_id": null,
+            "reschedule": {
+                "mode": null,
+                "reason": "ALREADY_CANCELLED",
+                "deadline": null,
+                "moves_left": 2,
+                "can_reschedule": false
+            },
+            "service_id": "fa000000-0000-0000-0000-0000000f0001",
+            "start_time": "10:00:00",
+            "paid_amount": 0,
+            "final_amount": 1500.00,
+            "self_service": {
+                "reason": "ALREADY_CANCELLED",
+                "can_cancel": false,
+                "cancel_deadline": null
+            },
+            "therapist_id": "fa000000-0000-0000-0000-000000000001",
+            "booking_number": "BK-20261227-0001",
+            "payment_status": "unpaid",
+            "customer_gender": null,
+            "discount_amount": 0.00,
+            "special_requests": null,
+            "room_name_snapshot": "Room 1",
+            "service_name_snapshot": "Haircut",
+            "service_price_snapshot": 1500.00,
+            "previous_booking_number": null,
+            "therapist_name_snapshot": "Asha Staff",
+            "service_category_snapshot": "Spa",
+            "service_duration_snapshot": 60
+        },
+        {
+            "date": "2026-12-26",
+            "branch": {
+                "id": "fa000000-0000-0000-0000-0000000000a1",
+                "name": "Fixture Spa Central",
+                "phone": "+977 1 5550100"
+            },
+            "status": "Confirmed",
+            "end_time": "14:45:00",
+            "visit_id": null,
+            "reschedule": {
+                "mode": "full",
+                "reason": "PAID",
+                "deadline": "2026-12-26T06:15:00+00:00",
+                "moves_left": 2,
+                "can_reschedule": false
+            },
+            "service_id": "fa000000-0000-0000-0000-0000000f0002",
+            "start_time": "14:00:00",
+            "paid_amount": 1000.00,
+            "final_amount": 2500.00,
+            "self_service": {
+                "reason": "PAID",
+                "can_cancel": false,
+                "cancel_deadline": "2026-12-26T06:15:00+00:00"
+            },
+            "therapist_id": "fa000000-0000-0000-0000-000000000001",
+            "booking_number": "BK-20261226-0002",
+            "payment_status": "partial",
+            "customer_gender": null,
+            "discount_amount": 0.00,
+            "special_requests": null,
+            "room_name_snapshot": "Room 1",
+            "service_name_snapshot": "Facial",
+            "service_price_snapshot": 2500.00,
+            "previous_booking_number": null,
+            "therapist_name_snapshot": "Asha Staff",
+            "service_category_snapshot": "Spa",
+            "service_duration_snapshot": 45
+        },
+        {
+            "date": "2026-12-26",
+            "branch": {
+                "id": "fa000000-0000-0000-0000-0000000000a1",
+                "name": "Fixture Spa Central",
+                "phone": "+977 1 5550100"
+            },
+            "status": "Confirmed",
+            "end_time": "11:30:00",
+            "visit_id": null,
+            "reschedule": {
+                "mode": "full",
+                "reason": "PAID",
+                "deadline": "2026-12-26T02:15:00+00:00",
+                "moves_left": 2,
+                "can_reschedule": false
+            },
+            "service_id": "fa000000-0000-0000-0000-0000000f0003",
+            "start_time": "10:00:00",
+            "paid_amount": 4000.00,
+            "final_amount": 4000.00,
+            "self_service": {
+                "reason": "PAID",
+                "can_cancel": false,
+                "cancel_deadline": "2026-12-26T02:15:00+00:00"
+            },
+            "therapist_id": "fa000000-0000-0000-0000-000000000001",
+            "booking_number": "BK-20261226-0001",
+            "payment_status": "paid",
+            "customer_gender": null,
+            "discount_amount": 0.00,
+            "special_requests": null,
+            "room_name_snapshot": "Room 1",
+            "service_name_snapshot": "Massage",
+            "service_price_snapshot": 4000.00,
+            "previous_booking_number": null,
+            "therapist_name_snapshot": "Asha Staff",
+            "service_category_snapshot": "Spa",
+            "service_duration_snapshot": 90
+        },
+        {
+            "date": "2026-12-25",
+            "branch": {
+                "id": "fa000000-0000-0000-0000-0000000000a1",
+                "name": "Fixture Spa Central",
+                "phone": "+977 1 5550100"
+            },
+            "status": "Confirmed",
+            "end_time": "12:45:00",
+            "visit_id": "fa000000-0000-0000-0000-0000000a0001",
+            "reschedule": {
+                "mode": "date_time_only",
+                "reason": null,
+                "deadline": "2026-12-25T03:15:00+00:00",
+                "moves_left": 2,
+                "can_reschedule": true
+            },
+            "service_id": "fa000000-0000-0000-0000-0000000f0002",
+            "start_time": "12:00:00",
+            "paid_amount": 0,
+            "final_amount": 2500.00,
+            "self_service": {
+                "reason": null,
+                "can_cancel": true,
+                "cancel_deadline": "2026-12-25T03:15:00+00:00"
+            },
+            "therapist_id": "fa000000-0000-0000-0000-000000000001",
+            "booking_number": "BK-20261225-0002",
+            "payment_status": "unpaid",
+            "customer_gender": null,
+            "discount_amount": 0.00,
+            "special_requests": null,
+            "room_name_snapshot": "Room 1",
+            "service_name_snapshot": "Facial",
+            "service_price_snapshot": 2500.00,
+            "previous_booking_number": null,
+            "therapist_name_snapshot": "Asha Staff",
+            "service_category_snapshot": "Spa",
+            "service_duration_snapshot": 45
+        },
+        {
+            "date": "2026-12-25",
+            "branch": {
+                "id": "fa000000-0000-0000-0000-0000000000a1",
+                "name": "Fixture Spa Central",
+                "phone": "+977 1 5550100"
+            },
+            "status": "Confirmed",
+            "end_time": "12:00:00",
+            "visit_id": "fa000000-0000-0000-0000-0000000a0001",
+            "reschedule": {
+                "mode": "date_time_only",
+                "reason": null,
+                "deadline": "2026-12-25T03:15:00+00:00",
+                "moves_left": 2,
+                "can_reschedule": true
+            },
+            "service_id": "fa000000-0000-0000-0000-0000000f0001",
+            "start_time": "11:00:00",
+            "paid_amount": 0,
+            "final_amount": 1500.00,
+            "self_service": {
+                "reason": null,
+                "can_cancel": true,
+                "cancel_deadline": "2026-12-25T03:15:00+00:00"
+            },
+            "therapist_id": "fa000000-0000-0000-0000-000000000001",
+            "booking_number": "BK-20261225-0001",
+            "payment_status": "unpaid",
+            "customer_gender": null,
+            "discount_amount": 0.00,
+            "special_requests": null,
+            "room_name_snapshot": "Room 1",
+            "service_name_snapshot": "Haircut",
+            "service_price_snapshot": 1500.00,
+            "previous_booking_number": null,
+            "therapist_name_snapshot": "Asha Staff",
+            "service_category_snapshot": "Spa",
+            "service_duration_snapshot": 60
+        },
+        {
+            "date": "2026-12-24",
+            "branch": {
+                "id": "fa000000-0000-0000-0000-0000000000a1",
+                "name": "Fixture Spa Central",
+                "phone": "+977 1 5550100"
+            },
+            "status": "Pending",
+            "end_time": "15:00:00",
+            "visit_id": null,
+            "reschedule": {
+                "mode": "full",
+                "reason": null,
+                "deadline": "2026-12-24T06:15:00+00:00",
+                "moves_left": 2,
+                "can_reschedule": true
+            },
+            "service_id": "fa000000-0000-0000-0000-0000000f0001",
+            "start_time": "14:00:00",
+            "paid_amount": 0,
+            "final_amount": 1500.00,
+            "self_service": {
+                "reason": null,
+                "can_cancel": true,
+                "cancel_deadline": "2026-12-24T06:15:00+00:00"
+            },
+            "therapist_id": "fa000000-0000-0000-0000-000000000002",
+            "booking_number": "BK-20261224-0001",
+            "payment_status": "unpaid",
+            "customer_gender": null,
+            "discount_amount": 0.00,
+            "special_requests": null,
+            "room_name_snapshot": "Room 1",
+            "service_name_snapshot": "Haircut",
+            "service_price_snapshot": 1500.00,
+            "previous_booking_number": "BK-20261223-0001",
+            "therapist_name_snapshot": "Bina Staff",
+            "service_category_snapshot": "Spa",
+            "service_duration_snapshot": 60
+        },
+        {
+            "date": "2026-12-22",
+            "branch": {
+                "id": "fa000000-0000-0000-0000-0000000000a1",
+                "name": "Fixture Spa Central",
+                "phone": "+977 1 5550100"
+            },
+            "status": "Confirmed",
+            "end_time": "11:00:00",
+            "visit_id": null,
+            "reschedule": {
+                "mode": "full",
+                "reason": null,
+                "deadline": "2026-12-22T02:15:00+00:00",
+                "moves_left": 2,
+                "can_reschedule": true
+            },
+            "service_id": "fa000000-0000-0000-0000-0000000f0001",
+            "start_time": "10:00:00",
+            "paid_amount": 0,
+            "final_amount": 1500.00,
+            "self_service": {
+                "reason": null,
+                "can_cancel": true,
+                "cancel_deadline": "2026-12-22T02:15:00+00:00"
+            },
+            "therapist_id": "fa000000-0000-0000-0000-000000000001",
+            "booking_number": "BK-20261222-0001",
+            "payment_status": "unpaid",
+            "customer_gender": null,
+            "discount_amount": 0.00,
+            "special_requests": null,
+            "room_name_snapshot": "Room 1",
+            "service_name_snapshot": "Haircut",
+            "service_price_snapshot": 1500.00,
+            "previous_booking_number": null,
+            "therapist_name_snapshot": "Asha Staff",
+            "service_category_snapshot": "Spa",
+            "service_duration_snapshot": 60
+        },
+        {
+            "date": "2026-12-18",
+            "branch": {
+                "id": "fa000000-0000-0000-0000-0000000000a1",
+                "name": "Fixture Spa Central",
+                "phone": "+977 1 5550100"
+            },
+            "status": "Confirmed",
+            "end_time": "01:11:13",
+            "visit_id": null,
+            "reschedule": {
+                "mode": "full",
+                "reason": "TOO_LATE",
+                "deadline": "2026-12-17T16:41:13+00:00",
+                "moves_left": 2,
+                "can_reschedule": false
+            },
+            "service_id": "fa000000-0000-0000-0000-0000000f0002",
+            "start_time": "00:26:13",
+            "paid_amount": 0,
+            "final_amount": 2500.00,
+            "self_service": {
+                "reason": "TOO_LATE",
+                "can_cancel": false,
+                "cancel_deadline": "2026-12-17T16:41:13+00:00"
+            },
+            "therapist_id": "fa000000-0000-0000-0000-000000000001",
+            "booking_number": "BK-20261218-0001",
+            "payment_status": "unpaid",
+            "customer_gender": null,
+            "discount_amount": 0.00,
+            "special_requests": null,
+            "room_name_snapshot": "Room 1",
+            "service_name_snapshot": "Facial",
+            "service_price_snapshot": 2500.00,
+            "previous_booking_number": null,
+            "therapist_name_snapshot": "Asha Staff",
+            "service_category_snapshot": "Spa",
+            "service_duration_snapshot": 45
+        },
+        {
+            "date": "2026-12-07",
+            "branch": {
+                "id": "fa000000-0000-0000-0000-0000000000a1",
+                "name": "Fixture Spa Central",
+                "phone": "+977 1 5550100"
+            },
+            "status": "Completed",
+            "end_time": "11:00:00",
+            "visit_id": null,
+            "reschedule": {
+                "mode": null,
+                "reason": "NOT_UPCOMING",
+                "deadline": null,
+                "moves_left": 2,
+                "can_reschedule": false
+            },
+            "service_id": "fa000000-0000-0000-0000-0000000f0001",
+            "start_time": "10:00:00",
+            "paid_amount": 0,
+            "final_amount": 1500.00,
+            "self_service": {
+                "reason": "NOT_UPCOMING",
+                "can_cancel": false,
+                "cancel_deadline": null
+            },
+            "therapist_id": "fa000000-0000-0000-0000-000000000001",
+            "booking_number": "BK-20261207-0001",
+            "payment_status": "paid",
+            "customer_gender": null,
+            "discount_amount": 0.00,
+            "special_requests": null,
+            "room_name_snapshot": "Room 1",
+            "service_name_snapshot": "Haircut",
+            "service_price_snapshot": 1500.00,
+            "previous_booking_number": null,
+            "therapist_name_snapshot": "Asha Staff",
+            "service_category_snapshot": "Spa",
+            "service_duration_snapshot": 60
+        }
+    ],
+    "packages": [
+    ],
+    "vouchers": [
+    ],
+    "membership": null,
+    "staff_label": "Therapist",
+    "self_service": {
+        "cutoff_hours": 2,
+        "cancel_enabled": true,
+        "reschedule_enabled": true,
+        "reschedule_cutoff_hours": 2
+    },
+    "total_visits": 1,
+    "referral_earnings": 0,
+    "staff_label_plural": "Therapists"
+}

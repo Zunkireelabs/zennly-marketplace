@@ -4,7 +4,7 @@ import { readCancelCutoff } from "./cancel-deadline";
 import { branchBookability, weeklyHoursRows, type BranchHours, type WeeklyHoursRow } from "./engine-availability";
 import { cheapestPrice, readBookableService } from "./engine-price";
 import { servicesOfferedAtAnyBranch, type ServiceLink } from "./engine-service-scope";
-import { BRANCH_SELECT, ORG_SELECT, toEngineBranch, toEngineOrg, toEngineService, type EngineSeed } from "./engine-shapes";
+import { BRANCH_SELECT, ORG_SELECT, toEngineBranch, toEngineOrg, toEngineService, type EngineBranch, type EngineSeed } from "./engine-shapes";
 import { fetchJsonWithin } from "./fetch-json";
 import { cacheNoteForAge, keepAlive, type CacheNote } from "./swr";
 
@@ -95,6 +95,8 @@ export type LiveServices = {
   serviceCategories: string[];
   fromPrice: number;
   branchHours: NonNullable<Provider["branchHours"]> | null;
+  /** ZMKT-141: each active branch as bookX has it (address, phone, Map link) with its hours (null if not read). null if branches weren't read. */
+  branchDetails: { branch: EngineBranch; hours: BranchHours | null }[] | null;
   /** ZMKT-55: org, branches, services and links for the booking pages to start from; null if any part couldn't be read. */
   seed: EngineSeed | null;
   /** ZMKT-112: hours before the visit that online cancelling closes; null = off, or not read in time. */
@@ -228,7 +230,9 @@ function buildLiveServices(
   // The same single charged price the drawer shows (engine-price.ts), never a tier range.
   const fromPrice = cheapestPrice(services.map((s) => s.price));
 
-  return { services, serviceCategories, fromPrice, branchHours, seed: buildSeed(rows, branchScope, links), cancelCutoffHours };
+  const branchDetails = scope ? scope.map((b) => ({ branch: toEngineBranch(b.branch), hours: b.hours })) : null;
+
+  return { services, serviceCategories, fromPrice, branchHours, branchDetails, seed: buildSeed(rows, branchScope, links), cancelCutoffHours };
 }
 
 /**

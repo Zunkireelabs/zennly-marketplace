@@ -70,6 +70,58 @@ describe("renderBookingConfirmation", () => {
     expect(noBranch.html).not.toContain("&middot; Lazimpat");
   });
 
+  it("ZMKT-141: Where row has a Get directions link, the branch's Map link when set, else the name + address search", () => {
+    const withLink = renderBookingConfirmation({ ...BASE, branchMapsUrl: "https://share.google/XMxeeHsqq5K2tQAOP" });
+    expect(withLink.html).toContain('<a href="https://share.google/XMxeeHsqq5K2tQAOP"');
+    expect(withLink.html).toContain("Get directions");
+    expect(withLink.text).toContain("Get directions: https://share.google/XMxeeHsqq5K2tQAOP");
+    const search = renderBookingConfirmation({ ...BASE, branchMapsUrl: null });
+    expect(search.html).toContain('<a href="https://www.google.com/maps/search/?api=1&amp;query=Himalayan%20Serenity%20Spa%2C%20Lazimpat%20Road');
+    expect(search.text).toContain("Get directions: https://www.google.com/maps/search/?api=1&query=Himalayan%20Serenity%20Spa");
+    const bad = renderBookingConfirmation({ ...BASE, branchMapsUrl: "javascript:alert(1)" });
+    expect(bad.html + bad.text).not.toContain("javascript:");
+    expect(bad.html).toContain("google.com/maps/search");
+  });
+
+  it("ZMKT-141: no address and no Map link: no directions link", () => {
+    const { html, text } = renderBookingConfirmation({ ...BASE, branchAddress: null });
+    expect(html + text).not.toContain("Get directions");
+  });
+
+  describe("ZMKT-145: only Get directions looks like a link", () => {
+    const whereRow = (html: string) => html.match(/Where<\/td>[\s\S]*?<\/tr>/)![0];
+    const PLAIN = /text-decoration:none/;
+
+    it("with a Map link: name and address sit inside anchors to it, styled as plain text (no blue)", () => {
+      const row = whereRow(renderBookingConfirmation({ ...BASE, branchMapsUrl: "https://share.google/x" }).html);
+      const anchors = [...row.matchAll(/<a href="([^"]*)" style="([^"]*)">(.*?)<\/a>/g)];
+      expect(anchors).toHaveLength(3);
+      expect(anchors.every((a) => a[1] === "https://share.google/x" && PLAIN.test(a[2]))).toBe(true);
+      expect(anchors[0][3]).toBe("Himalayan Serenity Spa &middot; Lazimpat");
+      expect(anchors[1][3]).toBe("Lazimpat Road, Kathmandu 44600");
+      expect(anchors[0][2]).not.toMatch(/#0000ee|blue|#1a0dab|#15c|underline/i);
+      expect(anchors[1][2]).not.toMatch(/#0000ee|blue|#1a0dab|#15c|underline/i);
+    });
+
+    it("no Map link but an address: the same, pointing at the name + address search", () => {
+      const row = whereRow(renderBookingConfirmation({ ...BASE, branchMapsUrl: null }).html);
+      expect(row.match(/<a href="https:\/\/www\.google\.com\/maps\/search/g)).toHaveLength(3);
+    });
+
+    it("no address and no Map link: no anchor in the Where row, name stays plain text", () => {
+      const row = whereRow(renderBookingConfirmation({ ...BASE, branchAddress: null, branchMapsUrl: null }).html);
+      expect(row).not.toContain("<a ");
+      expect(row).toContain("Himalayan Serenity Spa &middot; Lazimpat");
+    });
+
+    it("Get directions → is unchanged, and the plain-text part has no extra links", () => {
+      const { html, text } = renderBookingConfirmation({ ...BASE, branchMapsUrl: "https://share.google/x" });
+      expect(whereRow(html)).toContain('<a href="https://share.google/x" style="font-weight:700;font-size:13px;color:#3F6839;text-decoration:none">Get directions &rarr;</a>');
+      expect(text).toContain("Where: Himalayan Serenity Spa, Lazimpat, Lazimpat Road, Kathmandu 44600");
+      expect(text).not.toContain("<a ");
+    });
+  });
+
   it("first name: profile first name, else first word of the form name, else none", () => {
     expect(renderBookingConfirmation({ ...BASE, profileFirstName: null, formName: "Asha Rai" }).html).toContain("You&rsquo;re booked, Asha<");
     const none = renderBookingConfirmation({ ...BASE, profileFirstName: null, formName: "" });
@@ -115,14 +167,45 @@ describe("sendBookingConfirmation", () => {
     expect(f).toHaveBeenCalledTimes(1);
     expect(f.mock.calls[0][0]).toBe("https://api.resend.com/emails");
     expect(JSON.parse(f.mock.calls[0][1].body).to).toEqual(["a@example.com"]);
-    // ZMKT-113: only the cancellation email sends an Idempotency-Key.
-    expect(f.mock.calls[0][1].headers).toStrictEqual({ Authorization: "Bearer k", "Content-Type": "application/json" });
+    // ZMKT-133: Resend dedupes a replay after a lost answer, as the cancellation email does.
+    expect(f.mock.calls[0][1].headers).toStrictEqual({ Authorization: "Bearer k", "Content-Type": "application/json", "Idempotency-Key": "booking-confirm/req-dup" });
+  });
+
+  it("the Idempotency-Key is cut to Resend's 256 characters", async () => {
+    vi.stubEnv("RESEND_API_KEY", "k");
+    const f = vi.fn().mockResolvedValue(new Response("{}", { status: 200 }));
+    vi.stubGlobal("fetch", f);
+    await sendBookingConfirmation({ ...args, clientRequestId: "x".repeat(300) });
+    expect(f.mock.calls[0][1].headers["Idempotency-Key"]).toBe(`booking-confirm/${"x".repeat(300)}`.slice(0, 256));
   });
 
   it("a Resend error rejects (the route catches it)", async () => {
     vi.stubEnv("RESEND_API_KEY", "k");
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("nope", { status: 422 })));
     await expect(sendBookingConfirmation({ ...args, clientRequestId: "req-422" })).rejects.toThrow(/resend 422/);
+  });
+
+  // ZMKT-133: the request id is marked only after Resend accepted, so a failed send stays retryable.
+  it("a send that fails, then the same request again: exactly one successful send", async () => {
+    vi.stubEnv("RESEND_API_KEY", "k");
+    const f = vi.fn().mockResolvedValueOnce(new Response("down", { status: 500 })).mockResolvedValue(new Response("{}", { status: 200 }));
+    vi.stubGlobal("fetch", f);
+    await expect(sendBookingConfirmation({ ...args, clientRequestId: "req-retry" })).rejects.toThrow(/resend 500/);
+    await sendBookingConfirmation({ ...args, clientRequestId: "req-retry" });
+    expect(f).toHaveBeenCalledTimes(2);
+    expect((await Promise.all(f.mock.results.map((r) => r.value))).filter((r: Response) => r.ok)).toHaveLength(1);
+  });
+
+  it("two concurrent calls with the same request id while the send is pending: one send", async () => {
+    vi.stubEnv("RESEND_API_KEY", "k");
+    let open!: (r: Response) => void;
+    const f = vi.fn().mockReturnValue(new Promise<Response>((res) => (open = res)));
+    vi.stubGlobal("fetch", f);
+    const both = Promise.all([sendBookingConfirmation({ ...args, clientRequestId: "req-race" }), sendBookingConfirmation({ ...args, clientRequestId: "req-race" })]);
+    await new Promise((r) => setTimeout(r, 0));
+    open(new Response("{}", { status: 200 }));
+    await both;
+    expect(f).toHaveBeenCalledTimes(1);
   });
 });
 
@@ -136,12 +219,12 @@ describe("fetchBranchLines", () => {
     expect(f).not.toHaveBeenCalled();
   });
 
-  it("reads name and address; any failure gives null", async () => {
+  it("reads name, address and Map link; any failure gives null", async () => {
     vi.stubEnv("NEXT_PUBLIC_BOOK_SPA_ENGINE_URL", "https://e.test");
     vi.stubEnv("NEXT_PUBLIC_BOOK_SPA_ENGINE_ANON_KEY", "anon");
     const id = "11111111-1111-4111-8111-111111111111";
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify([{ name: "Lazimpat", address: "Road 1" }]))));
-    expect(await fetchBranchLines(id)).toEqual({ name: "Lazimpat", address: "Road 1" });
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify([{ name: "Lazimpat", address: "Road 1", maps_url: "https://share.google/x" }]))));
+    expect(await fetchBranchLines(id)).toEqual({ name: "Lazimpat", address: "Road 1", mapsUrl: "https://share.google/x" });
     vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("down")));
     expect(await fetchBranchLines(id)).toBeNull();
   });

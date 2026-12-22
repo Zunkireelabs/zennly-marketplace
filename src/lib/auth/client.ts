@@ -44,6 +44,7 @@ export function createAuth(adapter: AuthAdapter): Auth {
     signInWithGoogle: () => adapter.signInWithGoogle(),
     signOut: () => adapter.signOut(),
     getUser: () => adapter.getUser(),
+    isReady: () => adapter.isReady(),
     onChange: (cb) => adapter.onChange(cb),
   };
 }

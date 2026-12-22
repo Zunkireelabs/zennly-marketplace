@@ -1143,7 +1143,7 @@ export function SummaryBlock({
   total: number | null;
   minutes: number | null;
   engineProviderId?: string;
-  branch?: string | null;
+  branch?: React.ReactNode;
 }) {
   return (
     <div className="rounded-[var(--radius-md)] border border-border p-4">

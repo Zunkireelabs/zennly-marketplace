@@ -3,7 +3,7 @@
 import { formatDuration } from "@/lib/providers";
 import { isEngineActive } from "@/lib/booking/engine-flag";
 import { studioCancelText } from "@/lib/booking/cancel-deadline";
-import { directionsUrl } from "@/lib/directions";
+import { branchDirectionsUrl } from "@/lib/directions";
 import { PinIcon, ShieldIcon, StarIcon } from "./icons";
 import { useProviderUi } from "./provider-shell";
 import { Price } from "@/components/ui/price";
@@ -85,7 +85,7 @@ export function BookingCard() {
           <div>
             <p>{provider.address}</p>
             <a
-              href={directionsUrl(provider)}
+              href={branchDirectionsUrl(provider.name, provider.address, provider.branchMapsUrl)}
               target="_blank"
               rel="noopener noreferrer"
               className="mt-1 inline-block font-medium text-primary underline-offset-4 hover:underline"

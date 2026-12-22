@@ -1,5 +1,3 @@
-"use client";
-
 import { readCancelCutoff } from "./cancel-deadline";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
@@ -211,6 +209,19 @@ async function rpcRange<T>(
   return a && b ? [...a, ...b] : null;
 }
 
+/** ZMKT-125: the fixed chunks (at most 30 days each, sized evenly) a long range is read in. Shared with the reschedule reads. */
+export function dateChunks(start: string, end: string): [string, string][] {
+  const days = Math.round((Date.parse(end) - Date.parse(start)) / 864e5) + 1;
+  const n = Math.max(1, Math.ceil(days / CHUNK_DAYS));
+  const chunks: [string, string][] = [];
+  for (let i = 0, from = start; i < n; i++) {
+    const size = Math.floor(days / n) + (i < days % n ? 1 : 0); // the first (days % n) chunks take one extra day
+    chunks.push([from, addDays(from, size - 1)]);
+    from = addDays(from, size);
+  }
+  return chunks;
+}
+
 /**
  * bookX works out the whole window before it cuts, so one long call costs full price: read fixed
  * chunks of at most 30 days instead (n = ceil(days / 30), sized evenly), at most 4 at a time.
@@ -225,14 +236,7 @@ async function rpcOverDates<T>(
   start: string,
   end: string
 ): Promise<T[] | null> {
-  const days = Math.round((Date.parse(end) - Date.parse(start)) / 864e5) + 1;
-  const n = Math.max(1, Math.ceil(days / CHUNK_DAYS));
-  const chunks: [string, string][] = [];
-  for (let i = 0, from = start; i < n; i++) {
-    const size = Math.floor(days / n) + (i < days % n ? 1 : 0); // the first (days % n) chunks take one extra day
-    chunks.push([from, addDays(from, size - 1)]);
-    from = addDays(from, size);
-  }
+  const chunks = dateChunks(start, end);
   const out: (T[] | null)[] = [];
   let next = 0;
   let failed = false;
@@ -335,6 +339,14 @@ export async function fetchEngineAvailabilityWindow(
   // null = couldn't be read (ZMKT-55): a failed bookings read must never look like "no bookings",
   // which would offer times that are already taken.
   if (rooms === null || bookingRows === null) return null;
+  return toAvailabilityWindow(rooms, bookingRows);
+}
+
+/** ZMKT-125: the branch's range rows (from the public read or the reschedule route) as the window the slot code reads. */
+export function toAvailabilityWindow(
+  rooms: EngineRoom[],
+  bookingRows: (EngineBooking & { source?: string })[]
+): { rooms: EngineRoom[]; bookings: EngineBooking[]; noStaffStarts: NoStaffStarts } {
   // 'no_staff' rows are start times, not busy intervals: keep them out of the occupancy maps.
   const noStaffStarts: NoStaffStarts = new Set();
   const bookings: EngineBooking[] = [];
@@ -442,10 +454,16 @@ export function toOnlineBooking(on: unknown, max: unknown): EngineOnlineBooking 
 
 /** ZMKT-87 (B9): the studio's own setting. A failed read, a missing function or anything odd reads as off. */
 export async function fetchEngineOnlineBooking(orgSlug: string): Promise<EngineOnlineBooking> {
+  return (await readEngineOnlineBooking(orgSlug)) ?? toOnlineBooking(false, 1);
+}
+
+/** The same read for a caller that must tell "off" from "couldn't be read" (ZAPP-10). null = not read. */
+export async function readEngineOnlineBooking(orgSlug: string): Promise<EngineOnlineBooking | null> {
   const client = getEngineClient();
-  if (!client) return toOnlineBooking(false, 1);
+  if (!client) return null;
   const { data, error } = await client.rpc("public_get_online_booking_settings", { p_org_slug: orgSlug });
-  const row = (error ? null : data) as { multi_service_bookings?: unknown; max_online_services?: unknown } | null;
+  if (error) return null;
+  const row = data as { multi_service_bookings?: unknown; max_online_services?: unknown } | null;
   const settings = toOnlineBooking(row?.multi_service_bookings, row?.max_online_services);
   const cutoff = readCancelCutoff(row);
   return cutoff === null ? settings : { ...settings, cancelCutoffHours: cutoff };
@@ -456,10 +474,15 @@ export async function fetchEngineOnlineBooking(orgSlug: string): Promise<EngineO
  * seed stay as they were (A2). Before bookX's migration 514 there is no is_couple column: none are couple.
  */
 export async function fetchEngineCoupleServiceIds(orgSlug: string): Promise<string[]> {
+  return (await readEngineCoupleServiceIds(orgSlug)) ?? [];
+}
+
+/** null = couldn't be read (ZAPP-10). */
+export async function readEngineCoupleServiceIds(orgSlug: string): Promise<string[] | null> {
   const client = getEngineClient();
-  if (!client) return [];
+  if (!client) return null;
   const { data, error } = await client.rpc("public_get_bookable_services", { p_org_slug: orgSlug });
-  if (error || !data) return [];
+  if (error || !data) return null;
   return (data as Record<string, unknown>[]).filter((r) => r.is_couple === true).map((r) => String(r.id));
 }
 
@@ -548,3 +571,14 @@ export async function fetchEngineOpenAnyTimes(
   }
   return times;
 }
+
+/**
+ * ZMKT-125: the three reads that say when people are busy, as one object. The booking pages use the public ones
+ * (visit-times.ts); the reschedule page passes its own (reschedule-reader.ts), which go through our route so the
+ * customer's own visit never blocks its own times. Nothing else about the Time step differs.
+ */
+export type AvailabilityReader = {
+  therapistWindow: typeof fetchEngineTherapistWindow;
+  branchWindow: typeof fetchEngineAvailabilityWindow;
+  openTimes: typeof fetchEngineOpenAnyTimes;
+};

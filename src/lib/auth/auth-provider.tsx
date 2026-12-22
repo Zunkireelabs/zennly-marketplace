@@ -10,7 +10,8 @@ export type LoginReason = "login" | "save" | "booking";
 
 type AuthContext = {
   user: AuthUser | null;
-  /** False on the server and during hydration, so signed-in UI never flashes the signed-out state. */
+  /** Session check finished. False on the server, during hydration and until the first /api/auth/me
+   * settles, so signed-in UI never flashes the signed-out state. */
   ready: boolean;
   loginOpen: boolean;
   loginReason: LoginReason;
@@ -20,8 +21,6 @@ type AuthContext = {
 };
 
 const Ctx = createContext<AuthContext | null>(null);
-
-const noopSubscribe = () => () => {};
 
 export function useAuth(): AuthContext {
   const value = useContext(Ctx);
@@ -35,7 +34,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     auth.getUser,
     () => null
   );
-  const ready = useSyncExternalStore(noopSubscribe, () => true, () => false);
+  const ready = useSyncExternalStore(auth.onChange, auth.isReady, () => false);
   const [loginOpen, setLoginOpen] = useState(false);
   const [loginReason, setLoginReason] = useState<LoginReason>("login");
 

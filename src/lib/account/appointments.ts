@@ -1,4 +1,4 @@
-import type { LookupRow } from "./studio-lookup";
+import { formatLookupDate, formatLookupTimeRange, type LookupRow } from "./studio-lookup";
 
 /** One card on the Appointments page: every row booked together (same visit_id at the same studio). */
 export type Visit = {
@@ -109,6 +109,69 @@ export function reasonLine(code: string | null, cutoffHours: number | null): str
     default:
       return "This booking can’t be cancelled online.";
   }
+}
+
+/** One line for a booking that cancel and reschedule both refuse as PAID (ZMKT-128). */
+export const PAID_BOTH_LINE = "This booking has a payment on it, so the studio has to cancel or move it for you.";
+
+export type Reschedule = {
+  /** The booking the reschedule page is opened for: the first live service that carries bookX's answer. */
+  bookingNumber: string;
+  canReschedule: boolean;
+  reason: string | null;
+  /** ISO time online rescheduling closes for this visit. null when bookX sent none. */
+  deadline: string | null;
+};
+
+/** bookX's reschedule answer for a visit (ZMKT-123), or null when it sent none (bookX without migration 524: the card stays as it was). */
+export function rescheduleOf(visit: Visit): Reschedule | null {
+  const row = visit.active.find((r) => r.reschedule && typeof r.reschedule === "object");
+  if (!row) return null;
+  const r = row.reschedule as LookupRow;
+  return { bookingNumber: text(row.booking_number), canReschedule: r.can_reschedule === true, reason: text(r.reason) || null, deadline: text(r.deadline) || null };
+}
+
+/** "YYYY-MM-DD" and "HH:MM" of an ISO instant on the studio's clock, or null when it isn't a date. */
+function kathmanduParts(iso: string | null): { date: string; time: string } | null {
+  if (!iso || Number.isNaN(Date.parse(iso))) return null;
+  const [date, time] = kathmanduNow(new Date(iso)).split(" ");
+  return { date, time };
+}
+
+/** Why this can't be rescheduled online, in one plain line. Takes a lookup reason. */
+export function rescheduleReasonLine(code: string | null, deadline: string | null): string {
+  switch (code) {
+    case "TOO_LATE": {
+      const at = kathmanduParts(deadline);
+      return at
+        ? `Online rescheduling closed on ${formatLookupDate(at.date)} at ${formatLookupTimeRange(at.time)}.`
+        : "It’s too close to the appointment to reschedule online.";
+    }
+    case "PAID":
+      return "This booking has a payment on it, so the studio has to move it for you.";
+    case "STARTED":
+      return "This visit has already started, so it can’t be rescheduled online.";
+    case "LOCKED":
+      return "The studio has closed its books for this day, so it can’t be rescheduled online.";
+    case "NOT_MARKETPLACE":
+      return "This booking isn’t set up for rescheduling online.";
+    case "SELF_SERVICE_OFF":
+    case "RESCHEDULE_OFF":
+      return "This studio doesn’t take reschedules online.";
+    case "MOVE_LIMIT":
+      return "You’ve already used both online reschedules for this booking.";
+    case "NOT_UPCOMING":
+      return "There’s nothing left to reschedule here. The time may have passed.";
+    case "ALREADY_CANCELLED":
+      return "This booking has been cancelled.";
+    default:
+      return "This booking can’t be rescheduled online.";
+  }
+}
+
+/** "BK-…" this booking was moved from, if anyone (staff or the customer) moved it. */
+export function previousBookingNumberOf(row: LookupRow): string | null {
+  return text(row.previous_booking_number).trim() || null;
 }
 
 /** "YYYY-MM-DDTHH:MM" of every service the cancel sheet shows, or undefined when bookX couldn't be sent the whole list. */
