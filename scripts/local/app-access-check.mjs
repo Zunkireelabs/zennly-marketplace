@@ -174,6 +174,7 @@ const newEmail = `app-check-${stamp}-new@sample.test`;
 const READS = [
   `app/v1/home`,
   `app/v1/search?what=massage`,
+  `app/v1/search?treatment=massage&branches=true`,
   `app/v1/studios/${studio.slug}`,
   `app/v1/studios/${studio.slug}/team?branch=${studio.branch}&service=${studio.service}`,
   `app/v1/studios/${studio.slug}/days?branch=${studio.branch}&service=${studio.service}`,
@@ -215,6 +216,8 @@ async function publicReads() {
     [`app/v1/studios/${studio.slug}/team?branch=${studio.branch}`, 400],
     ["app/v1/studios/Bad_Slug", 400],
     ["app/v1/search?openNow=yes", 400],
+    ["app/v1/search?treatment=no-such-treatment", 400],
+    ["app/v1/search?branches=yes", 400],
     [`app/v1/studios/no-such-studio/days?branch=${studio.branch}&service=${studio.service}`, 404],
     [`app/v1/studios/${studio.slug}/days?branch=${studio.branch}`, 400],
   ]) {
@@ -231,7 +234,8 @@ async function screenData() {
   check("days: from today, in order", days.length > 1 && days.every((d, i) => i === 0 || d.date > days[i - 1].date), JSON.stringify(days.slice(0, 3)));
   const open = days.slice(1).find((d) => !d.closed && !d.full);
   const times = await get(`app/v1/studios/${studio.slug}/times?${about}&date=${open.date}`);
-  check("times: a day the strip calls open has a free start", times.times.length > 0, JSON.stringify(times));
+  // A day the strip shows open may have no free time (it can fill, or be over for today).
+  check("times: a day the strip calls open answers", Array.isArray(times.times), JSON.stringify(times));
   check("times: taken and free never overlap", Array.isArray(times.taken) && !times.taken.some((t) => times.times.includes(t)), JSON.stringify(times));
 
   const detail = await get(`app/v1/studios/${studio.slug}`);
@@ -241,6 +245,24 @@ async function screenData() {
   check("studio: Lazimpat's pin", lazimpat?.lat === 27.730428750138067 && lazimpat?.lng === 85.32523153069121, JSON.stringify(lazimpat));
 
   const home = await get("app/v1/home");
+  const lalitpur = home.areas.find((a) => a.name === "Lalitpur");
+  check("home: areas grouped by city, with counts", lalitpur?.city === "Lalitpur" && lalitpur.places === 2 && home.areas.every((a) => a.studios > 0), JSON.stringify(home.areas));
+  check("home: treatments", home.treatments.some((t) => t.slug === "massage" && t.label === "Massage"), JSON.stringify(home.treatments));
+
+  const results = await get("app/v1/search?treatment=massage&branches=true");
+  const found = results.studios.find((s) => s.slug === studio.slug);
+  check(
+    "search by treatment: only that treatment, names without length",
+    found?.services.length > 0 && found.services.every((s) => s.treatments.includes("massage") && s.title && !/\d+ ?min/i.test(s.title)),
+    JSON.stringify(found?.services.slice(0, 3)),
+  );
+  // The same branch as the studio answer; only closing time is search's own, and hours and contacts are the studio's.
+  const same = (b) => JSON.stringify(["id", "name", "address", "lat", "lng", "openNow", "serviceIds"].map((k) => b?.[k]));
+  const onSearch = found?.branches.find((b) => b.id === studio.branch);
+  check("search: the branch equals the studio answer's", same(onSearch) === same(lazimpat), `${same(onSearch)} / ${same(lazimpat)}`);
+  check("search: closing time only when open", found?.branches.every((b) => (b.openNow ? /^\d\d:\d\d$/.test(b.closesAt) : b.closesAt === null)), JSON.stringify(found?.branches));
+  const plain = await get("app/v1/search?what=massage");
+  check("search: no branches unless asked", plain.studios.every((s) => !("branches" in s)));
   const shown = [...home.tiles, ...home.banners];
   check("home: tiles and banners", home.tiles.length > 0 && home.banners.some((b) => b.to.type === "invite"), JSON.stringify(home.tiles.map((t) => t.label)));
   for (const what of new Set(shown.filter((s) => s.to.type === "search").map((s) => s.to.what))) {

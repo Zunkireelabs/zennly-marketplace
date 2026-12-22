@@ -4,13 +4,14 @@
  */
 import "server-only";
 import { isDemoListing } from "@/lib/booking/demo-studios";
-import { getNepalToday, isDateInRanges, nepalClock, slotRangeForDate, weeklyHoursRows, type BranchHours } from "@/lib/booking/engine-availability";
+import { getNepalToday, isDateInRanges, minutesToTime24, nepalClock, slotRangeForDate, weeklyHoursRows, type BranchHours } from "@/lib/booking/engine-availability";
 import { fetchEngineClosedRanges, fetchEngineStaffByService, type ClosedRange, type EngineTherapist } from "@/lib/booking/engine-data";
 import { readEngineCoupleServiceIds, readEngineOnlineBooking } from "@/lib/booking/engine-data";
+import { areas, branchesIn, serviceKinds, studiosIn } from "@/lib/areas";
 import { isEngineActive } from "@/lib/booking/engine-flag";
 import type { LiveServices } from "@/lib/booking/engine-live-services";
 import { cheapestPrice } from "@/lib/booking/engine-price";
-import { servicesForBranch } from "@/lib/booking/engine-shapes";
+import { servicesForBranch, type EngineSeed } from "@/lib/booking/engine-shapes";
 import { applyLive, loadLiveServices } from "@/lib/booking/load-provider";
 import { getProviderBookingStatus, isBookable } from "@/lib/booking/studio-status";
 import { getCollection, getCollectionTiles } from "@/lib/collections";
@@ -92,6 +93,34 @@ async function branchOpenNow(id: string, hours: BranchHours | null): Promise<boo
   return openNow(hours, await fetchEngineClosedRanges(id, today, today));
 }
 
+/** What each listed branch says about itself, on the studio answer and on search. */
+async function branchAnswer(
+  slug: string,
+  { branch, hours }: NonNullable<LiveServices["branchDetails"]>[number],
+  branchCount: number,
+  seed: EngineSeed,
+  services: Service[],
+) {
+  return {
+    id: branch.id,
+    name: branch.name,
+    address: branch.address,
+    ...branchPosition(slug, branch.id, branchCount),
+    openNow: await branchOpenNow(branch.id, hours),
+    serviceIds: servicesForBranch(seed, branch.id).map((s) => s.id).filter((id) => services.some((s) => s.id === id)),
+  };
+}
+
+/** Today's closing time in Nepal ("19:00"). Asked only of a branch that is open now. */
+function closingTime(hours: BranchHours): string | null {
+  const range = slotRangeForDate(getNepalToday(), hours);
+  return typeof range === "object" ? minutesToTime24(range.endMin) : null;
+}
+
+/** The website's area pages' own rules for which service is which treatment. */
+const isKind = (kind: (typeof serviceKinds)[number], s: Pick<Service, "name" | "category">) => kind.match.test(`${s.name} ${s.category}`);
+const kindsOf = (s: Pick<Service, "name" | "category">) => serviceKinds.filter((k) => isKind(k, s)).map((k) => k.slug);
+
 /** As the studio page shows it: no rating for a new studio or one with no reviews. */
 function ratingOf(p: Provider) {
   const shown = !p.isNew && hasRating(p);
@@ -138,17 +167,32 @@ export async function appHome() {
     if (to.type === "collection") return shown.some((c) => c.slug === to.slug);
     return true;
   };
+  const providers = studios.map((s) => s.provider);
+  // shortcut: places counts the outlets in studio-branches.ts, as the area pages do; a studio with none listed adds 0.
+  const inAreas = areas.map((area) => {
+    const here = studiosIn(area, providers);
+    return { name: area.name, city: area.city, studios: here.length, places: branchesIn(area, here).length };
+  });
+  // A studio bookX didn't answer for might offer anything, so then no treatment is left out.
+  const offered = studios.some((s) => !s.live)
+    ? serviceKinds
+    : serviceKinds.filter((k) => studios.some(({ live }) => bookable(live!).some((s) => isKind(k, s))));
   return {
     studios: studios.map(card),
+    areas: inAreas.filter((a) => a.studios > 0),
+    treatments: offered.map(({ slug, label }) => ({ slug, label })),
     collections: shown,
     ...homeContent(exists),
-    destinations: destinationsOf(studios.map((s) => s.provider)),
+    destinations: destinationsOf(providers),
     minAppVersion: MIN_APP_VERSION,
   };
 }
 
-export async function appSearch({ where, what, openNow: onlyOpen }: { where: string; what: string; openNow: boolean }) {
+type SearchInput = { where: string; what: string; openNow: boolean; treatment?: string; branches?: boolean };
+
+export async function appSearch({ where, what, openNow: onlyOpen, treatment, branches: withBranches }: SearchInput) {
   let incomplete = false;
+  const kind = serviceKinds.find((k) => k.slug === treatment);
   const found = await Promise.all(
     (await appStudios())
       .filter(({ provider }) => matches(placeText(provider), where))
@@ -157,16 +201,39 @@ export async function appSearch({ where, what, openNow: onlyOpen }: { where: str
         const services = live ? bookable(live) : [];
         if (!live) incomplete = true;
         if (!matches(searchText(p, services), what)) return null;
+        const ofKind = kind ? services.filter((s) => isKind(kind, s)) : services;
+        // With a treatment picked, a word the studio itself answers to needn't be in the service's name. Split as matches() does.
+        const words = kind ? what.toLowerCase().split(/[^a-z0-9]+/).filter((w) => !matches(searchText(p, []), w)).join(" ") : what;
+        // With no words typed and no treatment picked, no service "matched".
+        const matched = what.trim() || kind ? ofKind.filter((s) => matches(`${s.name} ${s.category}`, words)) : [];
+        if (kind && matched.length === 0) return null;
+        let branches: (Awaited<ReturnType<typeof branchAnswer>> & { closesAt: string | null })[] | undefined;
+        if (withBranches) {
+          const { seed, branchDetails: details } = live ?? {};
+          // Without both, which branches there are or what each offers isn't known.
+          if (!seed || !details) incomplete = true;
+          branches = await Promise.all(
+            (seed && details ? details : []).map(async (d) => {
+              const branch = await branchAnswer(p.slug, d, details!.length, seed!, services);
+              return { ...branch, closesAt: branch.openNow && d.hours ? closingTime(d.hours) : null };
+            }),
+          );
+        }
         if (onlyOpen) {
-          const open = await Promise.all((live?.branchDetails ?? []).map((d) => branchOpenNow(d.branch.id, d.hours)));
+          // Branches already asked about aren't asked twice.
+          const open = branches?.length
+            ? branches.map((b) => b.openNow)
+            : await Promise.all((live?.branchDetails ?? []).map((d) => branchOpenNow(d.branch.id, d.hours)));
           if (!open.includes(true)) {
             if (!live?.branchDetails || open.includes(null)) incomplete = true;
             return null;
           }
         }
-        // With no words typed, no service "matched".
-        const matched = what.trim() ? services.filter((s) => matches(`${s.name} ${s.category}`, what)) : [];
-        return { ...card(studio), services: matched.map((s) => ({ ...option(s), category: s.category })) };
+        return {
+          ...card(studio),
+          services: matched.map((s) => ({ ...option(s), category: s.category, title: withoutLength(s.name), treatments: kindsOf(s) })),
+          ...(branches && { branches }),
+        };
       }),
   );
   return { studios: found.filter((s) => s !== null), incomplete };
@@ -206,16 +273,11 @@ export async function appStudio(slug: string) {
   if (!online || !couples) return unavailable;
   const alone = new Set([...couples, ...seed.services.filter((s) => s.isCombo).map((s) => s.id)]);
   const branches = await Promise.all(
-    details.map(async ({ branch, hours }) => ({
-      id: branch.id,
-      name: branch.name,
-      address: branch.address,
-      phone: branch.phone,
-      mapsUrl: branch.mapsUrl,
-      ...branchPosition(p.slug, branch.id, details.length),
-      hours: hours ? weeklyHoursRows(hours) : null,
-      openNow: await branchOpenNow(branch.id, hours),
-      serviceIds: servicesForBranch(seed, branch.id).map((s) => s.id).filter((id) => services.some((s) => s.id === id)),
+    details.map(async (d) => ({
+      ...(await branchAnswer(p.slug, d, details.length, seed, services)),
+      phone: d.branch.phone,
+      mapsUrl: d.branch.mapsUrl,
+      hours: d.hours ? weeklyHoursRows(d.hours) : null,
     })),
   );
   return {

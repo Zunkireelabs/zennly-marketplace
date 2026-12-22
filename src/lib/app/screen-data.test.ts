@@ -33,7 +33,11 @@ import { getNepalToday, type SoloDay } from "@/lib/booking/engine-availability";
 import { readDayTimes, readStripDays, takenTimes } from "@/lib/booking/free-times-server";
 import { readRescheduleDays } from "@/lib/booking/reschedule-times-server";
 import { BANNERS, homeContent, type HomeBanner } from "./home-content";
-import { appHome, appStudio, branchPosition } from "./studios";
+import { areas, branchesIn, serviceKinds, servicesOfKind, studiosIn } from "@/lib/areas";
+import type { Provider } from "@/lib/providers";
+import { realProviders } from "@/lib/providers-real";
+import { studioBranches } from "@/lib/studio-branches";
+import { appHome, appSearch, appStudio, branchPosition } from "./studios";
 
 const BRANCH = "b0000000-0000-0000-0000-000000000001";
 const SERVICE = "22222222-2222-2222-2222-222222222222";
@@ -249,5 +253,154 @@ describe("Home", () => {
     const offer = BANNERS.find((b) => b.kind === "offer")!;
     expect(refer).toContain("Share Zennly. Get a free extra.");
     expect(refer).toContain(offer.line);
+  });
+});
+
+// ---- ZAPP-17: what search results, filters and the area picker need ----
+
+const real = (realProviders as Provider[]).filter((p) => p.engineProviderId);
+const search = (over: Partial<Parameters<typeof appSearch>[0]> = {}) => appSearch({ where: "", what: "", openNow: false, branches: false, ...over });
+
+describe("areas on home", () => {
+  it("counts what the website's area pages count, for the real studios", async () => {
+    fake.providers.mockResolvedValue(real);
+    const home = await appHome();
+    const expected = areas.map((a) => ({ name: a.name, city: a.city, studios: studiosIn(a, real).length, places: branchesIn(a, studiosIn(a, real)).length }));
+    expect(home.areas).toEqual(expected.filter((a) => a.studios > 0));
+    expect(home.areas.find((a) => a.name === "Lalitpur")).toMatchObject({ studios: 1, places: 2 });
+  });
+
+  it("leaves out an area with no studio", async () => {
+    fake.providers.mockResolvedValue(real.filter((p) => p.slug === "sami-s-brow-and-lashes"));
+    expect((await appHome()).areas.map((a) => a.name)).toEqual(["Kathmandu", "Lazimpat"]);
+  });
+});
+
+describe("branches on search", () => {
+  const listed = studioBranches["nuad-thai-spa"];
+  const all = (open: string, close: string) => ({ weekly: [], openTime: open, closeTime: close });
+  const four = () => ({
+    ...live(),
+    branchDetails: listed.map((b, i) => ({
+      branch: { id: b.id!, name: b.name, address: `${b.name} road` },
+      // open, open later than now, unknown hours, closed by hand today
+      hours: [all("10:00", "19:30"), all("18:00", "20:00"), null, all("10:00", "19:00")][i],
+    })),
+  });
+
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date("2027-01-11T06:00:00Z") }); // 11:45 in Nepal
+    fake.live.mockImplementation(async () => four());
+    fake.closed.mockImplementation(async (id: string) => (id === listed[3].id ? [{ startDate: "2027-01-11", endDate: "2027-01-11" }] : []));
+  });
+  afterEach(() => void vi.useRealTimers());
+
+  it("gives each branch its pin, whether it is open, when it closes and what it offers", async () => {
+    const { studios, incomplete } = await search({ branches: true });
+    expect(incomplete).toBe(false);
+    expect(studios[0].branches!.map((b) => [b.id, b.lat, b.lng, b.openNow, b.closesAt])).toEqual(
+      listed.map((b, i) => [b.id, b.lat, b.lng, [true, false, null, false][i], i === 0 ? "19:30" : null]),
+    );
+    expect(studios[0].branches![0]).toMatchObject({ address: "Lazimpat road", serviceIds: [SERVICE, "combo", "couple"] });
+    expect(fake.closed).toHaveBeenCalledTimes(4);
+  });
+
+  it("asks each branch once when only open studios are wanted", async () => {
+    const { studios } = await search({ branches: true, openNow: true });
+    expect(studios).toHaveLength(1);
+    expect(fake.closed).toHaveBeenCalledTimes(4);
+  });
+
+  it("sends no branches, and reads none, unless asked", async () => {
+    const { studios } = await search({ what: "massage" });
+    expect(studios[0]).not.toHaveProperty("branches");
+    expect(fake.closed).not.toHaveBeenCalled();
+  });
+
+  it("closed days unread: open unknown, no closing time", async () => {
+    fake.closed.mockResolvedValue(null);
+    const { studios } = await search({ branches: true });
+    expect(studios[0].branches!.map((b) => [b.openNow, b.closesAt])).toEqual(Array(4).fill([null, null]));
+  });
+
+  it.each(["branchDetails", "seed"] as const)("%s unread: no branches, said to be incomplete", async (part) => {
+    fake.live.mockImplementation(async () => ({ ...four(), [part]: null }));
+    const result = await search({ branches: true });
+    expect(result.incomplete).toBe(true);
+    expect(result.studios[0].branches).toEqual([]);
+  });
+
+  it("bookX down: incomplete, no prices, nothing guessed", async () => {
+    fake.live.mockResolvedValue(null);
+    const result = await search({ branches: true });
+    expect(result.incomplete).toBe(true);
+    expect(result.studios[0]).toMatchObject({ fromPrice: null, live: false, services: [], branches: [] });
+    // Which treatments it offers isn't known either.
+    expect(await search({ treatment: "massage" })).toEqual({ studios: [], incomplete: true });
+    expect((await appHome()).treatments.map((t) => t.slug)).toEqual(serviceKinds.map((k) => k.slug));
+  });
+});
+
+describe("treatments", () => {
+  // The services the two real studios list.
+  const listed = real.flatMap((p) => p.services).filter((s) => !/voucher/i.test(`${s.name} ${s.category}`));
+  beforeEach(() => void fake.live.mockImplementation(async () => ({ ...live(), services: listed })));
+
+  it.each(serviceKinds.map((k) => [k.slug, k] as const))("%s: the same services as the website's area pages", async (slug, kind) => {
+    const expected = servicesOfKind(kind, real).filter((s) => !/voucher/i.test(`${s.name} ${s.category}`)).map((s) => s.name).sort();
+    const found = (await search({ treatment: slug })).studios.flatMap((s) => s.services);
+    expect(found.map((s) => s.name).sort()).toEqual(expected);
+    for (const s of found) expect(s.treatments).toContain(slug);
+  });
+
+  it("home offers only the treatments a live service has", async () => {
+    fake.live.mockImplementation(async () => live());
+    expect((await appHome()).treatments).toEqual([{ slug: "massage", label: "Massage" }]);
+  });
+
+  it("sends the name without its length, and keeps the name", async () => {
+    fake.live.mockImplementation(async () => ({ ...live(), services: [{ ...services[0], name: "Foot Massage 60 min" }] }));
+    expect((await search({ what: "foot" })).studios[0].services[0]).toMatchObject({ name: "Foot Massage 60 min", title: "Foot Massage" });
+  });
+});
+
+describe("words and a treatment together", () => {
+  const service = (name: string, category: string) => ({ ...services[0], id: name, name, category });
+  const massages = [service("Thai Massage", "Massage"), service("Foot Massage", "Massage")];
+  const scrub = service("Himalayan Salt Scrub", "Body Scrub");
+  const facial = service("Glow Facial", "Facial");
+  const offer = (...list: typeof massages) => fake.live.mockImplementation(async () => ({ ...live(), services: list }));
+  const names = async (over: Parameters<typeof search>[0]) => (await search(over)).studios.map((s) => s.services.map((x) => x.name));
+  beforeEach(() => void offer(...massages, scrub));
+
+  it("the studio's name: all its services of that treatment", async () => {
+    expect(await names({ what: "nuad", treatment: "massage" })).toEqual([["Thai Massage", "Foot Massage"]]);
+  });
+
+  it("a word only another treatment's service has: not returned, and no branch is read", async () => {
+    expect(await search({ what: "himalayan", treatment: "massage", branches: true, openNow: true })).toEqual({ studios: [], incomplete: false });
+    expect(fake.closed).not.toHaveBeenCalled();
+  });
+
+  it("the studio's kind: its facials, or not returned without any", async () => {
+    expect(await names({ what: "massage", treatment: "facial" })).toEqual([]);
+    offer(...massages, facial);
+    expect(await names({ what: "massage", treatment: "facial" })).toEqual([["Glow Facial"]]);
+  });
+
+  it.each(["foot", "Nuad, foot!"])("%s: only the foot massages", async (what) => {
+    expect(await names({ what, treatment: "massage" })).toEqual([["Foot Massage"]]);
+  });
+
+  it("no treatment: as before, with no services for a studio's name", async () => {
+    expect(await names({ what: "nuad" })).toEqual([[]]);
+    expect(await names({ what: "nuad foot" })).toEqual([[]]);
+    expect(await names({ what: "himalayan" })).toEqual([["Himalayan Salt Scrub"]]);
+    expect(await names({})).toEqual([[]]);
+  });
+
+  it("bookX unread: said to be incomplete", async () => {
+    fake.live.mockResolvedValue(null);
+    expect(await search({ what: "nuad", treatment: "massage" })).toEqual({ studios: [], incomplete: true });
   });
 });
