@@ -3,6 +3,7 @@ import { z } from "zod";
 import { getSessionUser } from "@/lib/account/server";
 import { prisma } from "@/lib/prisma";
 import { isSameOriginJson } from "@/lib/supabase/api";
+import { appAuth } from "@/lib/supabase/app-call";
 
 const EVENTS = [
   "provider_viewed",
@@ -35,6 +36,8 @@ export async function POST(request: NextRequest) {
   const props = Object.fromEntries(Object.entries(body.data.props).filter(([k]) => ALLOWED_PROPS.has(k)));
   const slug = typeof props.slug === "string" ? props.slug : null;
   const user = await getSessionUser();
+  // ZAPP-9: an app call that isn't a signed-in customer is refused, never stored as anonymous.
+  if (!user && appAuth(request.headers).kind !== "none") return new NextResponse(null, { status: 401 });
   await prisma.event
     .create({ data: { userId: user?.id ?? null, anonId: body.data.anonId, event: body.data.event, providerSlug: slug, props } })
     .catch(() => {});

@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Starts both local databases (building them the first time) and the website on http://localhost:3101.
 . "$(dirname "$0")/common.sh"
+need_docker
 mkdir -p "$LOCAL_DIR/.run"
 
 # Runs a command quietly: its output holds keys, so it is only shown (with keys cut out) if it fails.
@@ -61,6 +62,18 @@ quiet npx prisma generate
 quiet npx prisma migrate deploy
 quiet npx prisma db seed
 node "$LOCAL_DIR/sample-customers.mjs"
+
+# ZAPP-9: after a first build, a function's first start downloads its library, which can outlast the site's time
+# limit. Call each one the site uses until it answers. No secret is sent, so it is refused and nothing is written.
+echo "Waking the bookX functions..."
+deadline=$((SECONDS + 180))
+for f in customer-lookup create-booking create-visit cancel-booking reschedule update-customer-email; do
+  until [ "$(curl -s -o /dev/null -m 30 -w '%{http_code}' -X POST "http://127.0.0.1:58421/functions/v1/marketplace-$f")" = 401 ]; do
+    [ $SECONDS -lt $deadline ] ||
+      { echo "bookX function marketplace-$f did not answer in 3 minutes. It needs the internet on its first run; then start again."; exit 1; }
+    sleep 2
+  done
+done
 
 echo
 echo "Website:  http://localhost:$SITE_PORT"

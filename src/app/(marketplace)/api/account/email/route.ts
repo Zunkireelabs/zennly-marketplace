@@ -4,6 +4,7 @@ import { getSessionUser } from "@/lib/account/server";
 import { maskTarget, normalizeEmail } from "@/lib/auth/normalize";
 import { fail, isSameOriginJson, noStore, notConfigured, ok } from "@/lib/supabase/api";
 import { supabaseConfig } from "@/lib/supabase/config";
+import { appAuth } from "@/lib/supabase/app-call";
 import { createSupabaseServer } from "@/lib/supabase/server";
 
 const Body = z.object({ email: z.string().max(254) });
@@ -48,15 +49,17 @@ export async function POST(request: NextRequest) {
   }
 
   // getSessionUser() above has already checked this session with the auth server.
-  const { data } = await supabase.auth.getSession();
-  if (!data.session) return NextResponse.json({ ok: false }, { status: 401, headers: noStore });
+  // ZAPP-9: an app call has no stored session; its token is the one that was just checked.
+  const auth = appAuth(request.headers);
+  const accessToken = auth.kind === "bearer" ? auth.token : (await supabase.auth.getSession()).data.session?.access_token;
+  if (!accessToken) return NextResponse.json({ ok: false }, { status: 401, headers: noStore });
 
   // null on a network failure, so it lands in the same handling as any other refusal.
   const res = await fetch(`${config.url}/auth/v1/user`, {
     method: "PUT",
     headers: {
       apikey: config.key,
-      Authorization: `Bearer ${data.session.access_token}`,
+      Authorization: `Bearer ${accessToken}`,
       "Content-Type": "application/json",
     },
     body: JSON.stringify({ email }),

@@ -57,4 +57,14 @@ describe("POST /api/account/email", () => {
     expect(res.status).toBe(400);
     expect((await res.json()).error).toEqual({ code: "invalid_input", message: "We can't use that address. Try another." });
   });
+
+  it("ZAPP-9: an app call uses its own token, having no stored session", async () => {
+    const r = req({ email: "new@example.com" });
+    r.headers.set("authorization", "Bearer app.access.token");
+    vi.stubEnv("APP_API_ENABLED", "on");
+    expect((await POST(r)).status).toBe(200);
+    expect(fetchMock.mock.calls[0][1].headers).toMatchObject({ Authorization: "Bearer app.access.token" });
+    expect(getSession).not.toHaveBeenCalled();
+    vi.unstubAllEnvs();
+  });
 });

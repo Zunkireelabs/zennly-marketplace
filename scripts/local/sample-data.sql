@@ -9,6 +9,13 @@ UPDATE organizations SET marketplace_booking_enabled = true, marketplace_lookup_
        multi_service_bookings = true, require_customer_phone = false
  WHERE slug IN ('nuad-thai-spa', 'samis');
 
+-- ZAPP-9: online cancel and reschedule, with the notice hours the live studios use.
+UPDATE organizations SET settings = coalesce(settings, '{}') || jsonb_build_object(
+         'customer_cancel_enabled', true, 'customer_cancel_cutoff_hours', h,
+         'customer_reschedule_enabled', true, 'customer_reschedule_cutoff_hours', h)
+  FROM (VALUES ('nuad-thai-spa', 12), ('samis', 24)) v(studio, h)
+ WHERE slug = v.studio;
+
 UPDATE branches SET name = 'Lazimpat (sample)', address = 'Sample Road, Lazimpat, Kathmandu', phone = '+977-01-0000001'
  WHERE id = 'b0000000-0000-0000-0000-000000000001';
 UPDATE branches SET name = 'Lazimpat (sample)', address = 'Sample Lane, Lazimpat, Kathmandu', phone = '+977-01-0000002'

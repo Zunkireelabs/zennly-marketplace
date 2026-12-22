@@ -38,6 +38,8 @@ const values = {
   NEXT_PUBLIC_BOOK_SPA_ENGINE_ANON_KEY: engine.ANON_KEY,
   NEXT_PUBLIC_ENGINE_BOOKING: "on",
   RESEND_API_KEY: "",
+  APP_API_ENABLED: "on",
+  RESCHEDULE_ENABLED: "on",
 };
 const missing = Object.entries(values).filter(([k, v]) => k !== "RESEND_API_KEY" && (!v || v.startsWith("undefined"))).map(([k]) => k);
 if (missing.length) {
