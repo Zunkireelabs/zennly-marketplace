@@ -3,7 +3,7 @@
  * app's times route (free-times-server.ts), so there is one copy of the rules (ZAPP-10). No "use client": the server calls it.
  */
 import type { StaffChoice } from "./booking-route";
-import { computeSoloSlots, timeToMinutes, type Segment, type SmartTip, type SoloDay, type TherapistFilter } from "./engine-availability";
+import { computeSoloSlots, findSmartTip, timeToMinutes, type Segment, type SmartTip, type SoloDay, type TherapistFilter } from "./engine-availability";
 import {
   fetchEngineAvailabilityWindow,
   fetchEngineBranchHours,
@@ -160,4 +160,37 @@ export function tipRows(rows: readonly { serviceId: string }[], tip: SmartTip) {
 /** A tip stands unless bookX, asked about the tip's own rows, doesn't list its start. No answer: it stands. */
 export function tipStands(tip: SmartTip, open: readonly string[] | null | undefined): boolean {
   return !open || open.includes(tip.time24);
+}
+
+/**
+ * ZAPP-10 / ZAPP-14: one day of a several-service visit, worked out as useVisitTimes does: ask bookX about "Any" starts, then
+ * about the tip's own rows. No answer: ours stand.
+ */
+export async function visitDay(
+  reader: AvailabilityReader,
+  orgSlug: string,
+  branchId: string,
+  date: string,
+  rows: readonly { serviceId: string; minutes: number; personId: string | null }[],
+  lists: Record<string, EngineTherapist[] | null>,
+  data: VisitRead,
+  enableRooms: boolean,
+  onlineCapacity: number | null
+): Promise<{ day: SoloDay; tip: SmartTip | null }> {
+  const segments = visitSegments(rows, lists, data);
+  const input = visitInput(data, enableRooms, onlineCapacity);
+  const day = computeSoloSlots({ ...input, dates: [date], segments })[0];
+  const firstTip = day.isClosed ? null : findSmartTip(input, date, segments);
+
+  const ask = async (asked: typeof rows | ReturnType<typeof tipRows>, tipped: boolean) => {
+    const key = openTimesKey(orgSlug, branchId, day, asked, 0, tipped);
+    if (!key) return null;
+    const [, , , askedRows, step] = JSON.parse(key) as [string, string, string, { serviceId: string; therapistId: string | null }[], 15 | 30];
+    return reader.openTimes(orgSlug, branchId, date, askedRows, step);
+  };
+  const open = await ask(rows, Boolean(firstTip));
+  const shown = open ? onlyOpen([day], date, open)[0] : day;
+  let tip = open && !day.isClosed ? findSmartTip(input, date, segments, open) : firstTip;
+  if (tip && !tipStands(tip, await ask(tipRows(rows, tip), true))) tip = null;
+  return { day: shown, tip };
 }
