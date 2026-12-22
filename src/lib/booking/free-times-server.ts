@@ -5,7 +5,7 @@
 import "server-only";
 import { getProvider } from "@/lib/providers-data";
 import { ANY_STAFF, datesBetween, lastBookableDay, resolveStaffChoice } from "./booking-route";
-import { computeSoloSlots, findSmartTip, getNepalToday, type ClosedReason, type SmartTip, type SoloDay } from "./engine-availability";
+import { computeSoloSlots, getNepalToday, type ClosedReason, type SmartTip, type SoloDay } from "./engine-availability";
 import {
   fetchEngineAvailabilityWindow,
   fetchEngineBranchHours,
@@ -19,7 +19,7 @@ import {
 } from "./engine-data";
 import { isEngineActive } from "./engine-flag";
 import { servicesForBranch } from "./engine-shapes";
-import { onlyOpen, openTimesKey, publicReader, readWindow, soloInput, soloStaffFilter, tipRows, tipStands, visitInput, visitSegments } from "./free-times";
+import { publicReader, readWindow, soloInput, soloStaffFilter, visitDay } from "./free-times";
 import { applyLive, loadLiveServices } from "./load-provider";
 import { getProviderBookingStatus, isBookable } from "./studio-status";
 
@@ -138,21 +138,6 @@ export async function readDayTimes({ slug, branch: branchId, date, services: ids
   const data = await readWindow(publicReader, orgSlug, branchId, date, date, picked, staffOn);
   if (!data) return unavailable;
 
-  const segments = visitSegments(rows, lists, data);
-  const input = visitInput(data, org.enableRooms, capacity);
-  const day = computeSoloSlots({ ...input, dates: [date], segments })[0];
-  const firstTip = day.isClosed ? null : findSmartTip(input, date, segments);
-
-  // As useVisitTimes does: ask bookX about "Any" starts, then about the tip's own rows. No answer: ours stand.
-  const ask = async (asked: typeof rows | ReturnType<typeof tipRows>, tipped: boolean) => {
-    const key = openTimesKey(orgSlug, branchId, day, asked, 0, tipped);
-    if (!key) return null;
-    const [, , , askedRows, step] = JSON.parse(key) as [string, string, string, { serviceId: string; therapistId: string | null }[], 15 | 30];
-    return publicReader.openTimes(orgSlug, branchId, date, askedRows, step);
-  };
-  const open = await ask(rows, Boolean(firstTip));
-  const shown = open ? onlyOpen([day], date, open)[0] : day;
-  const tip = open && !day.isClosed ? findSmartTip(input, date, segments, open) : firstTip;
-  if (!tip) return answer(shown, null);
-  return answer(shown, tipStands(tip, await ask(tipRows(rows, tip), true)) ? tip : null);
+  const { day, tip } = await visitDay(publicReader, orgSlug, branchId, date, rows, lists, data, org.enableRooms, capacity);
+  return answer(day, tip);
 }

@@ -263,8 +263,9 @@ async function switchOn() {
   // Earlier runs leave bookings behind, so try later days until one is free.
   let target;
   let move;
-  for (let n = 24; n < 30; n++) {
-    target = { date: day(n), start: start === "12:00" ? "14:00" : "12:00" };
+  const starts = ["12:00", "14:00", "16:00"].filter((t) => t !== start);
+  for (let i = 0; i < 6 * starts.length; i++) {
+    target = { date: day(24 + (i % 6)), start: starts[Math.floor(i / 6)] };
     move = await call("POST", "booking/reschedule", {
       ...app,
       body: {
@@ -283,6 +284,8 @@ async function switchOn() {
   }
   const moved = move.json?.moved ? row(move.json.moved.bookingNumber) : [];
   check("booking/reschedule: moved in local bookX", moved[1] === target.date && moved[2] === target.start, show(move));
+  // Freed, or these days fill up after a few runs.
+  if (move.json?.moved) bookx(`update bookings set status = 'Cancelled' where booking_number = ${quote(move.json.moved.bookingNumber)}`);
 
   // Email change: a code to each address, then the app must be handed the new session.
   const beforeOld = await mailIds(email);
@@ -359,6 +362,81 @@ async function switchOn() {
   check("refused calls wrote nothing", fingerprint() === before, `${before}  ->  ${fingerprint()}`);
 }
 
+// ---- ZAPP-14: the app's reschedule times and first sign-in ----
+
+const timesPath = (number, date, staff) => `app/v1/bookings/${number}/times?studio=${studio.slug}&date=${date}${staff ? `&staff=${staff}` : ""}`;
+
+async function zapp14Off() {
+  const { access_token: token } = await appSignIn(`a-off-${stamp}@sample.test`, "ZAPP-14 customer");
+  for (const [method, route] of [["POST", "app/v1/session"], ["GET", timesPath("none", day(3))]]) {
+    for (const [label, who] of [["with a token", { token }], ["without one", { origin: SITE }]]) {
+      const r = await call(method, route, who);
+      check(`switch off: ${method} ${route.split("?")[0]} refused ${label}`, r.status === 403 && r.json?.code === "APP_API_OFF", show(r));
+    }
+  }
+}
+
+async function zapp14On() {
+  for (const [method, route] of [["POST", "app/v1/session"], ["GET", timesPath("none", day(3))]]) {
+    const r = await call(method, route, { origin: SITE });
+    check(`no token: ${method} ${route.split("?")[0]} is 401`, r.status === 401, show(r));
+  }
+
+  // AC5: the app signs in with the account system only, so there is no profile until `session`.
+  const mine = await appSignIn(`a-${stamp}@sample.test`, "customer a");
+  const app = { token: mine.access_token };
+  const rows = () => market(`select count(*) from profiles where id = ${quote(mine.user.id)}`);
+  check("first sign-in: no profile row yet", rows() === "0", rows());
+  const first = await call("POST", "app/v1/session", app);
+  const me = await call("GET", "auth/me", app);
+  check("session: makes one profile row", first.status === 200 && rows() === "1", `${show(first)} rows ${rows()}`);
+  check("session: answers the same user as auth/me", JSON.stringify(first.json) === JSON.stringify(me.json), `${show(first)} / ${show(me)}`);
+  await call("PATCH", "account", { ...app, body: { firstName: "Edited", lastName: "Name" } });
+  const again = await call("POST", "app/v1/session", app);
+  check("session again: no new row, edited names kept", rows() === "1" && again.json?.data?.firstName === "Edited" && again.json?.data?.lastName === "Name", show(again));
+
+  const made = await book(app);
+  const number = made.json?.booking?.booking_number;
+  if (!number) throw new Error(`Could not book: ${show(made)}`);
+  const free = await call("GET", timesPath(number, row(number)[1]), app);
+  check("times: the booking's own time is offered", free.json?.data?.times?.includes(row(number)[2]), `${row(number)[2]} ${show(free)}`);
+  const bad = await call("GET", timesPath(number, "2000-01-01"), app);
+  check("times: a past date is refused", bad.status === 400, show(bad));
+
+  // AC2
+  const other = await appSignIn(`b-${stamp}@sample.test`, "customer b");
+  const theirs = await call("GET", timesPath(number, row(number)[1]), { token: other.access_token });
+  check("another customer: not found and nothing else", JSON.stringify(theirs.json) === JSON.stringify({ ok: false, code: "BOOKING_NOT_FOUND" }), show(theirs));
+
+  // AC3: two hours from now on the studio's clock is inside Nuad's 12-hour notice.
+  const soon = await book(app);
+  const late = soon.json?.booking?.booking_number;
+  bookx(`update bookings set date = ((now() + interval '2 hours') at time zone 'Asia/Kathmandu')::date,
+           start_time = date_trunc('minute', ((now() + interval '2 hours') at time zone 'Asia/Kathmandu')::time),
+           end_time = date_trunc('minute', ((now() + interval '2 hours') at time zone 'Asia/Kathmandu')::time) + interval '1 hour'
+         where booking_number = ${quote(late)}`);
+  try {
+    const tooLate = await call("GET", timesPath(late, day(3)), app);
+    check("inside the notice period: TOO_LATE", tooLate.json?.code === "TOO_LATE", show(tooLate));
+  } finally {
+    // A booking left two hours from now would fill the room for the next run.
+    bookx(`update bookings set status = 'Cancelled' where booking_number = ${quote(late)}`);
+  }
+  await call("POST", "booking/cancel", { ...app, body: { providerSlug: studio.slug, bookingNumber: number, idempotencyKey: randomUUID() } });
+  const gone = await call("GET", timesPath(number, day(3)), app);
+  check("cancelled booking: the website page's code, NOT_UPCOMING", row(number)[0] === "Cancelled" && gone.json?.code === "NOT_UPCOMING", show(gone));
+
+  // One allowance of 120 reads a minute, shared by the website's reschedule reads and the app's times.
+  const spender = { token: other.access_token };
+  const read = { studio: studio.slug, bookingNumber: "none", action: "busy_times", branchId: studio.branch, startDate: day(1), endDate: day(2) };
+  const statuses = [];
+  for (let i = 0; i < 119; i++) statuses.push((await call("POST", "booking/reschedule", { ...spender, body: read })).status);
+  // customer b has already made one times read above, so this is read 121.
+  const over = await call("GET", timesPath("none", day(3)), spender);
+  check("read limit covers the times route", !statuses.includes(429) && over.status === 429, show(over));
+}
+
 await (off ? switchOff() : switchOn());
+await (off ? zapp14Off() : zapp14On());
 console.log(`\n${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);
