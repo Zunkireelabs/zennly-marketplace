@@ -170,7 +170,19 @@ const stamp = Date.now();
 const email = `app-check-${stamp}@sample.test`;
 const newEmail = `app-check-${stamp}-new@sample.test`;
 
+/** ZAPP-11: the public reads. No sign-in. */
+const READS = [
+  `app/v1/home`,
+  `app/v1/search?what=massage`,
+  `app/v1/studios/${studio.slug}`,
+  `app/v1/studios/${studio.slug}/team?branch=${studio.branch}&service=${studio.service}`,
+];
+
 async function switchOff() {
+  for (const route of READS) {
+    const r = await call("GET", route);
+    check(`switch off: GET ${route.split("?")[0]} refused`, r.status === 403 && r.json?.code === "APP_API_OFF", show(r));
+  }
   const session = await appSignIn(email, "new customer");
   const token = session.access_token;
   for (const [method, route, spec] of requests()) {
@@ -190,7 +202,26 @@ async function switchOff() {
   check("switch off: website books", created.json?.ok === true && booked(created.json.booking.booking_number), show(created));
 }
 
+async function publicReads() {
+  for (const route of READS) {
+    const r = await call("GET", route);
+    check(`GET ${route.split("?")[0]} answers without sign-in`, r.status === 200 && r.json?.ok === true, show(r));
+  }
+  for (const [route, status] of [
+    ["app/v1/studios/no-such-studio", 404],
+    [`app/v1/studios/no-such-studio/team?branch=${studio.branch}&service=${studio.service}`, 404],
+    [`app/v1/studios/${studio.slug}/team?branch=${studio.branch}&service=${randomUUID()}`, 404],
+    [`app/v1/studios/${studio.slug}/team?branch=${studio.branch}`, 400],
+    ["app/v1/studios/Bad_Slug", 400],
+    ["app/v1/search?openNow=yes", 400],
+  ]) {
+    const r = await call("GET", route);
+    check(`GET ${route.replace(/=[0-9a-f-]{36}/g, "=…")} is ${status}`, r.status === status, show(r));
+  }
+}
+
 async function switchOn() {
+  await publicReads();
   // AC1: a good token works on all 15.
   let session = await appSignIn(email, "new customer");
   session = await appSignIn(email, "returning customer");

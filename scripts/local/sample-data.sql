@@ -58,3 +58,12 @@ BEGIN
   END LOOP;
 END $$;
 COMMIT;
+
+-- ZAPP-11: a voucher cheaper than any service, one service in two lengths, and one the website's stored copy
+-- doesn't have. Safe to run again on a database built before these rows.
+INSERT INTO services (id, name, duration_minutes, price_npr, category, org_id) VALUES
+  ('a1100000-0000-0000-0000-000000000001', 'Gift Voucher - 60 min (sample)', 60, 1000, 'Massage', '00000000-0000-0000-0000-000000000001'),
+  ('a1100000-0000-0000-0000-000000000002', 'Foot Massage 60 min (sample)', 60, 1800, 'Massage', '00000000-0000-0000-0000-000000000001'),
+  ('a1100000-0000-0000-0000-000000000003', 'Foot Massage 90 min (sample)', 90, 2500, 'Massage', '00000000-0000-0000-0000-000000000001'),
+  ('a1100000-0000-0000-0000-000000000004', 'Himalayan Salt Scrub (sample)', 45, 2200, 'Spa', '00000000-0000-0000-0000-000000000001')
+ON CONFLICT (id) DO NOTHING;
