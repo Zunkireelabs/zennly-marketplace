@@ -6,6 +6,7 @@ import "server-only";
 import { isDemoListing } from "@/lib/booking/demo-studios";
 import { getNepalToday, isDateInRanges, nepalClock, slotRangeForDate, weeklyHoursRows, type BranchHours } from "@/lib/booking/engine-availability";
 import { fetchEngineClosedRanges, fetchEngineStaffByService, type ClosedRange, type EngineTherapist } from "@/lib/booking/engine-data";
+import { readEngineCoupleServiceIds, readEngineOnlineBooking } from "@/lib/booking/engine-data";
 import { isEngineActive } from "@/lib/booking/engine-flag";
 import type { LiveServices } from "@/lib/booking/engine-live-services";
 import { cheapestPrice } from "@/lib/booking/engine-price";
@@ -19,6 +20,8 @@ import { getProvider, getProviders } from "@/lib/providers-data";
 import { compareByRating, hasRating } from "@/lib/rating";
 import { matches, placeText } from "@/lib/search";
 import { studioSummary } from "@/lib/seo/studio-summary";
+import { studioBranches } from "@/lib/studio-branches";
+import { homeContent, type HomeTarget } from "./home-content";
 
 /** The oldest app version these routes still serve. Raise it to make older apps ask for an update. */
 export const MIN_APP_VERSION = "1.0.0";
@@ -114,6 +117,10 @@ function card({ provider: p, live }: AppStudio) {
   };
 }
 
+/** What search's "what" is matched against. */
+const searchText = (p: Provider, services: Service[]) =>
+  [p.name, p.modality, ...p.modalities, ...services.flatMap((s) => [s.category, s.name])].join(" ");
+
 export async function appHome() {
   const studios = await appStudios();
   const real = new Set(studios.map((s) => s.provider.slug));
@@ -123,9 +130,18 @@ export async function appHome() {
       studios: ((await getCollection(tile.slug))?.providers ?? []).map((p) => p.slug).filter((slug) => real.has(slug)),
     })),
   );
+  const shown = collections.filter((c) => c.studios.length > 0);
+  // A search counts as empty only when bookX has answered for every studio.
+  const exists = (to: HomeTarget) => {
+    if (to.type === "search") return studios.some(({ provider, live }) => !live || matches(searchText(provider, bookable(live)), to.what));
+    if (to.type === "studio") return real.has(to.slug);
+    if (to.type === "collection") return shown.some((c) => c.slug === to.slug);
+    return true;
+  };
   return {
     studios: studios.map(card),
-    collections: collections.filter((c) => c.studios.length > 0),
+    collections: shown,
+    ...homeContent(exists),
     destinations: destinationsOf(studios.map((s) => s.provider)),
     minAppVersion: MIN_APP_VERSION,
   };
@@ -140,8 +156,7 @@ export async function appSearch({ where, what, openNow: onlyOpen }: { where: str
         const { provider: p, live } = studio;
         const services = live ? bookable(live) : [];
         if (!live) incomplete = true;
-        const words = [p.name, p.modality, ...p.modalities, ...services.flatMap((s) => [s.category, s.name])].join(" ");
-        if (!matches(words, what)) return null;
+        if (!matches(searchText(p, services), what)) return null;
         if (onlyOpen) {
           const open = await Promise.all((live?.branchDetails ?? []).map((d) => branchOpenNow(d.branch.id, d.hours)));
           if (!open.includes(true)) {
@@ -170,11 +185,26 @@ async function liveStudio(slug: string) {
   return { ok: true, data: { provider, live, seed: live.seed, details: live.branchDetails, status } } as const;
 }
 
+/** ZAPP-15: a branch's map pin, matched by bookX id; a studio with one branch on both sides needs no id. Never guessed. */
+export function branchPosition(slug: string, branchId: string, branchCount: number) {
+  const listed = studioBranches[slug] ?? [];
+  const only = branchCount === 1 && listed.length === 1 && !listed[0].id ? listed[0] : undefined;
+  const pin = listed.find((b) => b.id === branchId) ?? only;
+  return { lat: pin?.lat ?? null, lng: pin?.lng ?? null };
+}
+
 export async function appStudio(slug: string) {
   const found = await liveStudio(slug);
   if (!found.ok) return found;
   const { provider: p, live, seed, details, status } = found.data;
   const services = bookable(live);
+  // ZAPP-15: how many may be picked together, and which are booked alone. Unread = the app can't know what to allow.
+  const [online, couples] = await Promise.all([
+    readEngineOnlineBooking(p.engineProviderId!),
+    readEngineCoupleServiceIds(p.engineProviderId!),
+  ]);
+  if (!online || !couples) return unavailable;
+  const alone = new Set([...couples, ...seed.services.filter((s) => s.isCombo).map((s) => s.id)]);
   const branches = await Promise.all(
     details.map(async ({ branch, hours }) => ({
       id: branch.id,
@@ -182,6 +212,7 @@ export async function appStudio(slug: string) {
       address: branch.address,
       phone: branch.phone,
       mapsUrl: branch.mapsUrl,
+      ...branchPosition(p.slug, branch.id, details.length),
       hours: hours ? weeklyHoursRows(hours) : null,
       openNow: await branchOpenNow(branch.id, hours),
       serviceIds: servicesForBranch(seed, branch.id).map((s) => s.id).filter((id) => services.some((s) => s.id === id)),
@@ -201,7 +232,8 @@ export async function appStudio(slug: string) {
         amenities: p.amenities,
       },
       branches,
-      services: groupByLength(services),
+      maxServices: online.maxServices,
+      services: groupByLength(services).map((g) => ({ ...g, options: g.options.map((o) => ({ ...o, bookedAlone: alone.has(o.id) })) })),
       vouchers: live.services.filter(isVoucher).map(option),
       cancelCutoffHours: live.cancelCutoffHours,
       online_booking: isBookable(status),
