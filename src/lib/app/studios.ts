@@ -202,7 +202,11 @@ export async function appSearch({ where, what, openNow: onlyOpen, treatment, bra
         if (!live) incomplete = true;
         if (!matches(searchText(p, services), what)) return null;
         const ofKind = kind ? services.filter((s) => isKind(kind, s)) : services;
-        if (kind && ofKind.length === 0) return null;
+        // With a treatment picked, a word the studio itself answers to needn't be in the service's name. Split as matches() does.
+        const words = kind ? what.toLowerCase().split(/[^a-z0-9]+/).filter((w) => !matches(searchText(p, []), w)).join(" ") : what;
+        // With no words typed and no treatment picked, no service "matched".
+        const matched = what.trim() || kind ? ofKind.filter((s) => matches(`${s.name} ${s.category}`, words)) : [];
+        if (kind && matched.length === 0) return null;
         let branches: (Awaited<ReturnType<typeof branchAnswer>> & { closesAt: string | null })[] | undefined;
         if (withBranches) {
           const { seed, branchDetails: details } = live ?? {};
@@ -225,8 +229,6 @@ export async function appSearch({ where, what, openNow: onlyOpen, treatment, bra
             return null;
           }
         }
-        // With no words typed and no treatment picked, no service "matched".
-        const matched = what.trim() || kind ? ofKind.filter((s) => matches(`${s.name} ${s.category}`, what)) : [];
         return {
           ...card(studio),
           services: matched.map((s) => ({ ...option(s), category: s.category, title: withoutLength(s.name), treatments: kindsOf(s) })),

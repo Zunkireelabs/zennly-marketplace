@@ -363,3 +363,44 @@ describe("treatments", () => {
     expect((await search({ what: "foot" })).studios[0].services[0]).toMatchObject({ name: "Foot Massage 60 min", title: "Foot Massage" });
   });
 });
+
+describe("words and a treatment together", () => {
+  const service = (name: string, category: string) => ({ ...services[0], id: name, name, category });
+  const massages = [service("Thai Massage", "Massage"), service("Foot Massage", "Massage")];
+  const scrub = service("Himalayan Salt Scrub", "Body Scrub");
+  const facial = service("Glow Facial", "Facial");
+  const offer = (...list: typeof massages) => fake.live.mockImplementation(async () => ({ ...live(), services: list }));
+  const names = async (over: Parameters<typeof search>[0]) => (await search(over)).studios.map((s) => s.services.map((x) => x.name));
+  beforeEach(() => void offer(...massages, scrub));
+
+  it("the studio's name: all its services of that treatment", async () => {
+    expect(await names({ what: "nuad", treatment: "massage" })).toEqual([["Thai Massage", "Foot Massage"]]);
+  });
+
+  it("a word only another treatment's service has: not returned, and no branch is read", async () => {
+    expect(await search({ what: "himalayan", treatment: "massage", branches: true, openNow: true })).toEqual({ studios: [], incomplete: false });
+    expect(fake.closed).not.toHaveBeenCalled();
+  });
+
+  it("the studio's kind: its facials, or not returned without any", async () => {
+    expect(await names({ what: "massage", treatment: "facial" })).toEqual([]);
+    offer(...massages, facial);
+    expect(await names({ what: "massage", treatment: "facial" })).toEqual([["Glow Facial"]]);
+  });
+
+  it.each(["foot", "Nuad, foot!"])("%s: only the foot massages", async (what) => {
+    expect(await names({ what, treatment: "massage" })).toEqual([["Foot Massage"]]);
+  });
+
+  it("no treatment: as before, with no services for a studio's name", async () => {
+    expect(await names({ what: "nuad" })).toEqual([[]]);
+    expect(await names({ what: "nuad foot" })).toEqual([[]]);
+    expect(await names({ what: "himalayan" })).toEqual([["Himalayan Salt Scrub"]]);
+    expect(await names({})).toEqual([[]]);
+  });
+
+  it("bookX unread: said to be incomplete", async () => {
+    fake.live.mockResolvedValue(null);
+    expect(await search({ what: "nuad", treatment: "massage" })).toEqual({ studios: [], incomplete: true });
+  });
+});
