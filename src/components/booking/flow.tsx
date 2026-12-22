@@ -10,6 +10,7 @@ import type { EngineTherapist } from "@/lib/booking/engine-data";
 import { seedFor, type EngineSeed } from "@/lib/booking/engine-shapes";
 import { isStaffProblemCode, isTimeGoneCode, isVisitSlotCode, nearestFreeTimes, type NearTime } from "@/lib/booking/nearest-times";
 import { computeSoloSlots, getNepalToday, minutesToTime24, timeToMinutes, type SoloDay } from "@/lib/booking/engine-availability";
+import { soloInput, soloStaffFilter } from "@/lib/booking/free-times";
 import { createBookingAttempt } from "@/lib/booking/booking-attempt";
 import { readBookedSummary, type BookedSummary } from "@/lib/booking/booked-summary";
 import { clearResume, saveResume } from "@/lib/booking/booking-resume";
@@ -229,12 +230,10 @@ function Inner({ provider, seed, children }: { provider: Provider; seed: EngineS
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [branchReady, service?.id, staffOn, staffReady, staffList.length]);
 
-  const staffFilter = useMemo(() => {
-    if (!staffOn || !staffReady || staffList.length === 0) return null;
-    if (staffChoice.kind === "kept") return { therapistId: staffChoice.staffId, eligibleIds };
-    if (staffChoice.kind === "not-eligible") return undefined; // nothing to compute: the customer must choose again
-    return { therapistId: null, eligibleIds };
-  }, [staffOn, staffReady, staffList.length, staffChoice, eligibleIds]);
+  const staffFilter = useMemo(
+    () => (!staffOn || !staffReady ? null : soloStaffFilter(staffChoice, eligibleIds)),
+    [staffOn, staffReady, staffChoice, eligibleIds]
+  );
 
   // Keep the step bar's count steady: follow stepShown only while it is settled for the chosen service.
   const staffSettled = branchReady && (!staffOn || (visit.on ? count > 1 || Boolean(firstList) : staffReady));
@@ -287,19 +286,13 @@ function Inner({ provider, seed, children }: { provider: Provider; seed: EngineS
     if (!staffFilter && genderCountsKey !== `${selectedBranch.id}:${service.id}`) return null;
     return computeSoloSlots({
       dates: datesBetween(minISO, maxISO),
-      rooms: engine.rooms,
-      bookings: engine.bookings,
-      therapistWindowRows: staffFilter ? engine.therapistWindow : null,
-      therapistWindowError: Boolean(staffFilter) && engine.therapistWindow === null,
-      therapistFilter: staffFilter ?? null,
-      durationMinutes: totalMinutes || 60,
-      genderPreference: "no-preference",
-      enableRooms: engine.enableRooms,
-      therapistCounts: engine.genderCounts,
-      closedRanges: engine.closedRanges,
-      hours: engine.hours,
-      onlineCapacity: selectedBranch.onlineBookingCapacity,
-      noStaffStarts: engine.noStaffStarts,
+      ...soloInput(engine, {
+        staffFilter: staffFilter ?? null,
+        totalMinutes,
+        enableRooms: engine.enableRooms,
+        genderCounts: engine.genderCounts,
+        onlineCapacity: selectedBranch.onlineBookingCapacity,
+      }),
     });
   }, [branchReady, selectedBranch, service, engine, genderCountsKey, minISO, maxISO, totalMinutes, staffOn, staffReady, staffFilter]);
 

@@ -1,5 +1,3 @@
-"use client";
-
 import { readCancelCutoff } from "./cancel-deadline";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
@@ -456,10 +454,16 @@ export function toOnlineBooking(on: unknown, max: unknown): EngineOnlineBooking 
 
 /** ZMKT-87 (B9): the studio's own setting. A failed read, a missing function or anything odd reads as off. */
 export async function fetchEngineOnlineBooking(orgSlug: string): Promise<EngineOnlineBooking> {
+  return (await readEngineOnlineBooking(orgSlug)) ?? toOnlineBooking(false, 1);
+}
+
+/** The same read for a caller that must tell "off" from "couldn't be read" (ZAPP-10). null = not read. */
+export async function readEngineOnlineBooking(orgSlug: string): Promise<EngineOnlineBooking | null> {
   const client = getEngineClient();
-  if (!client) return toOnlineBooking(false, 1);
+  if (!client) return null;
   const { data, error } = await client.rpc("public_get_online_booking_settings", { p_org_slug: orgSlug });
-  const row = (error ? null : data) as { multi_service_bookings?: unknown; max_online_services?: unknown } | null;
+  if (error) return null;
+  const row = data as { multi_service_bookings?: unknown; max_online_services?: unknown } | null;
   const settings = toOnlineBooking(row?.multi_service_bookings, row?.max_online_services);
   const cutoff = readCancelCutoff(row);
   return cutoff === null ? settings : { ...settings, cancelCutoffHours: cutoff };
@@ -470,10 +474,15 @@ export async function fetchEngineOnlineBooking(orgSlug: string): Promise<EngineO
  * seed stay as they were (A2). Before bookX's migration 514 there is no is_couple column: none are couple.
  */
 export async function fetchEngineCoupleServiceIds(orgSlug: string): Promise<string[]> {
+  return (await readEngineCoupleServiceIds(orgSlug)) ?? [];
+}
+
+/** null = couldn't be read (ZAPP-10). */
+export async function readEngineCoupleServiceIds(orgSlug: string): Promise<string[] | null> {
   const client = getEngineClient();
-  if (!client) return [];
+  if (!client) return null;
   const { data, error } = await client.rpc("public_get_bookable_services", { p_org_slug: orgSlug });
-  if (error || !data) return [];
+  if (error || !data) return null;
   return (data as Record<string, unknown>[]).filter((r) => r.is_couple === true).map((r) => String(r.id));
 }
 
