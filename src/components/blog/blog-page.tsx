@@ -1,5 +1,6 @@
 import { Outfit, Space_Mono } from "next/font/google";
-import { BlogFooter, BlogNav } from "./blog-chrome";
+import { Footer } from "@/components/layout/footer";
+import { BlogNav } from "./blog-chrome";
 
 const outfit = Outfit({ subsets: ["latin"] });
 const mono = Space_Mono({ subsets: ["latin"], weight: "400", variable: "--zb-mono" });
@@ -54,7 +55,7 @@ export function BlogPage({
       <div className={`${outfit.className} ${mono.variable}`}>
       <BlogNav />
       <div style={{ display: "contents" }} suppressHydrationWarning dangerouslySetInnerHTML={{ __html: main }} />
-      <BlogFooter />
+      <Footer />
       </div>
     </>
   );

@@ -143,8 +143,8 @@ export function BestRated({
           ) : (
             providers.map((provider) => (
               <Link
-                key={provider.name}
-                href={providerHref(provider.name)}
+                key={provider.href ?? provider.name}
+                href={provider.href ?? providerHref(provider.name)}
                 className="group flex w-56 shrink-0 flex-col gap-3 rounded-[var(--radius-md)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-background"
               >
                 <span className="relative block aspect-[3/4] w-full overflow-hidden rounded-[var(--radius-lg)]">
