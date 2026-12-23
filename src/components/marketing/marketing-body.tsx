@@ -1,3 +1,4 @@
+import { HomeNavCap } from "@/components/festive/santa-cap";
 import { SiteNav } from "./shared/site-nav";
 import { SiteFooter } from "./shared/site-footer";
 import { trialModalHtml } from "./shared/trial-modal";
@@ -22,7 +23,7 @@ function Html({ html }: { html: string }) {
 export function MarketingBody({ main, tail = "", ownNav = false }: { main: string; tail?: string; ownNav?: boolean }) {
   return (
     <>
-      {ownNav ? null : <SiteNav />}
+      {ownNav ? <HomeNavCap /> : <SiteNav />}
       <Html html={main} />
       <SiteFooter />
       {tail ? <Html html={tail} /> : null}

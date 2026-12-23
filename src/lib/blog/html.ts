@@ -124,11 +124,13 @@ function priceBoxes(post: BlogPost): string {
   });
   return `<div class="zb-prices">${boxes.join("")}</div>`;
 }
-const bg = (src: string) => `style="background-image:url('${esc(src)}')"`;
+// Our own photos go through Next's resizer (a few hundred KB each as uploaded). `w` must be one of its default widths.
+const sized = (src: string, w: 640 | 828 | 1920) => (src.startsWith("/") ? `/_next/image?url=${encodeURIComponent(src)}&w=${w}&q=75` : src);
+const bg = (src: string, w: 640 | 828 | 1920) => `style="background-image:url('${esc(sized(src, w))}')"`;
 
 function card(p: BlogPost): string {
   return `<a href="/blogs/${p.slug}" class="zb-card" data-cat="${esc(p.category)}" data-q="${esc(`${p.h1} ${p.description} ${p.keyword}`.toLowerCase())}">
-        <div class="zb-card__img" ${bg(cover(p))}></div>
+        <div class="zb-card__img" ${bg(cover(p), 828)}></div>
         <div class="zb-card__body">
           <span class="zb-cat">${esc(p.category)}</span>
           <h3>${esc(p.h1)}</h3>
@@ -183,7 +185,7 @@ ${studios.map((s) => `<li><a href="/providers/${s.slug}">${esc(s.name)}</a>, ${e
     <h1>${esc(post.h1)}</h1>
     <div class="zb-meta"><span><i>Z</i>By Zennly</span><span>Updated <time datetime="${updated}">${readableDate(updated)}</time></span><span>${post.readMinutes} min read</span>${PRICE_BOXES[post.slug] ? '<span class="zb-check">Prices checked against studio listing</span>' : ""}</div>
   </section>
-  <section class="zb-w"><div class="zb-cover" role="img" aria-label="${esc(post.h1)}" ${bg(cover(post))}></div></section>
+  <section class="zb-w"><div class="zb-cover" role="img" aria-label="${esc(post.h1)}" ${bg(cover(post), 1920)}></div></section>
   <div class="zb-w zb-cols">
     <article class="zb-body">
       <div class="zb-answer"><span class="zb-cat">The short answer</span><p data-answer>${esc(post.answer)}</p>${priceBoxes(post)}</div>
@@ -197,7 +199,7 @@ ${sources}
     </article>
     <aside class="zb-side">
       <div class="zb-book">
-        ${first ? `<div class="zb-book__img" ${bg(first.image)}></div>` : ""}
+        ${first ? `<div class="zb-book__img" ${bg(first.image, 828)}></div>` : ""}
         <div class="zb-book__body">
           <div class="zb-cat">Book on Zennly</div>
           <div class="zb-book__name">${first ? esc(first.name) : "Find a studio"}</div>
@@ -209,7 +211,7 @@ ${sources}
       <nav class="zb-toc" aria-label="On this page"><span class="zb-kicker">On this page</span>${toc.map(([id, t]) => `<a href="#${id}">${esc(t)}</a>`).join("")}</nav>
     </aside>
   </div>
-  ${first ? `<section class="zb-w"><h2 class="zb-h2row">Inside ${esc(first.name)}</h2><div class="zb-gallery">${(first.gallery ?? []).map((src, i) => `<img src="${esc(src)}" alt="${esc(`${first.name}, photo ${i + 1}`)}" loading="lazy" decoding="async">`).join("")}</div></section>` : ""}
+  ${first ? `<section class="zb-w"><h2 class="zb-h2row">Inside ${esc(first.name)}</h2><div class="zb-gallery">${(first.gallery ?? []).map((src, i) => `<img src="${esc(sized(src, 828))}" alt="${esc(`${first.name}, photo ${i + 1}`)}" loading="lazy" decoding="async">`).join("")}</div></section>` : ""}
   ${moreGuides(post, all)}
   ${first ? `<div class="zb-bar"><b>${esc(first.name)}</b><a href="${href}" class="zb-btn">See prices</a></div>` : ""}
 </main>`;
@@ -247,7 +249,7 @@ export function indexHtml(all: BlogPost[]): string {
   </section>
   <section class="zb-w">
     <a href="/blogs/${top.slug}" class="zb-feature">
-      <div class="zb-feature__img" ${bg(cover(top))}></div>
+      <div class="zb-feature__img" ${bg(cover(top), 1920)}></div>
       <div class="zb-feature__body">
         <span class="zb-badge">${esc(top.category)} · Featured</span>
         <h2>${esc(top.h1)}</h2>
@@ -268,7 +270,7 @@ export function indexHtml(all: BlogPost[]): string {
   <section class="zb-w">
     <div class="zb-strip">
       <div><h2>Ready to book? Start with a studio.</h2><p>Every guide links to studios you can book on Zennly. You pay at the studio.</p></div>
-      <div class="zb-studios">${realProviders.map((s) => `<a class="zb-studio" href="/providers/${s.slug}"><i ${bg(s.image)}></i><span><b>${esc(s.name)}</b><small>${esc(s.location)}</small></span></a>`).join("")}</div>
+      <div class="zb-studios">${realProviders.map((s) => `<a class="zb-studio" href="/providers/${s.slug}"><i ${bg(s.image, 640)}></i><span><b>${esc(s.name)}</b><small>${esc(s.location)}</small></span></a>`).join("")}</div>
     </div>
   </section>
   ${FILTER_JS}

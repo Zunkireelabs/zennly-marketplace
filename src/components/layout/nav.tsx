@@ -3,6 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import { SantaCap } from "@/components/festive/santa-cap";
 import type { Destination, SearchIndex } from "@/lib/home-rails";
 import { SearchBar } from "@/components/search/search-bar";
 import { useAuth } from "@/lib/auth/auth-provider";
@@ -62,7 +63,7 @@ export function Nav({
           search ? "md:h-[88px]" : ""
         }`}
       >
-        <Link href="/" onClick={() => setMenuOpen(false)} className="shrink-0">
+        <Link href="/" onClick={() => setMenuOpen(false)} className="relative shrink-0">
           <Image
             src="/images/brand/zennly-logo.png"
             alt="Zennly"
@@ -71,6 +72,7 @@ export function Nav({
             priority
             className={`h-7 w-auto ${tone.logo}`}
           />
+          <SantaCap />
         </Link>
 
         {search && <SearchBar variant="nav" destinations={search.destinations} searchIndex={search.searchIndex} />}

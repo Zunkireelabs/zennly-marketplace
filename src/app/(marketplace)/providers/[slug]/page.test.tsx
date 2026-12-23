@@ -44,7 +44,7 @@ const LIVE = { services: [], serviceCategories: [], fromPrice: 0, branchHours: n
 const after = <T,>(ms: number, v: T) => new Promise<T>((r) => setTimeout(() => r(v), ms));
 
 const run = () =>
-  ProviderPage({ params: Promise.resolve({ slug: "nuad" }) } as unknown as Parameters<typeof ProviderPage>[0]);
+  ProviderPage({ params: Promise.resolve({ slug: "nuad" }), searchParams: Promise.resolve({}) } as unknown as Parameters<typeof ProviderPage>[0]);
 
 let log: ReturnType<typeof vi.spyOn>;
 beforeEach(() => {

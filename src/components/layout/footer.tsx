@@ -1,6 +1,9 @@
 import Image from "next/image";
 import Link from "next/link";
+import { SantaCap } from "@/components/festive/santa-cap";
 import { MARKETING_SITE_HOME } from "@/lib/marketing-links";
+import { FooterSleigh } from "@/components/festive/scenes";
+import css from "./footer.module.css";
 
 // Every footer link goes somewhere real: a "#" link is a dead end for visitors and gives search
 // engines nothing to follow. Discover links open a search for that kind of treatment (free-text
@@ -38,40 +41,24 @@ const FOOTER_COLUMNS = [
 
 export function Footer() {
   return (
-    // Scoped tint (not bg-muted directly) so lightening the footer doesn't also lighten
-    // the toggle pill/chip borders/card backgrounds that share the --muted token elsewhere.
-    <footer className="relative z-10 border-t border-border bg-[#f1f1f1]">
-      <div className="mx-auto max-w-7xl px-6 py-14">
-        <div className="grid grid-cols-2 gap-10 sm:grid-cols-5">
-          <div className="col-span-2 sm:col-span-2">
-            <Link href="/" aria-label="Zennly home" className="inline-block">
-              <Image
-                src="/images/brand/zennly-logo.png"
-                alt="Zennly"
-                width={467}
-                height={157}
-                className="h-7 w-auto"
-              />
+    <footer className={css.footer}>
+      <div className={css.inner}>
+        <div className={css.grid}>
+          <div className={css.brand}>
+            <Link href="/" aria-label="Zennly home" className={css.home}>
+              <Image src="/images/brand/zennly-logo.png" alt="Zennly" width={467} height={157} className={css.logo} />
+              <SantaCap />
             </Link>
-            <p className="mt-2 max-w-xs text-sm text-muted-foreground">
-              A calmer way to discover and book wellness &amp; self-care near you.
-            </p>
+            <p className={css.tagline}>A calmer way to discover and book wellness &amp; self-care near you.</p>
           </div>
 
           {FOOTER_COLUMNS.map((column) => (
             <div key={column.title}>
-              <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">
-                {column.title}
-              </p>
-              <ul className="mt-3 flex flex-col gap-2">
+              <p className={css.title}>{column.title}</p>
+              <ul>
                 {column.links.map((link) => (
                   <li key={link.label}>
-                    <Link
-                      href={link.href}
-                      className="text-sm text-muted-foreground transition-colors duration-150 ease-[cubic-bezier(0.16,1,0.3,1)] hover:text-foreground"
-                    >
-                      {link.label}
-                    </Link>
+                    <Link href={link.href}>{link.label}</Link>
                   </li>
                 ))}
               </ul>
@@ -79,10 +66,9 @@ export function Footer() {
           ))}
         </div>
 
-        <p className="mt-12 text-xs text-muted-foreground">
-          © {new Date().getFullYear()} Zennly.
-        </p>
+        <p className={css.legal}>© {new Date().getFullYear()} Zennly.</p>
       </div>
+      <FooterSleigh />
     </footer>
   );
 }
