@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Image from "next/image";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { MARKETING_SITE_HOME } from "@/lib/marketing-links";
+import { BusinessReindeer } from "@/components/festive/scenes";
 import { providerPitch } from "@/lib/placeholder-data";
 
 const EASE_STANDARD = [0.16, 1, 0.3, 1] as const;
@@ -50,7 +51,7 @@ export function ProviderPitch() {
     // distinct block. Lighter than --muted (#e9e9e9, used for the toggle pill/chip borders
     // elsewhere) on purpose — a scoped tint rather than the shared token, so lightening this
     // band doesn't wash out those other bg-muted/border-muted usages.
-    <section className="w-full bg-[#f0f0f0] pb-12 pt-12">
+    <section className="relative w-full overflow-x-clip bg-[#f0f0f0] pb-12 pt-12">
       {/* Two-column pitch — structurally adapted from Fresha's "Fresha for business" block
           (headline + subcopy + CTA + trust stat beside a product image), own copy/photo per
           the reference principle. This section talks to providers deciding whether to list,
@@ -157,6 +158,7 @@ export function ProviderPitch() {
           </div>
         </div>
       </motion.div>
+      <BusinessReindeer />
     </section>
   );
 }

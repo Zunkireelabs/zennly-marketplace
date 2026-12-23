@@ -754,13 +754,16 @@
   // Posts a lead to the EdgeX form builder. Rejects if there is no key or the request fails,
   // so callers can fall back to email.
   window.zennlyPostLead = function (slug, body) {
+    // Saved if either takes it: Zennly's own New leads (/api/leads), or the EdgeX form when it has a key.
+    var post = function (url, headers, data) {
+      return fetch(url, { method: 'POST', headers: headers, body: JSON.stringify(data) })
+        .then(function (r) { if (!r.ok) throw new Error('http-' + r.status); return r; });
+    };
+    var json = { 'Content-Type': 'application/json' };
+    var sent = [post('/api/leads', json, Object.assign({ form: 'demo' }, body))];
     var key = "";
-    if (!key) return Promise.reject(new Error('no-key'));
-    return fetch("https://edgex.zunkireelabs.com/api/public/submit/zennly/" + slug, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + key },
-      body: JSON.stringify(body)
-    }).then(function (r) { if (!r.ok) throw new Error('http-' + r.status); return r; });
+    if (key) sent.push(post("https://edgex.zunkireelabs.com/api/public/submit/zennly/" + slug, { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + key }, body));
+    return Promise.any(sent);
   };
 </script>
 

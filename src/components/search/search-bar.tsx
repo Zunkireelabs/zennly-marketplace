@@ -3,6 +3,7 @@
 import Image from "next/image";
 import { motion, useReducedMotion } from "framer-motion";
 import { useEffect, useRef, useState } from "react";
+import { SearchSnow } from "@/components/festive/scenes";
 import { useRouter } from "next/navigation";
 import type { Destination, SearchIndex } from "@/lib/home-rails";
 import { ANY_TIME, DateTimePanel, formatDay } from "@/components/home/date-time-panel";
@@ -363,6 +364,7 @@ export function SearchBar({
           transition={{ duration: 0.3, ease: EASE_STANDARD, delay: reduceMotion ? 0 : 0.08 }}
           className={nav ? "mx-6 hidden h-14 min-w-0 max-w-3xl flex-1 items-center gap-0 rounded-[var(--radius-lg)] bg-card p-1 shadow-[var(--shadow-floating)] ring-1 ring-border md:flex" : `relative mx-auto -mt-8 w-full max-w-3xl bg-card transition-shadow duration-200 sm:-mt-[34px] sm:rounded-[var(--radius-lg)] sm:p-2 ${expanded ? "rounded-[var(--radius-lg)] p-3" : "rounded-[var(--radius-full)] p-1.5"} ${stuck ? "shadow-[0_1px_2px_rgba(35,33,29,0.10),0_4px_8px_rgba(35,33,29,0.12),0_8px_16px_-4px_rgba(35,33,29,0.14),0_0_0_1px_rgba(35,33,29,0.07)]" : "shadow-[var(--shadow-floating)]"}`}
         >
+          {!nav && <SearchSnow />}
           {/* The collapsed pill. `sm:hidden` rather than conditional rendering, so the three
               fields below stay mounted at every width — unmounting them would drop whatever the
               visitor had typed each time the bar collapsed. */}

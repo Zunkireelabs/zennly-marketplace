@@ -27,7 +27,7 @@ import {
 } from "@/components/provider/sections";
 import { RelatedProviders } from "@/components/provider/related-providers";
 import { clampDescription } from "@/lib/seo/description";
-import { sameAsLinks } from "@/lib/studio-branches";
+import { sameAsLinks, studioBranches } from "@/lib/studio-branches";
 import { StudioBranchLinks, StudioGuides } from "@/components/provider/studio-guides";
 
 // Rendered on every request: whether a studio takes online bookings (bookX's live switch) must
@@ -55,17 +55,18 @@ export async function generateMetadata({ params }: PageProps<"/providers/[slug]"
   };
 }
 
-export default async function ProviderPage({ params }: PageProps<"/providers/[slug]">) {
+export default async function ProviderPage({ params, searchParams }: PageProps<"/providers/[slug]">) {
   const { slug } = await params;
+  const { branch } = await searchParams;
   const timing = startTiming("studio", slug);
   try {
-    return await renderProviderPage(slug, timing);
+    return await renderProviderPage(slug, timing, typeof branch === "string" ? branch : undefined);
   } finally {
     timing.flush();
   }
 }
 
-async function renderProviderPage(slug: string, timing: ReturnType<typeof startTiming>) {
+async function renderProviderPage(slug: string, timing: ReturnType<typeof startTiming>, branchSlug?: string) {
   const provider = await timing.time("getProvider", () => getProvider(slug));
   if (!provider) notFound();
 
@@ -82,6 +83,9 @@ async function renderProviderPage(slug: string, timing: ReturnType<typeof startT
     await timing.time("status", () => getProviderBookingStatus(provider.engineProviderId, { allowStale: true }), statusNote),
   );
   if (availability.state === "live") applyLive(provider, await live);
+  // A home-page branch card links here with ?branch=<slug>: every Book button then opens that outlet's booking.
+  const picked = studioBranches[slug]?.find((b) => b.slug === branchSlug)?.id;
+  if (picked) provider.bookBranchId = picked;
 
   const related = await timing.time("related", () => getRelatedProviders(provider));
 

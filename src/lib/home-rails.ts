@@ -2,6 +2,7 @@ import "server-only";
 import type { Provider } from "./providers";
 import { getProviders } from "./providers-data";
 import { compareByRating } from "./rating";
+import { studioBranches } from "./studio-branches";
 
 /**
  * Homepage provider rails, derived from the `providers` table.
@@ -24,6 +25,8 @@ export type RailProvider = {
   isRecommended: boolean;
   /** A made-up listing (no bookX link); only present on the page when the demo switch is on. */
   isDemo?: boolean;
+  /** Set on a branch card: where it links to. Without it the card links to the studio page. */
+  href?: string;
 };
 
 /** `joinedLabel` is editorial text for curated demo entries only; a real studio never gets a made-up one. */
@@ -134,6 +137,13 @@ function toRail(p: Provider, modality = p.modality): RailProvider {
   };
 }
 
+/** A studio with several outlets shows one card per outlet, each opening the studio page with that outlet picked for booking; any other studio is one card. */
+function toRails(p: Provider): RailProvider[] {
+  const branches = studioBranches[p.slug] ?? [];
+  if (branches.length < 2) return [toRail(p)];
+  return branches.map((b) => ({ ...toRail(p), location: `${b.name}, ${b.city}`, image: b.image, href: `/providers/${p.slug}?branch=${b.slug}` }));
+}
+
 /** One entry per city, busiest first; the photo is the city's top-rated studio. */
 export function destinationsOf(studios: Provider[]): Destination[] {
   const byCity = new Map<string, Provider[]>();
@@ -165,7 +175,7 @@ export async function getHomeRails(): Promise<HomeRails> {
     .sort((a, b) => compareByRating(a, b) || a.name.localeCompare(b.name));
   const bestRated = [
     ...pick(BEST_RATED, (p, slug) => toRail(p, BEST_RATED_MODALITY[slug])),
-    ...rest.map((p) => toRail(p)),
+    ...rest.flatMap(toRails),
   ];
 
   const treatmentMap = new Map<string, SearchTreatment>();
@@ -207,7 +217,7 @@ export async function getHomeRails(): Promise<HomeRails> {
   const curatedNewSlugs = new Set(NEW_TO_ZENNLY.map((n) => n.slug));
   const newToZennly: NewRailProvider[] = [
     ...curatedNew,
-    ...all.filter((p) => p.isNew && !curatedNewSlugs.has(p.slug)).map((p) => toRail(p)),
+    ...all.filter((p) => p.isNew && !curatedNewSlugs.has(p.slug)).flatMap(toRails),
   ];
   const allInOne = pick(ALL_IN_ONE, (p) => toRail(p));
   // Recommended stays editorial: the curated list's recommended studios only.

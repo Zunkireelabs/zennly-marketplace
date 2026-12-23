@@ -1,3 +1,4 @@
+import { SantaCap } from "@/components/festive/santa-cap";
 import { businessesHref } from "@/lib/marketing/links";
 import {
   FOOTER_LEGAL_LINKS,
@@ -29,10 +30,11 @@ export function SiteFooter() {
         <div className="v2-footer-top">
           {/* Plain <a>: "/" is the marketplace, a different root layout, so this is meant to be a full page load. */}
           {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
-          <a href="/" className="v2-footer-logo" aria-label="Zennly home">
+          <a href="/" className="v2-footer-logo" aria-label="Zennly home" style={{ position: "relative" }}>
             {/* Plain <img>: the stylesheet and URLs are the mirror's, nothing to optimise through next/image. */}
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={businessesHref("/assets/images/logo.png")} alt="Zennly" className="v2-footer-logo-img" />
+                <SantaCap />
           </a>
           <div className="v2-footer-ctas">
             <button type="button" className="v2-footer-btn v2-footer-btn--primary" {...trialAttr}>
