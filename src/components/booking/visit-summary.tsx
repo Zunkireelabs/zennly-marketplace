@@ -1,5 +1,6 @@
 "use client";
 
+import { BoxSnow } from "@/components/festive/scenes";
 import { useState } from "react";
 import { usePathname } from "next/navigation";
 import { formatDuration } from "@/lib/providers";
@@ -148,6 +149,7 @@ export function VisitPanel({ when, button, note, children }: { when: string | nu
     <>
       <aside className="hidden lg:block" aria-label="Your booking">
         <div className="sticky top-6 flex flex-col gap-4 rounded-[var(--radius-lg)] border border-border bg-card p-5 text-card-foreground shadow-[var(--shadow-floating)]">
+          <BoxSnow />
           <div className="min-h-[17rem]">
             <div className="rounded-[var(--radius-md)] border border-border p-4">
               <VisitSummary step={step} when={when} inSheet={false} onPerson={openPerson} />
@@ -158,6 +160,7 @@ export function VisitPanel({ when, button, note, children }: { when: string | nu
         </div>
       </aside>
       <div data-bottom-bar className="fixed inset-x-0 bottom-0 z-30 flex min-h-[var(--bottom-bar-h)] flex-col justify-center border-t border-border bg-background/95 px-5 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur lg:hidden">
+        <BoxSnow />
         {atMax && <p className="mb-1.5 text-xs font-semibold">Up to {visit.max} services per booking</p>}
         {note && <p className="mb-1.5 text-xs font-semibold">{note}</p>}
         <div className="flex items-center justify-between gap-4">

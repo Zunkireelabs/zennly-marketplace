@@ -1,5 +1,6 @@
 "use client";
 
+import { BoxSnow } from "@/components/festive/scenes";
 import Link from "next/link";
 import { formatDuration } from "@/lib/providers";
 import { previousStep, stepsFor, type BookStep } from "@/lib/booking/booking-route";
@@ -119,6 +120,7 @@ export function SummaryPanel({
     <>
       <aside className="hidden lg:block" aria-label="Your booking">
         <div className="sticky top-6 flex flex-col gap-4 rounded-[var(--radius-lg)] border border-border bg-card p-5 text-card-foreground shadow-[var(--shadow-floating)]">
+          <BoxSnow />
           {/* Reserved height, so the button below stays put when a service or time is picked. */}
           <div className="min-h-[17rem]">
           <SummaryBlock
@@ -137,6 +139,7 @@ export function SummaryPanel({
         </div>
       </aside>
       <div data-bottom-bar className="fixed inset-x-0 bottom-0 z-30 flex min-h-[var(--bottom-bar-h)] items-center justify-between gap-4 border-t border-border bg-background/95 px-5 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur lg:hidden">
+        <BoxSnow />
         <div className="min-w-0">
           <p className="truncate text-xs text-muted-foreground">
             {service ? `${service.name} · ${formatDuration([totalMinutes])}${staff.withLabel ? ` · ${staff.withLabel}` : ""}` : "No service selected"}

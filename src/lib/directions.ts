@@ -35,6 +35,7 @@ export function branchDirectionsUrl(name: string, address: string, mapsUrl?: str
  * Google's keyless embed for the Location map, found by the same text search. No API key and no
  * coordinates needed (real studios have none). English labels whatever the visitor's locale.
  */
-export function mapEmbedUrl(provider: Place): string {
-  return `https://www.google.com/maps?q=${encodeURIComponent(placeQuery(provider))}&hl=en&output=embed`;
+export function mapEmbedUrl(provider: Place & { branchPin?: string }): string {
+  // A chosen outlet's own "lat,lng": a name search can land on the studio's other outlet.
+  return `https://www.google.com/maps?q=${encodeURIComponent(provider.branchPin ?? placeQuery(provider))}&hl=en&output=embed`;
 }
