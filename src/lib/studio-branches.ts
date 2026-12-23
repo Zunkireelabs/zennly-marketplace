@@ -36,6 +36,12 @@ export function sameAsLinks(providerSlug: string, ...extra: (string | undefined)
   return [studioWebsites[providerSlug], ...extra].filter((u): u is string => !!u);
 }
 
+/** The place line: the chosen outlet's, or only the city while a several-outlet studio has none chosen. */
+export function placeFor(p: { slug: string; location: string; city: string }, branch?: { name: string; city: string }): string {
+  if (branch) return `${branch.name}, ${branch.city}`;
+  return (studioBranches[p.slug]?.length ?? 0) > 1 ? p.city : p.location;
+}
+
 export const studioBranches: Record<string, StudioBranch[]> = {
   "nuad-thai-spa": [
     nuad("lazimpat", "b0000000-0000-0000-0000-000000000001", "Lazimpat", "Kathmandu", "lazimpat", "The Lazimpat outlet is at Panipokhari in central Kathmandu.", 27.730428750138067, 85.32523153069121),

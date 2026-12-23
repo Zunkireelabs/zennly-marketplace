@@ -1,4 +1,5 @@
-import { BookingGifts } from "@/components/festive/decorations";
+import { SantaPeek } from "@/components/festive/scenes";
+import { Snow } from "@/components/festive/snow";
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { SiteNav } from "@/components/layout/site-nav";
@@ -48,6 +49,14 @@ export default async function BookLayout({ children, params }: LayoutProps<"/pro
         <SiteNav variant="solid" />
         <main className="flex-1">
           <BookHero provider={provider} />
+          {/* Phones and tablets: Santa gets his own space under the header, so he covers no text. */}
+          <div className="flex h-[72px] flex-col justify-end px-6 lg:hidden">
+            <SantaPeek inGap />
+          </div>
+          {/* On desktop, wide screens only: narrower, he would lean over the studio name. */}
+          <div className="hidden min-[1440px]:block">
+            <SantaPeek />
+          </div>
           <div className="mx-auto max-w-5xl px-6 py-8">
             {/* ZMKT-55: only reached for a live studio, so the seed is only ever handed to a live one. */}
             <BookFlow provider={provider} seed={liveServices?.seed ?? null}>
@@ -56,7 +65,7 @@ export default async function BookLayout({ children, params }: LayoutProps<"/pro
           </div>
         </main>
         <Footer />
-        <BookingGifts />
+        <Snow />
       </div>
     );
   } finally {

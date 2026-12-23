@@ -1,5 +1,6 @@
 import type { BookingAvailability } from "@/lib/booking/availability";
 import { telHref } from "@/lib/booking/availability";
+import { BoxSnow } from "@/components/festive/scenes";
 
 /**
  * What stands where the Book button, service picker and price box used to be when a studio isn't
@@ -66,6 +67,7 @@ export function BookingOffBar({ availability }: { availability: Exclude<BookingA
   const phone = availability.state === "not_live" ? availability.phone : null;
   return (
     <div data-bottom-bar className="fixed inset-x-0 bottom-0 z-30 flex min-h-[var(--bottom-bar-h)] items-center justify-between gap-4 border-t border-border bg-background/95 px-5 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur lg:hidden">
+      <BoxSnow />
       <div>
         <p className="text-[15px] font-medium">{availability.state === "demo" ? "Demo listing, booking is off" : m.title}</p>
         {availability.state === "unavailable" && m.sub && <p className="mt-0.5 text-[13px] text-muted-foreground">{m.sub}</p>}

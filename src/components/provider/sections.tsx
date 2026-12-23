@@ -164,7 +164,7 @@ export function Location({ provider }: { provider: Provider }) {
 
         <div className="flex flex-col gap-5">
           <div>
-            <p className="text-sm font-semibold">{provider.address}</p>
+            {provider.address && <p className="text-sm font-semibold">{provider.address}</p>}
             <a
               href={directions}
               target="_blank"
@@ -175,7 +175,7 @@ export function Location({ provider }: { provider: Provider }) {
             </a>
           </div>
 
-          <div>
+          <div className={provider.nearby.length ? undefined : "hidden"}>
             <h3 className={OVERLINE}>Nearby</h3>
             <ul className="mt-2 flex flex-col gap-1.5">
               {provider.nearby.map((place) => (
