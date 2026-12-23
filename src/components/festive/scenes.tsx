@@ -108,28 +108,6 @@ export function CardSnow() {
   );
 }
 
-/** The booking header: a little falling snow, a snow line on its bottom edge and Santa riding along it. */
-export function BookSnow() {
-  const paused = usePaused();
-  if (!useChristmas()) return null;
-  return (
-    <>
-      <div aria-hidden className={css.fill}>
-        <Flakes phone={18} desktop={45} className={css.fill} />
-        <img src="/images/festive/sleigh.webp" alt="" className={css.ride} style={{ animationPlayState: paused ? "paused" : undefined }} />
-        <svg viewBox="0 0 1000 60" preserveAspectRatio="none" className={css.ledge} style={snowy}>
-          <path fill="#fff" d="M0 60V34C70 16 150 32 230 42S400 55 500 52 700 49 790 37 930 18 1000 30V60Z" />
-        </svg>
-      </div>
-      <button type="button" onClick={togglePause} aria-label={paused ? "Play Christmas animations" : "Pause Christmas animations"} className={`${css.pause} ${css.bookPause}`}>
-        <svg viewBox="0 0 16 16" width="12" height="12" fill="currentColor" aria-hidden>
-          <path d={paused ? "M4 1.5v13l10-6.5z" : "M3 2h4v12H3zM9 2h4v12H9z"} />
-        </svg>
-      </button>
-    </>
-  );
-}
-
 function Santa({ inGap }: { inGap?: boolean }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   useEffect(() => mountSanta(canvas.current), []);

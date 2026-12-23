@@ -210,7 +210,7 @@ async function renderProviderPage(slug: string, timing: ReturnType<typeof startT
       {/* Sparkling snowfall over the whole page; its silver edge keeps it visible on white. */}
       <Snow />
       {/* This page's content is wider than the booking pages', so the pile needs a wider screen. */}
-      <BookingGifts className="min-[1440px]:block w-[min(220px,calc(50vw-620px))]" />
+      <BookingGifts className="fixed bottom-2 right-2 z-30 hidden w-[min(220px,calc(50vw-620px))] min-[1440px]:block" />
     </ProviderShell>
   );
 }

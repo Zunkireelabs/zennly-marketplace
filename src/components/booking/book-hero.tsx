@@ -3,7 +3,6 @@
 import Image from "next/image";
 import { useSearchParams } from "next/navigation";
 import { placeFor, studioBranches } from "@/lib/studio-branches";
-import { BookSnow } from "@/components/festive/scenes";
 import type { Provider } from "@/lib/providers";
 
 /**
@@ -34,7 +33,6 @@ export function BookHero({ provider }: { provider: Provider }) {
           </div>
         </div>
       </div>
-      <BookSnow />
     </div>
   );
 }
