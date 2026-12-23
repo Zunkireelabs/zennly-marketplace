@@ -10,11 +10,12 @@ import css from "./scenes.module.css";
 const snowy: CSSProperties = { filter: "url(#xmas-snow)", overflow: "visible" };
 const usePaused = () => useSyncExternalStore(subscribePause, isPaused, () => false);
 
+// each drift's underside follows y=40 of 60, and `top` puts that line on the search box's edge
 const SEARCH_SNOW = [
-  { style: { left: "-10px", width: "92px", height: "36px", top: "-21px" }, d: "M6 50C2 30 14 8 54 6S150 4 194 20C176 32 146 26 128 30 118 34 118 46 110 46S104 34 94 32 76 36 72 44 58 48 56 40 40 38 36 48 26 60 20 58 8 58 6 50Z" },
-  { style: { left: "25%", width: "215px", height: "38px", top: "-25px" }, d: "M4 32C16 20 28 22 44 10S76 6 96 14 128 8 146 12 184 16 197 26C188 38 172 30 156 33S128 40 112 35 82 34 70 36C66 40 67 48 63 48S60 40 56 40 52 56 47 56 44 42 40 39 14 42 4 32Z" },
-  { style: { left: "67%", width: "84px", height: "30px", top: "-20px" }, d: "M4 34C24 28 40 10 66 16S104 0 124 10 158 28 196 34C180 46 160 38 146 42 140 58 128 58 124 44 100 36 84 48 60 42S16 46 4 34Z" },
-  { style: { right: "-9px", width: "150px", height: "36px", top: "-22px" }, d: "M4 28C24 14 48 18 70 10S120 12 146 8 194 10 196 34C197 48 194 58 187 58S180 48 178 40 166 34 160 38 156 50 150 50 145 40 138 36 100 32 78 34 22 40 4 28Z" },
+  { style: { left: "-10px", width: "92px", height: "36px", top: "-24px" }, d: "M6 58C2 36 14 12 54 10S160 18 196 42C180 48 146 42 128 44 118 46 118 56 110 56S104 46 94 44 76 46 72 50 58 56 56 48 40 46 36 54 26 60 20 58 8 60 6 58Z" },
+  { style: { left: "25%", width: "215px", height: "38px", top: "-25px" }, d: "M4 42C16 32 28 30 44 18S76 10 96 20 128 14 146 18 184 26 197 42C188 46 172 42 156 44S128 48 112 45 82 42 70 46C66 50 67 56 63 56S60 48 56 48 52 58 47 58 44 48 40 45 14 44 4 42Z" },
+  { style: { left: "67%", width: "84px", height: "30px", top: "-20px" }, d: "M4 42C24 38 40 18 66 24S104 8 124 18 158 38 196 42C180 48 160 44 146 46 140 58 128 58 124 46 100 42 84 50 60 45S16 46 4 42Z" },
+  { style: { right: "-9px", width: "150px", height: "36px", top: "-24px" }, d: "M4 42C24 26 48 28 70 18S120 18 146 14 194 18 196 42C197 52 194 58 187 58S180 50 178 46 166 42 160 46 156 54 150 54 145 46 138 44 100 42 78 44 22 46 4 42Z" },
 ];
 
 const CARD_SNOW = [
