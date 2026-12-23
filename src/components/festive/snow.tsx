@@ -21,7 +21,7 @@ export function Snow() {
       } catch {
         return; // no WebGL: no snow
       }
-      const count = innerWidth < 640 ? 42 : 90;
+      const count = innerWidth < 640 ? 55 : 120;
       const positions = new Float32Array(count * 3);
       for (let i = 0; i < count; i++) positions.set([Math.random() * 24 - 12, Math.random() * 14 - 7, Math.random() * 8 - 4], i * 3);
       const geometry = new THREE.BufferGeometry();
@@ -55,7 +55,8 @@ export function Snow() {
             gl_FragColor = vec4(mix(edge, vec3(1.0), white), (1.0 - smoothstep(0.8, 1.0, d)) * fade);
           }`,
       });
-      const scene = new THREE.Scene().add(new THREE.Points(geometry, material));
+      const points = new THREE.Points(geometry, material);
+      const scene = new THREE.Scene().add(points);
       const camera = new THREE.PerspectiveCamera(60, 1, 0.1, 50);
       camera.position.z = 10;
       const resize = () => {
@@ -63,6 +64,7 @@ export function Snow() {
         renderer.setSize(innerWidth, innerHeight, false);
         camera.aspect = innerWidth / innerHeight;
         camera.updateProjectionMatrix();
+        points.scale.x = Math.min(1, camera.aspect / 1.6); // a tall phone screen is narrow: keep the flakes on it
         material.uniforms.scale.value = Math.min(devicePixelRatio, 2);
       };
       resize();
