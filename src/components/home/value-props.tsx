@@ -1,6 +1,7 @@
 "use client";
 
 import { motion, useReducedMotion } from "framer-motion";
+import { CardSnow } from "@/components/festive/scenes";
 import { valueProps } from "@/lib/placeholder-data";
 
 const EASE_STANDARD = [0.16, 1, 0.3, 1] as const;
@@ -10,6 +11,7 @@ export function ValueProps() {
 
   return (
     <section className="mx-auto max-w-7xl px-6 pt-16">
+      <div className="relative">
       <motion.div
         initial={reduceMotion ? false : { opacity: 0, y: 10 }}
         whileInView={{ opacity: 1, y: 0 }}
@@ -38,6 +40,8 @@ export function ValueProps() {
           </div>
         ))}
       </motion.div>
+      <CardSnow />
+      </div>
     </section>
   );
 }

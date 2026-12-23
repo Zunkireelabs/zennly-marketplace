@@ -11,8 +11,8 @@ import { ANY_STAFF, datesBetween, lastBookableDay } from "./booking-route";
 import { getNepalToday } from "./engine-availability";
 import { fetchEngineStaffByService } from "./engine-data";
 import { isEngineActive } from "./engine-flag";
-import type { DayTimes } from "./free-times-server";
-import { readWindow, visitDay } from "./free-times";
+import { stripDays, takenTimes, type DayTimes, type StripDay } from "./free-times-server";
+import { readWindow, visitDay, visitInput, visitSegments } from "./free-times";
 import { applyLive, loadLiveServices } from "./load-provider";
 import { readReschedule } from "./reschedule-bookx";
 import type { RescheduleRequest } from "./reschedule-contract";
@@ -21,7 +21,9 @@ import { createRescheduleReader } from "./reschedule-reader";
 export type RescheduleTimesQuery = { studio: string; bookingNumber: string; date: string; staff: string | null };
 
 /** `code` is what the website says for the same booking; status 200 = a plain refusal, as POST /api/booking/reschedule answers. */
-export type RescheduleTimesResult = { ok: true; data: DayTimes } | { ok: false; status: 200 | 400 | 503; code: string };
+type Failure = { ok: false; status: 200 | 400 | 503; code: string };
+export type RescheduleTimesResult = { ok: true; data: DayTimes } | Failure;
+export type RescheduleDaysResult = { ok: true; data: { days: StripDay[] } } | Failure;
 
 const refuse = (code: string) => ({ ok: false, status: 200, code }) as const;
 const invalid = { ok: false, status: 400, code: "INVALID_REQUEST" } as const;
@@ -29,15 +31,15 @@ const unavailable = { ok: false, status: 503, code: "UNAVAILABLE" } as const;
 /** A read's refusals that say nothing about the booking: for the app they are a failed read. */
 const NOT_A_REASON = new Set(["UNAVAILABLE", "RETRY", "BAD_INPUT"]);
 
-export async function readRescheduleTimes(
-  user: { id: string; email?: string },
-  { studio, bookingNumber, date, staff }: RescheduleTimesQuery
-): Promise<RescheduleTimesResult> {
+type User = { id: string; email?: string };
+
+/** Checks the booking and reads what its days are worked out from: one day, or (date null) the whole booking window. */
+async function readMove(user: User, { studio, bookingNumber, staff }: Omit<RescheduleTimesQuery, "date">, date: string | null) {
   const functionsUrl = process.env.BOOK_SPA_FUNCTIONS_URL;
   const secret = process.env.BOOK_SPA_SELF_SERVICE_SECRET;
   const lookupSecret = process.env.BOOK_SPA_MARKETPLACE_SECRET;
   if (!functionsUrl || !secret || !lookupSecret) return unavailable;
-  if (!studio || !bookingNumber || !date) return invalid;
+  if (!studio || !bookingNumber || date === "") return invalid;
 
   const provider = await getProvider(studio);
   if (!provider || !isEngineActive(provider.engineProviderId)) return refuse("BOOKING_NOT_FOUND");
@@ -72,7 +74,8 @@ export async function readRescheduleTimes(
 
   const minDate = getNepalToday();
   const maxDate = lastBookableDay(minDate, branch.advanceBookingDays ?? 30);
-  if (!datesBetween(minDate, maxDate).includes(date)) return invalid;
+  if (date !== null && !datesBetween(minDate, maxDate).includes(date)) return invalid;
+  const [start, end] = date === null ? [minDate, maxDate] : [date, date];
 
   const staffOn = org.showStaffSelection;
   const ids = booked.map((r) => r.serviceId);
@@ -97,12 +100,35 @@ export async function readRescheduleTimes(
   const failed = () => (reason ? refuse(reason) : unavailable);
 
   const picked = rows.map((r) => ({ id: r.serviceId, minutes: r.minutes }));
-  const data = await readWindow(reader, orgSlug, branchId, date, date, picked, staffOn);
+  const data = await readWindow(reader, orgSlug, branchId, start, end, picked, staffOn);
   if (!data) return failed();
-  const { day, tip } = await visitDay(reader, orgSlug, branchId, date, rows, lists, data, org.enableRooms, branch.onlineBookingCapacity ?? null);
+  return {
+    ok: true,
+    minDate,
+    maxDate,
+    orgSlug,
+    branchId,
+    enableRooms: org.enableRooms,
+    capacity: branch.onlineBookingCapacity ?? null,
+    mode: info.mode,
+    rows,
+    lists,
+    data,
+    reader,
+    /** A refusal bookX has given since the reads. */
+    refusal: () => (reason ? refuse(reason) : null),
+  } as const;
+}
+
+export async function readRescheduleTimes(user: User, { date, ...query }: RescheduleTimesQuery): Promise<RescheduleTimesResult> {
+  const read = await readMove(user, query, date);
+  if (!read.ok) return read;
+  const { minDate, maxDate, orgSlug, branchId, enableRooms, capacity, mode, rows, lists, data, reader } = read;
+  const { day, tip } = await visitDay(reader, orgSlug, branchId, date, rows, lists, data, enableRooms, capacity);
   // open_times unanswered: our times stand, as on the page (they come from reads that worked, and a move is checked again).
   // Refused with a reason: that is an answer about the booking.
-  if (reason) return refuse(reason);
+  const refused = read.refusal();
+  if (refused) return refused;
 
   return {
     ok: true,
@@ -113,8 +139,24 @@ export async function readRescheduleTimes(
       closed: day.isClosed,
       closedReason: day.closedReason,
       times: day.slots.filter((s) => s.isAvailable).map((s) => s.time24),
+      taken: takenTimes(day),
       // A tip that switches someone to "Any" is a change of professional: only mode "full" may offer it.
-      smartTip: info.mode === "full" || tip?.switched.length === 0 ? tip : null,
+      smartTip: mode === "full" || tip?.switched.length === 0 ? tip : null,
     },
   };
+}
+
+/** ZAPP-15: the Reschedule page's date strip. */
+export async function readRescheduleDays(user: User, query: Omit<RescheduleTimesQuery, "date">): Promise<RescheduleDaysResult> {
+  const read = await readMove(user, query, null);
+  if (!read.ok) return read;
+  const { minDate, maxDate, enableRooms, capacity, mode, rows, lists, data } = read;
+  const days = stripDays(
+    visitInput(data, enableRooms, capacity),
+    datesBetween(minDate, maxDate),
+    visitSegments(rows, lists, data),
+    // The same tips the page counts when it marks a day.
+    (tip) => mode === "full" || tip.switched.length === 0
+  );
+  return { ok: true, data: { days } };
 }

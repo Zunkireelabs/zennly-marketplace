@@ -1,3 +1,4 @@
+import { BookingGifts } from "@/components/festive/decorations";
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { SiteNav } from "@/components/layout/site-nav";
@@ -55,6 +56,7 @@ export default async function BookLayout({ children, params }: LayoutProps<"/pro
           </div>
         </main>
         <Footer />
+        <BookingGifts />
       </div>
     );
   } finally {
