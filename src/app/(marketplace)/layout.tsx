@@ -6,7 +6,7 @@ import { Toaster } from "sonner";
 import { AuthProvider } from "@/lib/auth/auth-provider";
 import { ReferralCapture } from "@/components/referral/referral-capture";
 import { LoginResultToast } from "@/components/auth/login-result-toast";
-import { Snow } from "@/components/festive/snow";
+import { SnowFilter } from "@/components/festive/scenes";
 import { RouteHistory } from "@/components/layout/route-history";
 
 const outfit = Outfit({
@@ -76,7 +76,7 @@ export default function RootLayout({
           <ReferralCapture />
           <RouteHistory />
           {children}
-          <Snow />
+          <SnowFilter />
         </AuthProvider>
         <LoginResultToast />
         {/* Top-right, below the nav. The bottom offsets only apply to toasts that ask for a bottom

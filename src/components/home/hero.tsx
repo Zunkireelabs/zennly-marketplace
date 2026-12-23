@@ -4,6 +4,7 @@ import Image from "next/image";
 import { motion, useReducedMotion } from "framer-motion";
 import { useEffect, useRef, useState } from "react";
 import type { Destination, SearchIndex } from "@/lib/home-rails";
+import { HeroSnow, SantaPeek } from "@/components/festive/scenes";
 import { SearchBar } from "@/components/search/search-bar";
 
 const EASE_STANDARD = [0.16, 1, 0.3, 1] as const;
@@ -141,6 +142,8 @@ export function Hero({ destinations, searchIndex }: { destinations: Destination[
           }}
         />
 
+        <HeroSnow />
+
         {/* Two-tier headline (small overline + large bold display word) + short fragmented
             subtitle — structural pattern borrowed from Le Collectionist's hero, own copy.
             Same center alignment as before. */}
@@ -167,6 +170,10 @@ export function Hero({ destinations, searchIndex }: { destinations: Destination[
           hero section ends. */}
       <div className="sticky top-3 z-20 mx-auto max-w-7xl px-6">
         <SearchBar destinations={destinations} searchIndex={searchIndex} />
+      </div>
+      {/* phones meet him further down, beside the first "Every Studio" card */}
+      <div className="max-sm:hidden">
+        <SantaPeek />
       </div>
     </>
   );

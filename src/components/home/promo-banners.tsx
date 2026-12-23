@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { OfferGifts } from "@/components/festive/scenes";
 import { promoBanners } from "@/lib/placeholder-data";
 
 // A real <Link> that animates, so the banner navigates client-side like every other internal link.
@@ -32,6 +33,7 @@ export function PromoBanners() {
 
   return (
     <section className="mx-auto max-w-7xl px-6 pt-16">
+      <div className="relative">
       <div className="relative overflow-hidden rounded-[var(--radius-lg)] border border-border bg-muted">
         <AnimatePresence mode="wait" initial={false}>
           <MotionLink
@@ -121,6 +123,8 @@ export function PromoBanners() {
             </div>
           </>
         )}
+      </div>
+      <OfferGifts show={banner.href === "/refer"} />
       </div>
     </section>
   );

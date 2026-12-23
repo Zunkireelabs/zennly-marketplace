@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { SantaCap } from "@/components/festive/santa-cap";
 import { MARKETING_SITE_HOME } from "@/lib/marketing-links";
+import { FooterSleigh } from "@/components/festive/scenes";
 import css from "./footer.module.css";
 
 // Every footer link goes somewhere real: a "#" link is a dead end for visitors and gives search
@@ -67,6 +68,7 @@ export function Footer() {
 
         <p className={css.legal}>© {new Date().getFullYear()} Zennly.</p>
       </div>
+      <FooterSleigh />
     </footer>
   );
 }

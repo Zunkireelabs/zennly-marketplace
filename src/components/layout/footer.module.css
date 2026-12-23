@@ -1,5 +1,5 @@
 /* Plain CSS, not Tailwind: /blogs loads the business stylesheet, and this footer must look the same there. */
-.footer { position: relative; z-index: 10; border-top: 1px solid #e1e1e1; background: #f1f1f1; color: #636363; font-size: 14px; line-height: 20px; }
+.footer { position: relative; z-index: 10; overflow-x: clip; border-top: 1px solid #e1e1e1; background: #f1f1f1; color: #636363; font-size: 14px; line-height: 20px; }
 .inner { max-width: 1280px; margin: 0 auto; padding: 56px 24px; }
 .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 40px; }
 .brand { grid-column: span 2; }

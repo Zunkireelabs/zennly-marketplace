@@ -17,21 +17,23 @@ afterEach(() => {
 });
 
 describe("POST /api/leads", () => {
-  it("answers 503 until Book Spa is configured", async () => {
-    vi.stubEnv("BOOK_SPA_FUNCTIONS_URL", "");
+  it("answers 503 until EdgeX or email is configured", async () => {
+    vi.stubEnv("EDGEX_API_KEY", "");
+    vi.stubEnv("RESEND_API_KEY", "");
     expect((await POST(post())).status).toBe(503);
   });
-  it("passes the form on with the secret", async () => {
-    vi.stubEnv("BOOK_SPA_FUNCTIONS_URL", "http://fn");
-    vi.stubEnv("BOOK_SPA_MARKETPLACE_SECRET", "s");
+  it.each([["demo", "book-a-call"], ["trial", "try-for-free"], ["contact", "contact-us"]])("sends the %s form to EdgeX with the key", async (form, slug) => {
+    vi.stubEnv("EDGEX_API_KEY", "k");
+    vi.stubEnv("RESEND_API_KEY", "");
     const fetched = vi.fn().mockResolvedValue(new Response("{}"));
     vi.stubGlobal("fetch", fetched);
-    expect((await POST(post({ "x-forwarded-for": "1.2.3.4" }))).status).toBe(200);
-    expect(fetched.mock.calls[0][0]).toBe("http://fn/website-lead");
-    expect(fetched.mock.calls[0][1].headers.Authorization).toBe("Bearer s");
+    expect((await POST(post({ "x-forwarded-for": "1.2.3.4" }, { form, full_name: "A" }))).status).toBe(200);
+    expect(fetched.mock.calls[0][0]).toBe(`https://edgex.zunkireelabs.com/api/public/submit/zennly/${slug}`);
+    expect(fetched.mock.calls[0][1].headers.Authorization).toBe("Bearer k");
+    expect(JSON.parse(fetched.mock.calls[0][1].body)).toEqual({ full_name: "A" });
   });
   it("emails the team, and that alone counts as received", async () => {
-    vi.stubEnv("BOOK_SPA_FUNCTIONS_URL", "");
+    vi.stubEnv("EDGEX_API_KEY", "");
     vi.stubEnv("RESEND_API_KEY", "k");
     const fetched = vi.fn().mockResolvedValue(new Response("{}"));
     vi.stubGlobal("fetch", fetched);
@@ -42,7 +44,7 @@ describe("POST /api/leads", () => {
     expect(sent.subject).toBe("New demo request: Lotus");
   });
   it("sends no email for the trial follow-up", async () => {
-    vi.stubEnv("BOOK_SPA_FUNCTIONS_URL", "");
+    vi.stubEnv("EDGEX_API_KEY", "");
     vi.stubEnv("RESEND_API_KEY", "k");
     const fetched = vi.fn();
     vi.stubGlobal("fetch", fetched);

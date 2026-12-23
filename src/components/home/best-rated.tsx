@@ -10,6 +10,7 @@ import type { RailProvider } from "@/lib/home-rails";
 import { DemoPill } from "@/components/ui/demo-pill";
 import { EmptyCard } from "@/components/ui/empty-card";
 import { hasRating } from "@/lib/rating";
+import { SantaPeek } from "@/components/festive/scenes";
 
 const EASE_STANDARD = [0.16, 1, 0.3, 1] as const;
 
@@ -126,6 +127,10 @@ export function BestRated({
       {/* Horizontal scroll rail — same shape as Collections (overflow-x-auto, hidden scrollbar,
           shrink-0 cards) with peek/overflow signaling scrollability, per the StayVista DNA's
           card-rail finding (docs/research/refs/stayvista-design-dna.json). */}
+      {/* phones: Santa leans in beside the first studio card */}
+      <div className="sm:hidden">
+        <SantaPeek />
+      </div>
       <AnimatePresence mode="wait" initial={false}>
         <motion.div
           ref={rail}
