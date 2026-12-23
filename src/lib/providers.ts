@@ -94,6 +94,8 @@ export type Provider = {
   bookBranchId?: string;
   /** ZMKT-141: bookX's Map link for the studio's only branch. Set from the live read; unset for several branches. */
   branchMapsUrl?: string;
+  /** The chosen outlet's "lat,lng", for the map. */
+  branchPin?: string;
 };
 
 export function slugify(name: string): string {

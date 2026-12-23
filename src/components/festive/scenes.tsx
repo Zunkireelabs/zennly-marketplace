@@ -3,6 +3,7 @@
 /* eslint-disable @next/next/no-img-element -- decorative art, nothing for next/image to optimise */
 import { useEffect, useRef, useSyncExternalStore, type CSSProperties } from "react";
 import { usePathname } from "next/navigation";
+import { motion, useReducedMotion } from "framer-motion";
 import { useChristmas } from "./christmas";
 import { isPaused, mountFlight, mountReindeer, mountSanta, mountSnow, subscribePause, togglePause } from "./scene";
 import css from "./scenes.module.css";
@@ -24,6 +25,12 @@ const CARD_SNOW = [
   { style: { left: "51%", top: "-17px", width: "9%", height: "34px" }, wide: true, d: "M4 34C24 28 40 10 66 16S104 0 124 10 158 28 196 34C180 46 160 38 146 42 140 58 128 58 124 44 100 36 84 48 60 42S16 46 4 34Z" },
   { style: { left: "64%", top: "-23px", width: "17%", height: "46px" }, wide: true, d: "M4 32C16 20 28 22 44 10S76 6 96 14 128 8 146 12 184 16 197 26C188 38 172 30 156 33S128 40 112 35 82 34 70 36C66 40 67 48 63 48S60 40 56 40 52 56 47 56 44 42 40 39 14 42 4 32Z" },
   { style: { right: "-11px", top: "-21px", width: "max(130px,17%)", height: "60px" }, d: "M4 28C24 14 48 18 70 10S120 12 146 8 194 10 196 34C197 48 194 58 187 58S180 48 178 40 166 34 160 38 156 50 150 50 145 40 138 36 100 32 78 34 22 40 4 28Z" },
+];
+
+const BOX_SNOW = [
+  { style: { left: "-8px", width: "110px", height: "28px", top: "-18px" }, d: SEARCH_SNOW[0].d },
+  { style: { left: "25%", width: "190px", height: "28px", top: "-18px" }, d: SEARCH_SNOW[1].d },
+  { style: { right: "-8px", width: "120px", height: "28px", top: "-18px" }, d: SEARCH_SNOW[3].d },
 ];
 
 type Clump = { style: CSSProperties; d: string; wide?: boolean };
@@ -77,6 +84,16 @@ export function SearchSnow() {
   );
 }
 
+/** Drifts resting on the top edge of the booking card. Its parent must be `position: relative`. */
+export function BoxSnow() {
+  if (!useChristmas()) return null;
+  return (
+    <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-0">
+      <Clumps shapes={BOX_SNOW} />
+    </div>
+  );
+}
+
 /** Snow on the Curated / Verified / Book card. Its parent must be `position: relative`. */
 export function CardSnow() {
   if (!useChristmas()) return null;
@@ -91,31 +108,53 @@ export function CardSnow() {
   );
 }
 
-function Santa() {
+/** The booking header: a little falling snow, a snow line on its bottom edge and Santa riding along it. */
+export function BookSnow() {
+  const paused = usePaused();
+  if (!useChristmas()) return null;
+  return (
+    <>
+      <div aria-hidden className={css.fill}>
+        <Flakes phone={18} desktop={45} className={css.fill} />
+        <img src="/images/festive/sleigh.webp" alt="" className={css.ride} style={{ animationPlayState: paused ? "paused" : undefined }} />
+        <svg viewBox="0 0 1000 60" preserveAspectRatio="none" className={css.ledge} style={snowy}>
+          <path fill="#fff" d="M0 60V34C70 16 150 32 230 42S400 55 500 52 700 49 790 37 930 18 1000 30V60Z" />
+        </svg>
+      </div>
+      <button type="button" onClick={togglePause} aria-label={paused ? "Play Christmas animations" : "Pause Christmas animations"} className={`${css.pause} ${css.bookPause}`}>
+        <svg viewBox="0 0 16 16" width="12" height="12" fill="currentColor" aria-hidden>
+          <path d={paused ? "M4 1.5v13l10-6.5z" : "M3 2h4v12H3zM9 2h4v12H9z"} />
+        </svg>
+      </button>
+    </>
+  );
+}
+
+function Santa({ inGap }: { inGap?: boolean }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   useEffect(() => mountSanta(canvas.current), []);
   return (
-    <div className={css.peek}>
+    <div className={inGap ? `${css.peek} ${css.inGap}` : css.peek}>
       <canvas ref={canvas} />
     </div>
   );
 }
 
 /** Santa leaning in from the left edge; sits at the boundary where it is placed. */
-export function SantaPeek() {
+export function SantaPeek({ inGap }: { inGap?: boolean }) {
   if (!useChristmas()) return null;
   return (
     <div aria-hidden className={css.edge}>
-      <Santa />
+      <Santa inGap={inGap} />
     </div>
   );
 }
 
-function Reindeer() {
+function Reindeer({ small }: { small?: boolean }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   useEffect(() => mountReindeer(canvas.current), []);
   return (
-    <div aria-hidden className={css.buddy}>
+    <div aria-hidden className={small ? `${css.buddy} ${css.small}` : css.buddy}>
       <canvas ref={canvas} />
       <svg viewBox="0 0 260 60" preserveAspectRatio="none" className={css.mound} style={snowy}>
         <path fill="#fff" d="M0 60C14 44 44 45 70 36S130 41 160 33 226 40 260 60Z" />
@@ -126,6 +165,20 @@ function Reindeer() {
 
 export function BusinessReindeer() {
   return useChristmas() ? <Reindeer /> : null;
+}
+
+/** A small reindeer that slides in from the right edge of a studio page when it is scrolled to (phones and tablets). */
+export function StudioReindeer() {
+  const still = useReducedMotion();
+  if (!useChristmas()) return null;
+  return (
+    // The outer box is what's watched: the shifted one is clipped away until it arrives.
+    <motion.div initial={still ? "in" : "out"} whileInView="in" className="-mx-6 overflow-x-clip lg:hidden">
+      <motion.div variants={{ out: { x: "45%" }, in: { x: 0 } }} transition={{ duration: 0.9, ease: [0.2, 1.3, 0.4, 1] }}>
+        <Reindeer small />
+      </motion.div>
+    </motion.div>
+  );
 }
 
 /** Presents beside the offer card, popping up only while `show` is true. */

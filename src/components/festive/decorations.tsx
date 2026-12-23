@@ -67,13 +67,15 @@ export function FooterParade() {
   );
 }
 
-/** Gifts in the corner of the booking pages. */
-export function BookingGifts() {
+/** The gift pile sliding in at the bottom right: only as wide as the margin beside the content. */
+export function BookingGifts({ className = "xl:block w-[min(240px,calc(50vw-520px))]" }: { className?: string }) {
   if (!useChristmas()) return null;
   return (
-    <div aria-hidden className="pointer-events-none fixed bottom-2 right-2 z-10 hidden items-end lg:flex">
-      {art("wrapped_gift_3d", 56)}
-      {art("wrapped_gift_3d", 92, { transform: "scaleX(-1)" })}
-    </div>
+    <>
+      <style>{`@keyframes xm-arrive{from{transform:translateX(120%)}}
+.xm-arrive{animation:xm-arrive .9s .6s cubic-bezier(.2,1.3,.4,1) backwards}
+@media (prefers-reduced-motion:reduce){.xm-arrive{animation:none}}`}</style>
+      <img aria-hidden src="/images/festive/gifts.webp" alt="" className={`xm-arrive pointer-events-none fixed bottom-2 right-2 z-10 hidden ${className}`} />
+    </>
   );
 }

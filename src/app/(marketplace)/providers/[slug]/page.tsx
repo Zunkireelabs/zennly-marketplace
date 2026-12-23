@@ -27,7 +27,12 @@ import {
 } from "@/components/provider/sections";
 import { RelatedProviders } from "@/components/provider/related-providers";
 import { clampDescription } from "@/lib/seo/description";
-import { sameAsLinks, studioBranches } from "@/lib/studio-branches";
+import { placeFor, sameAsLinks, studioBranches } from "@/lib/studio-branches";
+import { branchFacts } from "@/lib/booking/branch-facts";
+import { fetchLiveServices } from "@/lib/booking/engine-live-services";
+import { SantaPeek, StudioReindeer } from "@/components/festive/scenes";
+import { Snow } from "@/components/festive/snow";
+import { BookingGifts } from "@/components/festive/decorations";
 import { StudioBranchLinks, StudioGuides } from "@/components/provider/studio-guides";
 
 // Rendered on every request: whether a studio takes online bookings (bookX's live switch) must
@@ -84,8 +89,9 @@ async function renderProviderPage(slug: string, timing: ReturnType<typeof startT
   );
   if (availability.state === "live") applyLive(provider, await live);
   // A home-page branch card links here with ?branch=<slug>: every Book button then opens that outlet's booking.
-  const picked = studioBranches[slug]?.find((b) => b.slug === branchSlug)?.id;
-  if (picked) provider.bookBranchId = picked;
+  const branches = studioBranches[slug] ?? [];
+  const picked = branches.find((b) => b.slug === branchSlug);
+  if (picked) provider.bookBranchId = picked.id;
 
   const related = await timing.time("related", () => getRelatedProviders(provider));
 
@@ -120,6 +126,25 @@ async function renderProviderPage(slug: string, timing: ReturnType<typeof startT
       : {}),
   };
 
+  // A several-outlet studio shows the chosen outlet, never one outlet standing in for all. After jsonLd on
+  // purpose: the structured data describes the canonical page, which has no ?branch.
+  if (branches.length > 1) {
+    // The outlet's own page reads bookX the same way (scopeToBranches), so the address shows even with booking switched off.
+    const read = picked && provider.engineProviderId ? await fetchLiveServices(provider.engineProviderId, { scopeToBranches: true }).catch(() => null) : null;
+    const facts = picked ? branchFacts(read?.branchDetails, picked.id) : null;
+    provider.location = placeFor(provider, picked);
+    provider.address = facts?.address ?? (picked ? `${picked.name}, ${picked.city}` : "");
+    const pin = picked?.lat !== undefined && picked.lng !== undefined ? `${picked.lat},${picked.lng}` : undefined;
+    provider.branchPin = pin;
+    provider.branchMapsUrl = facts?.mapsUrl ?? (pin ? `https://www.google.com/maps/search/?api=1&query=${pin}` : undefined);
+    if (picked) {
+      provider.areas = [picked.name];
+      provider.lat = picked.lat;
+      provider.lng = picked.lng;
+      provider.nearby = [];
+    }
+  }
+
   return (
     <ProviderShell provider={provider} availability={availability}>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
@@ -139,16 +164,25 @@ async function renderProviderPage(slug: string, timing: ReturnType<typeof startT
           {/* The sheet: everything after the photo is opaque and above it, so on a phone it slides up
               over the sticky photo (rounded top, overlapping the photo's last 24px). */}
           <div className="relative z-10 -mt-6 rounded-t-3xl bg-background pb-28 lg:mt-0 lg:rounded-none lg:pb-16">
+            <div className="hidden lg:block">
+              <SantaPeek />
+            </div>
             <div className="mx-auto max-w-7xl px-6 lg:pt-4">
               {/* The section tabs span both columns, so the booking card starts below their line. */}
               <TabBar />
               <div className="grid gap-12 lg:grid-cols-[minmax(0,1fr)_380px]">
                 <div className="min-w-0">
                   <Overview provider={provider} />
+                  {/* Phones and tablets: Santa gets his own space here, so he covers no text. */}
+                  <div className="flex h-[72px] flex-col justify-end lg:hidden">
+                    <SantaPeek inGap />
+                  </div>
                   <StudioHistory provider={provider} />
                   <ServicesSection />
                   <LookInside />
                   <ReviewsSection provider={provider} />
+                  {/* Phones and tablets: the reindeer halfway down. Desktop has the gifts. */}
+                  <StudioReindeer />
                   <Amenities provider={provider} />
                   <Location provider={provider} />
                   <Policies provider={provider} />
@@ -173,6 +207,10 @@ async function renderProviderPage(slug: string, timing: ReturnType<typeof startT
         <Footer />
       </div>
       <MobileBookBar />
+      {/* Sparkling snowfall over the whole page; its silver edge keeps it visible on white. */}
+      <Snow />
+      {/* This page's content is wider than the booking pages', so the pile needs a wider screen. */}
+      <BookingGifts className="min-[1440px]:block w-[min(220px,calc(50vw-620px))]" />
     </ProviderShell>
   );
 }

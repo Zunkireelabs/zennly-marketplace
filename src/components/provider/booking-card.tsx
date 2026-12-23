@@ -5,6 +5,7 @@ import { isEngineActive } from "@/lib/booking/engine-flag";
 import { studioCancelText } from "@/lib/booking/cancel-deadline";
 import { branchDirectionsUrl } from "@/lib/directions";
 import { PinIcon, ShieldIcon, StarIcon } from "./icons";
+import { BoxSnow } from "@/components/festive/scenes";
 import { useProviderUi } from "./provider-shell";
 import { Price } from "@/components/ui/price";
 import { DemoPill } from "@/components/ui/demo-pill";
@@ -20,7 +21,8 @@ export function BookingCard() {
   const { provider, availability, selectedServices, totalPrice, totalMinutes, openBooking } = useProviderUi();
 
   return (
-    <div className="rounded-[var(--radius-lg)] border border-border bg-card p-6 text-card-foreground shadow-[var(--shadow-floating)]">
+    <div className="relative rounded-[var(--radius-lg)] border border-border bg-card p-6 text-card-foreground shadow-[var(--shadow-floating)]">
+      <BoxSnow />
       <p className="font-[family-name:var(--font-inter)] text-[11px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">
         {provider.modality} · {provider.location}
       </p>
@@ -104,6 +106,7 @@ export function MobileBookBar() {
   if (availability.state !== "live") return <BookingOffBar availability={availability} />;
   return (
     <div data-bottom-bar className="fixed inset-x-0 bottom-0 z-30 flex min-h-[var(--bottom-bar-h)] items-center justify-between gap-4 border-t border-border bg-background/95 px-5 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur lg:hidden">
+      <BoxSnow />
       <div>
         <p className="text-xs text-muted-foreground">
           {selectedServices.length > 0 ? `${selectedServices.length} selected` : "Starting from"}

@@ -1,4 +1,9 @@
+"use client";
+
 import Image from "next/image";
+import { useSearchParams } from "next/navigation";
+import { placeFor, studioBranches } from "@/lib/studio-branches";
+import { BookSnow } from "@/components/festive/scenes";
 import type { Provider } from "@/lib/providers";
 
 /**
@@ -7,6 +12,8 @@ import type { Provider } from "@/lib/providers";
  * it can paint over the page content below.
  */
 export function BookHero({ provider }: { provider: Provider }) {
+  const id = useSearchParams().get("branch");
+  const branch = studioBranches[provider.slug]?.find((b) => b.id === id);
   return (
     <div className="relative isolate h-28 w-full overflow-hidden sm:h-[170px]">
       <Image src={provider.image} alt="" fill priority sizes="100vw" className="-z-10 object-cover" />
@@ -22,11 +29,12 @@ export function BookHero({ provider }: { provider: Provider }) {
           <div className="min-w-0 text-white">
             <h1 className="truncate text-xl font-semibold sm:text-3xl">{provider.name}</h1>
             <p className="truncate text-sm text-white/85">
-              {provider.modality} · {provider.location}
+              {provider.modality} · {placeFor(provider, branch)}
             </p>
           </div>
         </div>
       </div>
+      <BookSnow />
     </div>
   );
 }
