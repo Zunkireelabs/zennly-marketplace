@@ -461,30 +461,37 @@ export function BookingDrawer() {
 
     setConfirmError(null);
     setSubmitting(true);
-    let reply: { ok?: boolean; booking?: unknown; errorCode?: string } | null = null;
-    try {
-      const res = await fetch("/api/booking/create", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          providerSlug: provider.slug,
-          branchId: engine.selectedBranch.id,
-          serviceId: firstSelectedId,
-          date: activeISO,
-          startTime: `${hh}:${mm}:00`,
-          customerName: forWhom.kind === "other" ? forWhom.name.trim() : bookerName.trim(),
-          customerPhone: bookerPhone.trim(),
-          specialRequests: guest.notes || null,
-          // Same id on every retry of this attempt: book-spa replays it rather than booking twice.
-          clientRequestId: attemptRef.current.key(),
-        }),
-      });
-      reply = await res.json().catch(() => null);
-    } catch {
-      reply = null;
+    const branchId = engine.selectedBranch.id;
+    const send = async (): Promise<{ ok?: boolean; booking?: unknown; errorCode?: string } | null> => {
+      try {
+        const res = await fetch("/api/booking/create", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            providerSlug: provider.slug,
+            branchId,
+            serviceId: firstSelectedId,
+            date: activeISO,
+            startTime: `${hh}:${mm}:00`,
+            customerName: forWhom.kind === "other" ? forWhom.name.trim() : bookerName.trim(),
+            customerPhone: bookerPhone.trim(),
+            specialRequests: guest.notes || null,
+            // Same id on every retry of this attempt: book-spa replays it rather than booking twice.
+            clientRequestId: attemptRef.current.key(),
+          }),
+        });
+        return await res.json().catch(() => null);
+      } catch {
+        return null;
+      }
+    };
+    let reply = await send();
+    let settled = attemptRef.current.settle(reply);
+    // ZMKT-161: refused after a try with no answer. Ask once more with the same id before believing it.
+    if (settled.kind === "check") {
+      reply = await send();
+      settled = attemptRef.current.settle(reply);
     }
-
-    const settled = attemptRef.current.settle(reply);
     setLocked(attemptRef.current.locked());
     setSubmitting(false);
     if (settled.kind === "booked") {

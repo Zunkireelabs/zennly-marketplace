@@ -5,6 +5,7 @@ import {
   changeOrCancelText,
   isOutcomeUnknown,
   noAnswerRetryMessage,
+  provesNotBooked,
   unknownOutcomeMessage,
 } from "./engine-errors";
 
@@ -83,6 +84,24 @@ describe("isOutcomeUnknown (did the booking maybe go through?)", () => {
 
   it.each(BOOKX_CODES)("%s is a definite refusal (nothing was booked)", (code) => {
     expect(isOutcomeUnknown(code)).toBe(false);
+  });
+});
+
+describe("provesNotBooked (ZMKT-161: may a refusal after a try with no answer be believed?)", () => {
+  /** Given before bookX looks for the request id, or settling nothing. Any other listed code must be proof. */
+  const NOT_PROOF = [
+    "UNREACHABLE", "UNEXPECTED_ERROR", "UNAUTHENTICATED", "FORBIDDEN", "INVALID_REQUEST", "INVALID_PHONE", "SERVER_MISCONFIGURED",
+    "ORG_NOT_ENABLED", "BOOKING_UNAVAILABLE", "BOOKING_NOT_LIVE", "UNAUTHORIZED", "METHOD_NOT_ALLOWED", "INVALID_JSON",
+    "MISSING_FIELD", "INVALID_DATE", "RETRY", "IDEMPOTENCY_KEY_CONFLICT",
+    "BOOKING_CANCELLED", // the id DID book; booking-attempt treats it as final on its own
+  ];
+
+  it.each([...new Set([...BOOKX_CODES, ...NOT_PROOF])])("%s is classified", (code) => {
+    expect(provesNotBooked(code)).toBe(!NOT_PROOF.includes(code));
+  });
+
+  it("an unknown or missing code proves nothing", () => {
+    for (const code of ["SOMETHING_NEW_FROM_BOOKX", "constructor", "", null, undefined]) expect(provesNotBooked(code)).toBe(false);
   });
 });
 
