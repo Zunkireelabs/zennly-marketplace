@@ -8,7 +8,6 @@ import { Recommended } from "@/components/home/recommended";
 import { BestRated } from "@/components/home/best-rated";
 import { NewToZennly } from "@/components/home/new-to-zennly";
 import { AllInOne } from "@/components/home/all-in-one";
-import { PromoBanners } from "@/components/home/promo-banners";
 import { Collections } from "@/components/home/collections";
 import { ValueProps } from "@/components/home/value-props";
 import { ProviderPitch } from "@/components/home/provider-pitch";
@@ -89,7 +88,6 @@ export default async function Home() {
         <BestRated {...rails.bestRated} />
         <NewToZennly providers={rails.newToZennly} />
         <AllInOne providers={rails.allInOne} />
-        <PromoBanners />
         <Collections collections={collections} />
         <ValueProps />
         <ProviderPitch />

@@ -196,6 +196,8 @@ const nextConfig: NextConfig = {
       // all root-absolute links), but the feed lives at the root with the other root SEO files
       // (public/feed.xml, see scripts/sync-root-seo-files.mjs).
       { source: "/businesses/feed.xml", destination: "/feed.xml", permanent: true },
+      // ZMKT-167: no referral offer for now. Temporary, the page may come back.
+      { source: "/refer", destination: "/", permanent: false },
       ...marketingRedirects,
       assetRedirect,
     ];
