@@ -5,12 +5,12 @@
 import "server-only";
 import { isDemoListing } from "@/lib/booking/demo-studios";
 import { getNepalToday, isDateInRanges, minutesToTime24, nepalClock, slotRangeForDate, weeklyHoursRows, type BranchHours } from "@/lib/booking/engine-availability";
-import { fetchEngineClosedRanges, fetchEngineStaffByService, type ClosedRange, type EngineTherapist } from "@/lib/booking/engine-data";
+import { fetchEngineClosedRanges, fetchEngineStaffByService, fetchEngineTieredServiceIds, readEnginePersonPrice, type ClosedRange, type EngineTherapist } from "@/lib/booking/engine-data";
 import { readEngineCoupleServiceIds, readEngineOnlineBooking } from "@/lib/booking/engine-data";
 import { areas, branchesIn, serviceKinds, studiosIn } from "@/lib/areas";
 import { isEngineActive } from "@/lib/booking/engine-flag";
 import type { LiveServices } from "@/lib/booking/engine-live-services";
-import { cheapestPrice } from "@/lib/booking/engine-price";
+import { cheapestPrice, needsPersonPrice, rowPrice } from "@/lib/booking/engine-price";
 import { servicesForBranch, type EngineSeed } from "@/lib/booking/engine-shapes";
 import { applyLive, loadLiveServices } from "@/lib/booking/load-provider";
 import { getProviderBookingStatus, isBookable } from "@/lib/booking/studio-status";
@@ -314,7 +314,13 @@ const person = (t: EngineTherapist, ratings: boolean) => ({
   rating: ratings ? t.rating : null,
 });
 
-export type AppTeam = { staffChoice: boolean; services: { serviceId: string; professionals: ReturnType<typeof person>[] }[] };
+export type AppTeam = {
+  staffChoice: boolean;
+  /** ZAPP-37: the picked services whose price depends on who does them; null = couldn't be read. */
+  pricedByPerson: string[] | null;
+  /** price: what that person charges for that service; null = not known. */
+  services: { serviceId: string; professionals: (ReturnType<typeof person> & { price: number | null })[] }[];
+};
 
 export async function appTeam(slug: string, branchId: string, serviceIds: string[]): Promise<AppResult<AppTeam>> {
   const found = await liveStudio(slug);
@@ -325,14 +331,30 @@ export async function appTeam(slug: string, branchId: string, serviceIds: string
   const offered = servicesForBranch(seed, branchId);
   const listed = bookable(live);
   if (!serviceIds.every((id) => offered.some((s) => s.id === id) && listed.some((s) => s.id === id))) return notFound;
-  if (!seed.org.showStaffSelection) return { ok: true, data: { staffChoice: false, services: [] } };
-  const lists = await fetchEngineStaffByService(provider.engineProviderId!, branchId, serviceIds);
+  const [tiered, lists] = await Promise.all([
+    fetchEngineTieredServiceIds(provider.engineProviderId!),
+    seed.org.showStaffSelection ? fetchEngineStaffByService(provider.engineProviderId!, branchId, serviceIds) : null,
+  ]);
+  const pricedByPerson = tiered && serviceIds.filter((id) => tiered.has(id));
+  if (!lists) return { ok: true, data: { staffChoice: false, pricedByPerson, services: [] } };
   if (serviceIds.some((id) => !lists[id])) return unavailable;
-  return {
-    ok: true,
-    data: {
-      staffChoice: true,
-      services: serviceIds.map((id) => ({ serviceId: id, professionals: lists[id]!.map((t) => person(t, seed.org.enableStaffRatings)) })),
-    },
-  };
+  // shortcut: one price read per person on each tiered service, all at once; batch it if a studio's team makes this slow.
+  const services = await Promise.all(
+    serviceIds.map(async (id) => {
+      const priced = {
+        id,
+        priceNpr: listed.find((s) => s.id === id)!.price,
+        isCombo: seed.services.some((s) => s.id === id && s.isCombo),
+        tiered: tiered ? tiered.has(id) : null,
+      };
+      const professionals = await Promise.all(
+        lists[id]!.map(async (t) => {
+          const own = needsPersonPrice(priced) ? await readEnginePersonPrice(id, t.id) : null;
+          return { ...person(t, seed.org.enableStaffRatings), price: rowPrice(priced, t.id, own) };
+        }),
+      );
+      return { serviceId: id, professionals };
+    }),
+  );
+  return { ok: true, data: { staffChoice: true, pricedByPerson, services } };
 }

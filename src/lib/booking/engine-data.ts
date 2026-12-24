@@ -419,6 +419,13 @@ export async function fetchEngineTieredServiceIds(orgSlug: string): Promise<Set<
   return new Set((data as Record<string, unknown>[]).filter((r) => r.price_type === "tiered").map((r) => String(r.id)));
 }
 
+/** bookX's own price for this person, asked now. null = couldn't be read. A server must use this, never the kept one below. */
+export async function readEnginePersonPrice(serviceId: string, therapistId: string): Promise<number | null> {
+  const res = await getEngineClient()?.rpc("service_price_for_therapist", { p_service_id: serviceId, p_therapist_id: therapistId });
+  const value = res && !res.error && res.data !== null ? Number(res.data) : NaN;
+  return Number.isFinite(value) ? value : null;
+}
+
 // shortcut: kept for the tab's life, so a price changed mid-visit shows old until a reload; expire it if that matters.
 const personPrices = new Map<string, Promise<number | null>>();
 
@@ -428,13 +435,10 @@ export function fetchEnginePersonPrice(service: PricedService, therapistId: stri
   const key = `${service.id}:${therapistId}`;
   let price = personPrices.get(key);
   if (!price) {
-    price = (async () => {
-      const res = await getEngineClient()?.rpc("service_price_for_therapist", { p_service_id: service.id, p_therapist_id: therapistId });
-      const value = res && !res.error && res.data !== null ? Number(res.data) : NaN;
-      if (Number.isFinite(value)) return value;
-      personPrices.delete(key); // a failed read is asked again next time
-      return null;
-    })();
+    price = readEnginePersonPrice(service.id, therapistId).then((value) => {
+      if (value === null) personPrices.delete(key); // a failed read is asked again next time
+      return value;
+    });
     personPrices.set(key, price);
   }
   return price;
