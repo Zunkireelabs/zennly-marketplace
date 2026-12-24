@@ -12,6 +12,7 @@ import { isStaffProblemCode, isTimeGoneCode, isVisitSlotCode, nearestFreeTimes, 
 import { computeSoloSlots, getNepalToday, minutesToTime24, timeToMinutes, type SoloDay } from "@/lib/booking/engine-availability";
 import { soloInput, soloStaffFilter } from "@/lib/booking/free-times";
 import { createBookingAttempt } from "@/lib/booking/booking-attempt";
+import { leaveConfirm, matchingTry, sendTry, tryChoices } from "@/lib/booking/booking-try";
 import { readBookedSummary, type BookedSummary } from "@/lib/booking/booked-summary";
 import { clearResume, saveResume } from "@/lib/booking/booking-resume";
 import { bookingErrorMessage, noAnswerRetryMessage } from "@/lib/booking/engine-errors";
@@ -91,6 +92,8 @@ type Flow = {
   confirmError: string | null;
   outcomeUnknown: boolean;
   locked: boolean;
+  /** ZMKT-164: who the locked try was for (true = a guest); null when nothing is locked. */
+  lockedForOther: boolean | null;
   booked: BookedSummary | null;
   submit: (c: Confirmation, forName: string | null) => Promise<void>;
   rememberForLogin: () => void;
@@ -172,7 +175,7 @@ function Inner({ provider, seed, children }: { provider: Provider; seed: EngineS
     const combos = new Set(rules.combos.split(","));
     return limitPicks(parseBookParams(sp, (id) => combos.has(id)), rules.max);
   }, [sp, rules]);
-  const { user, openLogin } = useAuth();
+  const { user, ready, openLogin } = useAuth();
   // A seed that doesn't know the URL's branch is out of date (the branch list changed since it was
   // read): this mount reads the branches from the browser instead, so the branch is found and the
   // Services step doesn't send the customer back to Location, round and round (ZMKT-55).
@@ -302,6 +305,7 @@ function Inner({ provider, seed, children }: { provider: Provider; seed: EngineS
   const [confirmError, setConfirmError] = useState<string | null>(null);
   const [outcomeUnknown, setOutcomeUnknown] = useState(false);
   const [locked, setLocked] = useState(false);
+  const [forOther, setForOther] = useState(false);
   const [booked, setBooked] = useState<BookedSummary | null>(null);
   // ZMKT-84: once the done screen is left, the next booking is a new one and gets Confirm's checks again.
   const pathname = usePathname();
@@ -312,9 +316,33 @@ function Inner({ provider, seed, children }: { provider: Provider; seed: EngineS
   }
   // ZMKT-82: this flow stays mounted after a booking (Back from the done screen), so the next one needs its own id.
   useEffect(() => {
-    if (!pathname.endsWith("/confirm")) attemptRef.current.release();
+    if (!pathname.endsWith("/confirm")) leaveConfirm(attemptRef.current);
   }, [pathname]);
   const studioPhone = selectedBranch?.phone ?? null;
+
+  // ZMKT-164: another account never inherits this one's try, and a lock never follows the customer to other
+  // choices (its note stays). A saved try for the choices on screen is picked up again.
+  /* eslint-disable react-hooks/set-state-in-effect -- follows the URL, the account and localStorage */
+  useEffect(() => {
+    const attempt = attemptRef.current;
+    const otherAccount = Boolean(ready && user && attempt.signedIn(user.id));
+    const choices = !submitting && !booked && pathname.endsWith("/confirm") ? tryChoices(provider.slug, params) : null;
+    const otherChoices = choices !== null && attempt.choose(JSON.stringify(choices));
+    if (otherAccount || otherChoices) {
+      setLocked(false);
+      setOutcomeUnknown(false);
+      setConfirmError(null);
+      setRecoveryFor(null);
+    }
+    if (!ready || !user || !choices || attempt.locked()) return;
+    const saved = matchingTry(choices, user.id);
+    if (!saved) return;
+    attempt.resume(saved.requestId);
+    setForOther(saved.forOther);
+    setLocked(true);
+    setConfirmError(null);
+  }, [ready, user, submitting, booked, pathname, provider.slug, params]);
+  /* eslint-enable react-hooks/set-state-in-effect */
 
   // A refused booking whose time went (taken, room or online limit full): the nearest free times for the
   // same choices, once fresh availability has landed. Never raw error text.
@@ -362,9 +390,12 @@ function Inner({ provider, seed, children }: { provider: Provider; seed: EngineS
         openLogin("booking");
         return;
       }
-      if (!selectedBranch || (!service && !multi) || !params.date || !params.time) return;
+      const choices = tryChoices(provider.slug, params);
+      if (!selectedBranch || (!service && !multi) || !choices || !params.date || !params.time) return;
       setConfirmError(null);
       setSubmitting(true);
+      attemptRef.current.choose(JSON.stringify(choices));
+      setForOther(forName !== null);
       const send = async (): Promise<{ ok?: boolean; booking?: unknown; errorCode?: string; rowIndex?: number } | null> => {
         try {
           const res = await fetch("/api/booking/create", {
@@ -393,13 +424,7 @@ function Inner({ provider, seed, children }: { provider: Provider; seed: EngineS
           return null;
         }
       };
-      let reply = await send();
-      let settled = attemptRef.current.settle(reply);
-      // ZMKT-161: refused after a try with no answer. Ask once more with the same id before believing it.
-      if (settled.kind === "check") {
-        reply = await send();
-        settled = attemptRef.current.settle(reply);
-      }
+      const { reply, settled } = await sendTry(attemptRef.current, { ...choices, forOther: forName !== null }, user.id, send);
       setLocked(attemptRef.current.locked());
       setSubmitting(false);
       if (settled.kind === "booked") {
@@ -441,13 +466,15 @@ function Inner({ provider, seed, children }: { provider: Provider; seed: EngineS
           refreshAvailability();
           refreshVisit(); // so bookX's open times are asked again too
         } else setRecoveryFor(null);
-      } else if (settled.kind === "retry") {
-        setConfirmError(noAnswerRetryMessage(studioPhone));
-      } else {
+      } else if (settled.kind === "login") {
+        // The session ran out. Nothing is re-sent by itself: they log in and press Confirm.
+        rememberForLogin();
+        openLogin("booking");
+      } else if (settled.kind === "gave-up") {
         setOutcomeUnknown(true);
       }
     },
-    [user, rememberForLogin, openLogin, selectedBranch, service, params, provider.slug, router, studioPhone, staffMember, staff.withLabel, go, refreshAvailability, availabilityVersion, loadTherapists, multi, visit, refreshVisit]
+    [user, rememberForLogin, openLogin, selectedBranch, service, params, provider.slug, router, staffMember, staff.withLabel, go, refreshAvailability, availabilityVersion, loadTherapists, multi, visit, refreshVisit]
   );
 
   const value: Flow = {
@@ -468,9 +495,11 @@ function Inner({ provider, seed, children }: { provider: Provider; seed: EngineS
     maxISO,
     studioPhone,
     submitting,
-    confirmError,
+    // Locked with nothing in flight = one send had no answer (or a saved try was picked up).
+    confirmError: locked && !submitting ? noAnswerRetryMessage(studioPhone) : confirmError,
     outcomeUnknown,
     locked,
+    lockedForOther: locked ? forOther : null,
     booked,
     submit,
     rememberForLogin,
