@@ -230,3 +230,25 @@ describe("ZMKT-161: after a try with no answer, only a confirmed refusal unlocks
     expect(attempt.key()).not.toBe(first);
   });
 });
+
+describe("ZMKT-164: a saved try and a change of account", () => {
+  it("resume: the saved id, locked, one more send allowed", () => {
+    const attempt = createBookingAttempt(ids());
+    attempt.resume("saved-1");
+    expect(attempt.locked()).toBe(true);
+    expect(attempt.key()).toBe("saved-1");
+    expect(attempt.settle(null).kind).toBe("gave-up");
+  });
+
+  it("a different account drops the id and the lock; the same one, again or after logout, keeps them", () => {
+    const attempt = createBookingAttempt(ids());
+    expect(attempt.signedIn("u1")).toBe(false);
+    const first = attempt.key();
+    attempt.settle(null);
+    expect(attempt.signedIn("u1")).toBe(false);
+    expect(attempt.key()).toBe(first);
+    expect(attempt.signedIn("u2")).toBe(true);
+    expect(attempt.locked()).toBe(false);
+    expect(attempt.key()).not.toBe(first);
+  });
+});

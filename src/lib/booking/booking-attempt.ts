@@ -38,10 +38,16 @@ export type BookingAttempt = {
    * so changed inputs would no longer match what was booked.
    */
   locked(): boolean;
-  /** The customer left the Confirm screen: if the last send booked, start over. Otherwise nothing changes. */
-  release(): void;
+  /** The customer left the Confirm screen: if the last send booked, start over and return its id. Otherwise null. */
+  release(): string | null;
   /** Start over (new booking flow). */
   reset(): void;
+  /** ZMKT-164: carry on a saved try: the same id, as if one send had had no answer. */
+  resume(id: string): void;
+  /** ZMKT-164: who is logged in. A different account starts over (true); logging out changes nothing. */
+  signedIn(userId: string): boolean;
+  /** ZMKT-164: the choices on screen. A lock belongs to the ones that were sent: on others, start over (true). */
+  choose(choices: string): boolean;
 };
 
 export function createBookingAttempt(newId: () => string = () => crypto.randomUUID()): BookingAttempt {
@@ -49,6 +55,8 @@ export function createBookingAttempt(newId: () => string = () => crypto.randomUU
   let noAnswers = 0;
   let checking = false;
   let booked = false;
+  let owner: string | null = null;
+  let chosen: string | null = null;
 
   return {
     key() {
@@ -83,13 +91,33 @@ export function createBookingAttempt(newId: () => string = () => crypto.randomUU
       return noAnswers > 0;
     },
     release() {
-      if (booked) this.reset();
+      if (!booked) return null;
+      const id = this.key();
+      this.reset();
+      return id;
     },
     reset() {
       key = null;
       noAnswers = 0;
       checking = false;
       booked = false;
+    },
+    resume(id) {
+      this.reset();
+      key = id;
+      noAnswers = 1;
+    },
+    signedIn(userId) {
+      const changed = owner !== null && owner !== userId;
+      if (changed) this.reset();
+      owner = userId;
+      return changed;
+    },
+    choose(choices) {
+      const changed = noAnswers > 0 && chosen !== null && chosen !== choices;
+      if (changed) this.reset();
+      chosen = choices;
+      return changed;
     },
   };
 }
