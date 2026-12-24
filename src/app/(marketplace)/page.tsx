@@ -8,12 +8,9 @@ import { Recommended } from "@/components/home/recommended";
 import { BestRated } from "@/components/home/best-rated";
 import { NewToZennly } from "@/components/home/new-to-zennly";
 import { AllInOne } from "@/components/home/all-in-one";
-import { PromoBanners } from "@/components/home/promo-banners";
 import { Collections } from "@/components/home/collections";
 import { ValueProps } from "@/components/home/value-props";
 import { ProviderPitch } from "@/components/home/provider-pitch";
-import { Reviews } from "@/components/home/reviews";
-import { SocialProof } from "@/components/home/social-proof";
 import { getHomeRails } from "@/lib/home-rails";
 import { getCollectionTiles } from "@/lib/collections";
 
@@ -36,7 +33,7 @@ export const metadata: Metadata = {
     siteName: "Zennly",
     url: SITE_URL,
     title: "Zennly: book spas, salons and wellness studios",
-    description: "Curated providers. Real reviews. Book in seconds.",
+    description: "See prices. Pick a time. Book in seconds.",
     locale: "en_NP",
     images: [{ url: `${SITE_URL}/businesses/assets/images/og-default.jpg`, width: 1200, height: 630 }],
   },
@@ -91,12 +88,9 @@ export default async function Home() {
         <BestRated {...rails.bestRated} />
         <NewToZennly providers={rails.newToZennly} />
         <AllInOne providers={rails.allInOne} />
-        <PromoBanners />
         <Collections collections={collections} />
         <ValueProps />
-        <SocialProof />
         <ProviderPitch />
-        <Reviews />
       
 {/* SEOAI:FAQ:START */}<><section className="mx-auto max-w-4xl px-5 py-10"><h2 className="text-2xl font-semibold">Questions</h2><div className="mt-6 flex flex-col gap-3" suppressHydrationWarning dangerouslySetInnerHTML={{ __html: "<details class=\"group rounded-[var(--radius-lg)] border border-border bg-card p-5\"><summary class=\"flex cursor-pointer list-none items-center justify-between gap-4 font-semibold\">What is Zennly and how can it help me?<span aria-hidden=\"true\" class=\"text-muted-foreground transition-transform duration-150 group-open:rotate-45\">+</span></summary><p class=\"mt-3 text-sm leading-relaxed text-muted-foreground\">Zennly is one place to find and book spas, salons and wellness studios near you.</p></details><details class=\"group rounded-[var(--radius-lg)] border border-border bg-card p-5\"><summary class=\"flex cursor-pointer list-none items-center justify-between gap-4 font-semibold\">How can I find a good spa or salon near me on Zennly?<span aria-hidden=\"true\" class=\"text-muted-foreground transition-transform duration-150 group-open:rotate-45\">+</span></summary><p class=\"mt-3 text-sm leading-relaxed text-muted-foreground\">Search your city or area and see the studios close to you. No need to ask around.</p></details><details class=\"group rounded-[var(--radius-lg)] border border-border bg-card p-5\"><summary class=\"flex cursor-pointer list-none items-center justify-between gap-4 font-semibold\">What kind of services and treatments can I book on Zennly?<span aria-hidden=\"true\" class=\"text-muted-foreground transition-transform duration-150 group-open:rotate-45\">+</span></summary><p class=\"mt-3 text-sm leading-relaxed text-muted-foreground\">Massage, lashes and brows, skincare, sauna and more.</p></details><details class=\"group rounded-[var(--radius-lg)] border border-border bg-card p-5\"><summary class=\"flex cursor-pointer list-none items-center justify-between gap-4 font-semibold\">How do I book an appointment at a spa or salon on Zennly?<span aria-hidden=\"true\" class=\"text-muted-foreground transition-transform duration-150 group-open:rotate-45\">+</span></summary><p class=\"mt-3 text-sm leading-relaxed text-muted-foreground\">Pick a studio, choose your service and a time that suits you, and confirm.</p></details><details class=\"group rounded-[var(--radius-lg)] border border-border bg-card p-5\"><summary class=\"flex cursor-pointer list-none items-center justify-between gap-4 font-semibold\">What can I do if the time slot I want is already taken?<span aria-hidden=\"true\" class=\"text-muted-foreground transition-transform duration-150 group-open:rotate-45\">+</span></summary><p class=\"mt-3 text-sm leading-relaxed text-muted-foreground\">Choose another slot, or look at other studios nearby.</p></details><details class=\"group rounded-[var(--radius-lg)] border border-border bg-card p-5\"><summary class=\"flex cursor-pointer list-none items-center justify-between gap-4 font-semibold\">Can I book an appointment for my family, partner or a friend?<span aria-hidden=\"true\" class=\"text-muted-foreground transition-transform duration-150 group-open:rotate-45\">+</span></summary><p class=\"mt-3 text-sm leading-relaxed text-muted-foreground\">Yes. You can book for your mom, your partner or a friend, even as a surprise.</p></details>" }} /></section><script type="application/ld+json" suppressHydrationWarning dangerouslySetInnerHTML={{ __html: "{\"@type\":\"FAQPage\",\"@context\":\"https://schema.org\",\"mainEntity\":[{\"name\":\"What is Zennly and how can it help me?\",\"@type\":\"Question\",\"acceptedAnswer\":{\"text\":\"Zennly is one place to find and book spas, salons and wellness studios near you.\",\"@type\":\"Answer\"}},{\"name\":\"How can I find a good spa or salon near me on Zennly?\",\"@type\":\"Question\",\"acceptedAnswer\":{\"text\":\"Search your city or area and see the studios close to you. No need to ask around.\",\"@type\":\"Answer\"}},{\"name\":\"What kind of services and treatments can I book on Zennly?\",\"@type\":\"Question\",\"acceptedAnswer\":{\"text\":\"Massage, lashes and brows, skincare, sauna and more.\",\"@type\":\"Answer\"}},{\"name\":\"How do I book an appointment at a spa or salon on Zennly?\",\"@type\":\"Question\",\"acceptedAnswer\":{\"text\":\"Pick a studio, choose your service and a time that suits you, and confirm.\",\"@type\":\"Answer\"}},{\"name\":\"What can I do if the time slot I want is already taken?\",\"@type\":\"Question\",\"acceptedAnswer\":{\"text\":\"Choose another slot, or look at other studios nearby.\",\"@type\":\"Answer\"}},{\"name\":\"Can I book an appointment for my family, partner or a friend?\",\"@type\":\"Question\",\"acceptedAnswer\":{\"text\":\"Yes. You can book for your mom, your partner or a friend, even as a surprise.\",\"@type\":\"Answer\"}}]}" }} /></>{/* SEOAI:FAQ:END */}
 </main>

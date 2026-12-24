@@ -7,7 +7,6 @@ const LOGO = "/images/brand/zennly-logo.png";
 
 const MENU = [
   { label: "Find a studio", href: "/search" },
-  { label: "Collections", href: "/collections/recovery-rituals" },
   { label: "Blogs", href: "/blogs" },
   { label: "For Businesses", href: "/businesses" },
 ];

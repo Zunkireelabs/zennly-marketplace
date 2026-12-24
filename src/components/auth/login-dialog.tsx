@@ -196,7 +196,7 @@ function LoginForm({
             Time for stillness.
           </p>
           <p className="mt-3 text-sm leading-relaxed text-white/80">
-            Curated studios. Real reviews. Book in seconds.
+            See prices. Pick a time. Book in seconds.
           </p>
         </div>
       </aside>

@@ -1,6 +1,5 @@
 "use client";
 
-/* eslint-disable @next/next/no-img-element -- decorative art, nothing for next/image to optimise */
 import { useEffect, useRef, useSyncExternalStore, type CSSProperties } from "react";
 import { usePathname } from "next/navigation";
 import { motion, useReducedMotion } from "framer-motion";
@@ -156,20 +155,6 @@ export function StudioReindeer() {
         <Reindeer small />
       </motion.div>
     </motion.div>
-  );
-}
-
-/** Presents beside the offer card, popping up only while `show` is true. */
-export function OfferGifts({ show }: { show: boolean }) {
-  const paused = usePaused();
-  if (!useChristmas()) return null;
-  return (
-    <div aria-hidden className={show ? `${css.gifts} ${css.on}` : css.gifts}>
-      <img src="/images/festive/gifts.webp" alt="" style={{ animationPlayState: paused ? "paused" : undefined }} />
-      <svg viewBox="0 0 400 60" preserveAspectRatio="none" style={snowy}>
-        <path fill="#fff" d="M0 60C30 46 70 51 104 42S150 48 186 40 236 46 270 44 340 54 400 60Z" />
-      </svg>
-    </div>
   );
 }
 

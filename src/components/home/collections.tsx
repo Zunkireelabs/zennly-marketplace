@@ -28,6 +28,8 @@ export function Collections({ collections }: { collections: CollectionTile[] }) 
     [collections],
   );
 
+  if (!collections.length) return null;
+
   return (
     <section className="mx-auto max-w-7xl px-6 pt-16">
       {/* Typography matched to DiscoveryRow's "Your Mood" / BestRated's title so all curated-rail
