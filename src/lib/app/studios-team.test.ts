@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Provider, Service } from "@/lib/providers";
 
 /* ZAPP-37: the team answer's prices. Only bookX's client is faked, so the real reads run. */
@@ -22,16 +22,18 @@ import { loadLiveServices } from "@/lib/booking/load-provider";
 import { appTeam } from "./studios";
 
 const service = (id: string, price: number): Service => ({ id, name: id, category: "Massage", durations: [60], price, description: "" });
-const services = [service("tiered", 800), service("normal", 500), service("combo", 900)];
+const services = [service("tiered", 800), service("normal", 500), service("combo", 900), service("unpriced", 0)];
 
 let staffChoice: boolean;
 /** What bookX says: a person's price by id, or an error. */
 let prices: Record<string, unknown>;
 let tieredFails: boolean;
+let enableStaffRatings: boolean;
 
 beforeEach(() => {
   staffChoice = true;
   tieredFails = false;
+  enableStaffRatings = false;
   // "junior" has no level: bookX's function answers the normal price.
   prices = { senior: 1600, junior: 800 };
   vi.mocked(loadLiveServices).mockImplementation(async () => ({
@@ -41,7 +43,7 @@ beforeEach(() => {
     branchHours: null,
     branchDetails: [],
     seed: {
-      org: { showStaffSelection: staffChoice, enableStaffRatings: false },
+      org: { showStaffSelection: staffChoice, enableStaffRatings },
       branches: [{ id: "b" }],
       excludedByBranch: {},
       services: services.map((s) => ({ id: s.id, category: s.category, isCombo: s.id === "combo" })),
@@ -53,9 +55,9 @@ beforeEach(() => {
   rpc.mockReset().mockImplementation(async (fn: string, args: { p_therapist_id?: string }) => {
     if (fn === "public_get_bookable_services") {
       if (tieredFails) return { data: null, error: { message: "down" } };
-      return { data: services.map((s) => ({ id: s.id, price_type: s.id === "normal" ? "fixed" : "tiered" })), error: null };
+      return { data: services.map((s) => ({ id: s.id, price_type: s.id === "normal" || s.id === "unpriced" ? "fixed" : "tiered" })), error: null };
     }
-    if (fn === "public_get_bookable_therapists") return { data: [{ id: "senior", name: "S" }, { id: "junior", name: "J" }], error: null };
+    if (fn === "public_get_bookable_therapists") return { data: [{ id: "senior", name: "S", position: "Lead", photo_url: "s.jpg", rating: 4.5 }, { id: "junior", name: "J" }], error: null };
     const value = prices[args.p_therapist_id!];
     return value instanceof Error ? { data: null, error: value } : { data: value, error: null };
   });
@@ -105,9 +107,42 @@ describe("the team's prices (ZAPP-37)", () => {
     expect(await pricesOf("tiered")).toEqual([null, 800]);
   });
 
-  it("a price of 0 or a text number is taken as the website takes it", async () => {
+  it("a read that throws: not read, and the people are still there", async () => {
+    const answer = rpc.getMockImplementation()!;
+    rpc.mockImplementation((fn: string, args: object) => (fn === "public_get_bookable_therapists" ? answer(fn, args) : Promise.reject(new Error("boom"))));
+    const data = await team("tiered");
+    expect(data.pricedByPerson).toBeNull();
+    expect(data.services[0].professionals.map((p) => p.price)).toEqual([null, null]);
+  });
+
+  it("one price read that throws: only that one is null", async () => {
+    const answer = rpc.getMockImplementation()!;
+    rpc.mockImplementation((fn: string, args: { p_therapist_id?: string }) =>
+      args.p_therapist_id === "senior" ? Promise.reject(new Error("boom")) : answer(fn, args),
+    );
+    expect(await pricesOf("tiered")).toEqual([null, 800]);
+  });
+
+  it("a text number is read as one; 0 means no price, for a tiered person and a normal service", async () => {
     prices = { senior: "1600.00", junior: 0 };
-    expect(await pricesOf("tiered")).toEqual([1600, 0]);
+    expect(await pricesOf("tiered")).toEqual([1600, null]);
+    expect(await pricesOf("unpriced")).toEqual([null, null]);
+  });
+
+  it("every field the answer had before is unchanged", async () => {
+    enableStaffRatings = true;
+    expect(await team("tiered")).toMatchObject({
+      staffChoice: true,
+      services: [
+        {
+          serviceId: "tiered",
+          professionals: [
+            { id: "senior", name: "S", position: "Lead", photoUrl: "s.jpg", experienceYears: null, bio: null, rating: 4.5 },
+            { id: "junior", name: "J", position: null, photoUrl: null, experienceYears: null, bio: null, rating: null },
+          ],
+        },
+      ],
+    });
   });
 
   it("a changed price shows on the next call, while the website keeps the one it read", async () => {
@@ -117,5 +152,40 @@ describe("the team's prices (ZAPP-37)", () => {
     prices.senior = 2000;
     expect(await pricesOf("tiered")).toEqual([2000, 800]);
     await expect(fetchEnginePersonPrice(website, "senior")).resolves.toBe(1600);
+  });
+});
+
+describe("a price read that doesn't answer (ZAPP-37)", () => {
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => vi.useRealTimers());
+
+  /** Holds back one bookX read: it fails after 10 s, long after the route has given up on it. */
+  function stall(which: (fn: string, person?: string) => boolean) {
+    const answer = rpc.getMockImplementation()!;
+    rpc.mockImplementation((fn: string, args: { p_therapist_id?: string }) =>
+      which(fn, args.p_therapist_id) ? new Promise((_, reject) => setTimeout(reject, 10_000, new Error("late"))) : answer(fn, args),
+    );
+  }
+  async function within5s(...ids: string[]) {
+    let data: Awaited<ReturnType<typeof team>> | undefined;
+    void team(...ids).then((d) => (data = d));
+    await vi.advanceTimersByTimeAsync(5000);
+    const got = data;
+    await vi.advanceTimersByTimeAsync(10_000); // the late failure arrives: it must not go unhandled
+    return got;
+  }
+  const namedPrices = (data: Awaited<ReturnType<typeof team>> | undefined) =>
+    data?.services.flatMap((s) => s.professionals.map((p) => p.price));
+
+  it("the tiered list: the people are there, pricedByPerson and their prices null", async () => {
+    stall((fn) => fn === "public_get_bookable_services");
+    const data = await within5s("tiered", "normal");
+    expect(data?.pricedByPerson).toBeNull();
+    expect(namedPrices(data)).toEqual([null, null, null, null]);
+  });
+
+  it("one person's price: only that one is null", async () => {
+    stall((fn, person) => fn === "service_price_for_therapist" && person === "senior");
+    expect(namedPrices(await within5s("tiered"))).toEqual([null, 800]);
   });
 });

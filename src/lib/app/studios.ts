@@ -314,6 +314,22 @@ const person = (t: EngineTherapist, ratings: boolean) => ({
   rating: ratings ? t.rating : null,
 });
 
+/** ZAPP-37: the app gives up on an answer after 8 s, so a price read gets less than the engine client's own limit. */
+const PRICE_READ_MS = 2500;
+
+/** fetchJsonWithin's deadline, for a read made through the client. Too slow or thrown = not read (null). */
+async function within<T>(read: Promise<T | null>): Promise<T | null> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<null>((resolve) => {
+    timer = setTimeout(resolve, PRICE_READ_MS, null);
+  });
+  try {
+    return await Promise.race([read.catch(() => null), late]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 export type AppTeam = {
   staffChoice: boolean;
   /** ZAPP-37: the picked services whose price depends on who does them; null = couldn't be read. */
@@ -332,7 +348,7 @@ export async function appTeam(slug: string, branchId: string, serviceIds: string
   const listed = bookable(live);
   if (!serviceIds.every((id) => offered.some((s) => s.id === id) && listed.some((s) => s.id === id))) return notFound;
   const [tiered, lists] = await Promise.all([
-    fetchEngineTieredServiceIds(provider.engineProviderId!),
+    within(fetchEngineTieredServiceIds(provider.engineProviderId!)),
     seed.org.showStaffSelection ? fetchEngineStaffByService(provider.engineProviderId!, branchId, serviceIds) : null,
   ]);
   const pricedByPerson = tiered && serviceIds.filter((id) => tiered.has(id));
@@ -349,8 +365,9 @@ export async function appTeam(slug: string, branchId: string, serviceIds: string
       };
       const professionals = await Promise.all(
         lists[id]!.map(async (t) => {
-          const own = needsPersonPrice(priced) ? await readEnginePersonPrice(id, t.id) : null;
-          return { ...person(t, seed.org.enableStaffRatings), price: rowPrice(priced, t.id, own) };
+          const own = needsPersonPrice(priced) ? await within(readEnginePersonPrice(id, t.id)) : null;
+          const theirs = rowPrice(priced, t.id, own);
+          return { ...person(t, seed.org.enableStaffRatings), price: theirs === null ? null : price(theirs) };
         }),
       );
       return { serviceId: id, professionals };
