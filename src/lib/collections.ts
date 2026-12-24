@@ -8,7 +8,8 @@ import { getProviders } from "./providers-data";
  * Collections for the homepage tiles and /collections/[slug]. A collection is a titled, ordered
  * list of providers plus editorial copy (docs/PRODUCT_CONTEXT.md §3). Rows live in the
  * `collections` and `collection_providers` tables; provider data always comes from
- * providers-data.ts. Until DATABASE_URL is set, falls back to collections-seed.ts.
+ * providers-data.ts. Until DATABASE_URL is set, falls back to collections-seed.ts. A collection
+ * with no studio that getProviders() returns does not exist: no tile, no slug, no page.
  */
 
 /** What the homepage tile needs. */
@@ -49,9 +50,17 @@ async function loadRows(): Promise<Row[]> {
   }));
 }
 
+async function loadCollections(): Promise<Collection[]> {
+  const [rows, providers] = await Promise.all([loadRows(), getProviders()]);
+  const bySlug = new Map(providers.map((p) => [p.slug, p]));
+  return rows.flatMap(({ memberSlugs, ...rest }) => {
+    const members = memberSlugs.flatMap((s) => bySlug.get(s) ?? []);
+    return members.length ? [{ ...rest, providers: members }] : [];
+  });
+}
+
 export async function getCollectionTiles(): Promise<CollectionTile[]> {
-  const rows = await loadRows();
-  return rows.map((c) => ({
+  return (await loadCollections()).map((c) => ({
     slug: c.slug,
     label: c.label,
     title: c.title,
@@ -63,20 +72,9 @@ export async function getCollectionTiles(): Promise<CollectionTile[]> {
 }
 
 export async function getCollectionSlugs(): Promise<string[]> {
-  return (await loadRows()).map((c) => c.slug);
+  return (await loadCollections()).map((c) => c.slug);
 }
 
 export async function getCollection(slug: string): Promise<Collection | undefined> {
-  const row = (await loadRows()).find((c) => c.slug === slug);
-  if (!row) return undefined;
-
-  const bySlug = new Map((await getProviders()).map((p) => [p.slug, p]));
-  const { memberSlugs, ...rest } = row;
-  return {
-    ...rest,
-    providers: memberSlugs.flatMap((s) => {
-      const p = bySlug.get(s);
-      return p ? [p] : [];
-    }),
-  };
+  return (await loadCollections()).find((c) => c.slug === slug);
 }

@@ -155,7 +155,7 @@ export function Hero({ destinations, searchIndex }: { destinations: Destination[
             Stillness
           </h1>
           <p className="text-sm text-white/85 sm:text-base">
-            Curated providers. Real reviews. Book in seconds.
+            See prices. Pick a time. Book in seconds.
           </p>
         </div>
       </motion.div>

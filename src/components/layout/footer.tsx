@@ -7,7 +7,7 @@ import css from "./footer.module.css";
 
 // Every footer link goes somewhere real: a "#" link is a dead end for visitors and gives search
 // engines nothing to follow. Discover links open a search for that kind of treatment (free-text
-// "what"), Recovery has its own collection. Careers is not listed until there is a page for it.
+// "what"). Careers is not listed until there is a page for it.
 const FOOTER_COLUMNS = [
   {
     title: "Discover",
@@ -15,7 +15,6 @@ const FOOTER_COLUMNS = [
       { label: "Massage", href: "/search?what=Massage" },
       { label: "Facials", href: "/search?what=Facial" },
       { label: "Yoga & Movement", href: "/search?what=Yoga" },
-      { label: "Recovery", href: "/collections/recovery-rituals" },
     ],
   },
   {

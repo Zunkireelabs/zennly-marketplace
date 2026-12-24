@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("server-only", () => ({}));
 vi.mock("next/image", () => ({ default: () => null }));
 vi.mock("next/link", () => ({ default: ({ href, children, ...r }: { href: string; children: React.ReactNode }) => <a href={href} {...r}>{children}</a> }));
+vi.mock("@/components/ui/squeeze-carousel", () => ({ SqueezeCarousel: () => null }));
 vi.mock("@/components/ui/rail-arrows", () => ({ RailArrows: () => null }));
 vi.mock("framer-motion", () => {
   const motion = new Proxy({}, { get: () => ({ children }: { children: React.ReactNode }) => <div>{children}</div> });
@@ -16,6 +17,7 @@ import { AllInOne } from "./all-in-one";
 import { DiscoveryRow } from "./discovery-row";
 import { BestRated, filterRail } from "./best-rated";
 import { NoStudios } from "./no-studios";
+import { Collections } from "./collections";
 
 const rail = (name: string) => ({
   slug: name, name, location: "Thamel, Kathmandu", modality: "Massage", modalities: ["Massage"], rating: 4.5, tone: "#ccc", image: "", isRecommended: true,
@@ -25,6 +27,7 @@ describe("a rail with no studios renders nothing at all", () => {
   it("Recommended", () => expect(renderToStaticMarkup(<Recommended providers={[]} />)).toBe(""));
   it("NewToZennly", () => expect(renderToStaticMarkup(<NewToZennly providers={[]} />)).toBe(""));
   it("AllInOne", () => expect(renderToStaticMarkup(<AllInOne providers={[]} />)).toBe(""));
+  it("Collections", () => expect(renderToStaticMarkup(<Collections collections={[]} />)).toBe(""));
   it("Your Mood with no mood", () => expect(renderToStaticMarkup(<DiscoveryRow intents={[]} />)).toBe(""));
   it("Every Studio, Every City with no studios", () =>
     expect(renderToStaticMarkup(<BestRated providers={[]} modalities={["All"]} locations={["All"]} />)).toBe(""));

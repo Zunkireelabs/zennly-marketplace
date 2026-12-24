@@ -18,6 +18,8 @@ export function PromoBanners() {
   const reduceMotion = useReducedMotion();
   const [index, setIndex] = useState(0);
   const banner = promoBanners[index];
+  // One banner has nothing to swipe to, and a mouse drag on it would end as a click on its link.
+  const swipeable = !reduceMotion && promoBanners.length > 1;
 
   const goTo = (next: number) => {
     setIndex(((next % promoBanners.length) + promoBanners.length) % promoBanners.length);
@@ -39,7 +41,7 @@ export function PromoBanners() {
           <MotionLink
             key={banner.headline}
             href={banner.href}
-            drag={reduceMotion ? false : "x"}
+            drag={swipeable ? "x" : false}
             dragConstraints={{ left: 0, right: 0 }}
             dragElastic={0.4}
             onDragEnd={(_, info) => {
@@ -50,7 +52,7 @@ export function PromoBanners() {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.35, ease: EASE_STANDARD }}
-            className="group flex cursor-grab flex-col gap-5 p-5 pb-12 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-background active:cursor-grabbing sm:min-h-[200px] sm:flex-row sm:items-center sm:gap-8 sm:p-6 lg:px-8"
+            className={`group flex flex-col gap-5 p-5 pb-12 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-background sm:min-h-[200px] sm:flex-row sm:items-center sm:gap-8 sm:p-6 lg:px-8 ${swipeable ? "cursor-grab active:cursor-grabbing" : ""}`}
           >
             <span className="relative block h-32 w-full shrink-0 overflow-hidden rounded-[var(--radius-md)] sm:h-40 sm:w-40 lg:w-48">
               <Image
