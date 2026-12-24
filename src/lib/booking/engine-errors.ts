@@ -105,6 +105,26 @@ export function isOutcomeUnknown(errorCode: string | undefined | null): boolean 
   return !errorCode || OUTCOME_UNKNOWN.has(errorCode);
 }
 
+/**
+ * Refusals bookX gives only AFTER looking for a booking with the same request id, so they say this id
+ * has not booked. Our route's and the Edge Functions' own codes come before that look, and RETRY and
+ * IDEMPOTENCY_KEY_CONFLICT settle nothing: they are left out, and so is any code we don't know.
+ */
+const PROVES_NOT_BOOKED = new Set([
+  "LOCATION_INACTIVE", "INVALID_BRANCH", "SERVICE_NOT_AT_LOCATION", "INVALID_SERVICE", "INVALID_TIME", "NO_CONTACT_INFO",
+  "BRANCH_CLOSED", "OUTSIDE_OPENING_HOURS", "CLOSED_DATE", "IN_THE_PAST", "BRANCH_ADVANCE_BOOKING_WINDOW", "BOOKING_CROSSES_MIDNIGHT",
+  "INVALID_ROOM", "ROOM_INACTIVE", "ROOM_FULL", "ROOMS_FULL", "THERAPIST_CONFLICT", "BRANCH_ONLINE_CAPACITY",
+  "INVALID_THERAPIST", "THERAPIST_NOT_FOUND", "THERAPIST_INACTIVE", "THERAPIST_ABSENT", "THERAPIST_CHECKED_OUT",
+  "THERAPIST_NOT_ELIGIBLE", "THERAPIST_NOT_ONLINE", "ON_LEAVE", "OVERLAP", "BLOCKED", "ON_BREAK", "OFF_SHIFT", "OTHER_BRANCH",
+  "OVERRIDE_NOT_ALLOWED", "INVALID_GENDER_PREFERENCE",
+  "ANY_CAPACITY_FULL", "TOO_MANY_SERVICES", "MULTI_SERVICE_OFF", "COMBO_NOT_ALONE", "COUPLE_NOT_ALONE", "NO_SERVICES",
+]);
+
+/** Whether a refusal proves the request id has not booked. Matters only after a try with no answer. */
+export function provesNotBooked(errorCode: string | undefined | null): boolean {
+  return Boolean(errorCode && PROVES_NOT_BOOKED.has(errorCode));
+}
+
 /** Maps a refusal code to plain text. The server's own `message` is deliberately ignored. */
 export function bookingErrorMessage(errorCode: string | undefined | null): string {
   if (errorCode && Object.prototype.hasOwnProperty.call(MESSAGES, errorCode)) return MESSAGES[errorCode];
