@@ -365,34 +365,41 @@ function Inner({ provider, seed, children }: { provider: Provider; seed: EngineS
       if (!selectedBranch || (!service && !multi) || !params.date || !params.time) return;
       setConfirmError(null);
       setSubmitting(true);
-      let reply: { ok?: boolean; booking?: unknown; errorCode?: string; rowIndex?: number } | null = null;
-      try {
-        const res = await fetch("/api/booking/create", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            providerSlug: provider.slug,
-            branchId: selectedBranch.id,
-            // ZMKT-87: several services go as rows, in pick order. One service is today's request.
-            ...(multi ? { rows: visit.rows.map((r) => ({ serviceId: r.serviceId, therapistId: r.personId })) } : { serviceId: service!.id }),
-            date: params.date,
-            startTime: `${params.time}:00`,
-            customerName: forName ?? c.name.trim(),
-            customerPhone: c.phone.trim(),
-            customerCountry: c.country,
-            forSomeoneElse: forName !== null,
-            specialRequests: c.notes || null,
-            // A named professional only; "any" (or no choice) sends nothing and the studio assigns.
-            therapistIds: !multi && staffMember ? [staffMember.id] : null,
-            // Same id on every retry of this attempt: the studio's system replays it rather than booking twice.
-            clientRequestId: attemptRef.current.key(),
-          }),
-        });
-        reply = await res.json().catch(() => null);
-      } catch {
-        reply = null;
+      const send = async (): Promise<{ ok?: boolean; booking?: unknown; errorCode?: string; rowIndex?: number } | null> => {
+        try {
+          const res = await fetch("/api/booking/create", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              providerSlug: provider.slug,
+              branchId: selectedBranch.id,
+              // ZMKT-87: several services go as rows, in pick order. One service is today's request.
+              ...(multi ? { rows: visit.rows.map((r) => ({ serviceId: r.serviceId, therapistId: r.personId })) } : { serviceId: service!.id }),
+              date: params.date,
+              startTime: `${params.time}:00`,
+              customerName: forName ?? c.name.trim(),
+              customerPhone: c.phone.trim(),
+              customerCountry: c.country,
+              forSomeoneElse: forName !== null,
+              specialRequests: c.notes || null,
+              // A named professional only; "any" (or no choice) sends nothing and the studio assigns.
+              therapistIds: !multi && staffMember ? [staffMember.id] : null,
+              // Same id on every retry of this attempt: the studio's system replays it rather than booking twice.
+              clientRequestId: attemptRef.current.key(),
+            }),
+          });
+          return await res.json().catch(() => null);
+        } catch {
+          return null;
+        }
+      };
+      let reply = await send();
+      let settled = attemptRef.current.settle(reply);
+      // ZMKT-161: refused after a try with no answer. Ask once more with the same id before believing it.
+      if (settled.kind === "check") {
+        reply = await send();
+        settled = attemptRef.current.settle(reply);
       }
-      const settled = attemptRef.current.settle(reply);
       setLocked(attemptRef.current.locked());
       setSubmitting(false);
       if (settled.kind === "booked") {
