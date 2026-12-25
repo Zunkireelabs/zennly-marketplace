@@ -3,7 +3,7 @@
   "h1": "Salon appointment app in Nepal: let clients book online, 24 hours a day",
   "description": "Let clients book by branch, service and stylist online. A salon appointment app for Nepal that stops double-bookings and no-shows and records every payment.",
   "published": "2026-10-27",
-  "updated": "2026-10-27",
+  "updated": "2026-12-25",
   "category": "Salons",
   "categoryAnchor": "salons",
   "readTime": "5 min read",
@@ -54,6 +54,10 @@
     {
       "url": "/businesses/solutions/salon",
       "label": "Salon and beauty parlour booking software"
+    },
+    {
+      "url": "/businesses/blog/spa-management-software",
+      "label": "salon and spa software"
     }
   ],
   "keepReading": [
