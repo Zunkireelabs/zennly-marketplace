@@ -18,6 +18,8 @@ body .v2-footer-btn--primary{background:var(--v2-cta); color:#fff !important;}
 body .v2-footer-btn--primary:hover{background:var(--v2-cta-hover);}
 body .v2-footer-btn--ghost{background:var(--v2-cta-soft); color:var(--v2-ink);}
 body .v2-footer-btn--ghost:hover{background:rgba(46,25,25,.10);}
+body .v2-btn,body .v2-footer-btn,body .v2-nav-mega,body .v2-mm__story,body .v2-mm__aside,body .v2-mm__tag,body .demo-card.tf-card,body .demo-card input,body .demo-card select,body .demo-card textarea,body .demo-form__submit,body .tf-close,body .tf-done__tick{border-radius:10px !important;}
+body .v2-site-footer{border-radius:10px 10px 0 0 !important;}
 body .v2-footer-grid--small .v2-footer-link{color:rgba(46,25,25,.86);}
 `;
 
@@ -82,7 +84,7 @@ export function MarketingShell({
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
         <link href={FONTS_HREF} rel="stylesheet" />
-        <link rel="stylesheet" href={marketingPath("/assets/css/tailwind.css?v=47")} />
+        <link rel="stylesheet" href={marketingPath("/assets/css/tailwind.css?v=48")} />
         <style dangerouslySetInnerHTML={{ __html: WHITE_FOOTER_CSS }} />
         {headCss ? <style dangerouslySetInnerHTML={{ __html: headCss }} /> : null}
       </head>

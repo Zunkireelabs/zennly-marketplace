@@ -19,13 +19,13 @@
       ["Staff moving between branches", "Can I schedule a transfer in advance?", "Scheduled transfers with a destination branch and date"],
       ["Prepaid products", "Can it track memberships, packages and gift vouchers?", "Memberships, packages and vouchers with balances and expiry"],
       ["Payroll", "Does it calculate salary and commission per branch?", "Monthly payroll per branch from attendance and bookings"],
-      ["Pricing", "Is the price clear before I commit?", "Quoted per business after a 20-minute demo, within 24 hours"]
+      ["Pricing", "Is the price clear before I commit?", "Yes. Plans from NPR 999 a month per person, listed on the pricing page"]
     ],
     "faq": [
       { "question": "What is the best spa and salon software in Nepal?", "answer": "The best choice depends on whether you run one branch or several. For a single small salon, a simple online diary may be enough. For multi-branch spas and salons that need discount approval, daily reconciliation and staff transfers, Zennly is built for that case." },
       { "question": "How is Zennly different from other Nepal salon software?", "answer": "Zennly focuses on control across branches: booking staff, room and time together, requiring manager approval for discounts with an audit trail, recording each payment by method, and giving the owner one daily report." },
-      { "question": "Is Zennly cheaper than international software like Zenoti or Phorest?", "answer": "Zennly is quoted per business based on branches, team size and features. Ask each vendor for a written quote in the currency you will pay, and compare what is included." },
-      { "question": "Can I try Zennly before I decide?", "answer": "Book a 20-minute demo and you receive a tailored quote within 24 hours." }
+      { "question": "Is Zennly cheaper than international software like Zenoti or Phorest?", "answer": "Zennly publishes its prices: from NPR 999 a month per person, or NPR 5,999 a month per branch with unlimited staff, before VAT. Ask each vendor for a written quote in the currency you will pay, and compare what is included." },
+      { "question": "Can I try Zennly before I decide?", "answer": "Yes. There is a 14-day free trial, with no card needed. Book a 20-minute demo to see it first." }
     ],
     "links": [["/solutions/spa/", "Spa booking software"], ["/solutions/salon/", "Salon and beauty parlour software"], ["/blog/how-to-choose-booking-software-nepal/", "How to choose booking software in Nepal"]]
   },
@@ -49,13 +49,13 @@
       ["Several branches", "Can I see every gym in one report?", "One account and one dashboard for all branches"],
       ["Staff and trainer pay", "Can it calculate trainer commission?", "Monthly payroll with commission per branch"],
       ["Payment gateways", "Which payment methods does it connect to?", "Records cash, card and online payments; ask in the demo about your required methods"],
-      ["Pricing", "Is the price clear before I commit?", "Quoted per business after a 20-minute demo, within 24 hours"]
+      ["Pricing", "Is the price clear before I commit?", "Yes. Plans from NPR 999 a month per person, listed on the pricing page"]
     ],
     "faq": [
       { "question": "What is the best gym software in Nepal?", "answer": "It depends on your gym. If you mainly need member records and fee reminders, a dedicated gym tool may be enough. If you run classes, trainers, packages and more than one branch and want discount approval and daily reconciliation, Zennly is built for that." },
       { "question": "Can Zennly manage gym memberships?", "answer": "Yes. Zennly supports membership tiers with a wallet balance, validity period, top-ups and renewals, plus session packages." },
       { "question": "Does Zennly work for personal trainers and fitness studios?", "answer": "Yes. Trainers, sessions and classes can be scheduled and booked online, with payments recorded per booking." },
-      { "question": "Can I try Zennly before I decide?", "answer": "Book a 20-minute demo and you receive a tailored quote within 24 hours." }
+      { "question": "Can I try Zennly before I decide?", "answer": "Yes. There is a 14-day free trial, with no card needed. Book a 20-minute demo to see it first." }
     ],
     "links": [["/solutions/fitness/", "Gym and fitness booking software"], ["/blog/gym-management-nepal/", "Gym management in Nepal"], ["/features/memberships/", "Membership management"]]
   }

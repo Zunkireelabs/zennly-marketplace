@@ -6,7 +6,8 @@ import { articlePage } from "@/lib/business-blog/template";
 export const dynamicParams = false;
 
 export function generateStaticParams() {
-  return businessPosts().map((post) => ({ slug: post.slug }));
+  // Sami's case study has its own page file, in the case-study design.
+  return businessPosts().filter((post) => post.slug !== "sami-s-brow-and-lashes-case-study").map((post) => ({ slug: post.slug }));
 }
 
 export default async function Page({ params }: { params: Promise<{ slug: string }> }) {
