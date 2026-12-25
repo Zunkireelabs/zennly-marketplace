@@ -5,7 +5,7 @@
    background, radius and layout stay identical everywhere this is used.
    Pages still opt into the pink/mauve gradient variant with
    body.page--pink-cta, same as before. #}
-{% macro ctaBand(heading, subtext="", primaryText="Try a free demo ↗", primaryHref="#try-free", primaryAttrs="data-trial-open", secondaryText="See It Live ↗", secondaryHref="/case-study/", id="") %}
+{% macro ctaBand(heading, subtext="", primaryText="Book a demo ↗", primaryHref="#try-free", primaryAttrs="data-trial-open", secondaryText="See It Live ↗", secondaryHref="/case-study/", id="") %}
 <section class="bottom-cta"{% if id %} id="{{ id }}"{% endif %}>
   <div class="bottom-cta__card bottom-cta__card--banner reveal">
     <h2 class="bottom-cta__h2">{{ heading }}</h2>

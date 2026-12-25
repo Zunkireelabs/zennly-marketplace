@@ -43,6 +43,24 @@ describe("POST /api/leads", () => {
     expect(sent.to).toEqual(["info@zennly.io", "info@zunkireelabs.com"]);
     expect(sent.subject).toBe("New demo request: Lotus");
   });
+  it("thanks the person who booked a demo, once, with no typed link in it", async () => {
+    vi.stubEnv("EDGEX_API_KEY", "");
+    vi.stubEnv("RESEND_API_KEY", "k");
+    const fetched = vi.fn().mockImplementation(async () => new Response("{}"));
+    vi.stubGlobal("fetch", fetched);
+    const lead = { form: "demo", full_name: "http://spam.example", email: "b@example.com" };
+    await POST(post({ "x-forwarded-for": "9.9.9.9" }, lead));
+    await POST(post({ "x-forwarded-for": "9.9.9.9" }, lead));
+    const thanks = fetched.mock.calls.map((c) => JSON.parse(c[1].body)).filter((m) => m.to[0] === "b@example.com");
+    expect(thanks).toHaveLength(1);
+    expect(thanks[0].from).toMatch(/^(Yukta|Manjila) from Zennly <info@zennly\.io>$/);
+    expect(thanks[0].text).toMatch(/^Hi there,/);
+    expect(thanks[0].text).toContain("https://app.zennly.io/login");
+    expect(thanks[0].html).toContain('href="https://app.zennly.io/login"');
+    expect(thanks[0].html).not.toContain("spam.example");
+    // No time is agreed yet, so the email must not say the demo is booked.
+    expect(thanks[0].subject + thanks[0].text).not.toMatch(/booked/i);
+  });
   it("sends no email for the trial follow-up", async () => {
     vi.stubEnv("EDGEX_API_KEY", "");
     vi.stubEnv("RESEND_API_KEY", "k");

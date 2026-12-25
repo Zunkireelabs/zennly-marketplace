@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { sendLeadAlert } from "@/lib/lead-alert";
+import { sendLeadThanks } from "@/lib/lead-thanks";
 import { limited } from "@/lib/otp-store";
 import { isSameOriginJson, noStore } from "@/lib/supabase/api";
 
@@ -17,7 +18,7 @@ export async function POST(request: NextRequest) {
   if (limited(`ip-lead:${ip}`, 10, 10 * 60e3)) return answer("too-many", 429);
   const body = await request.text();
   if (body.length > 10000) return answer("too-large", 413);
-  const [saved, alerted] = await Promise.all([save(body), sendLeadAlert(body)]);
+  const [saved, alerted] = await Promise.all([save(body), sendLeadAlert(body), sendLeadThanks(body)]);
   if (!saved && !alerted) return answer("not-received", 503);
   return NextResponse.json({ ok: true }, { headers: noStore });
 }
