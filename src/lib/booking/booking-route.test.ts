@@ -10,6 +10,7 @@ import {
   previousStep,
   resolveServiceChoice,
   resolveStaffChoice,
+  namedStaffId,
   stepsFor,
 } from "./booking-route";
 
@@ -204,6 +205,14 @@ describe("the Professional step (ZMKT-43)", () => {
     expect(resolveStaffChoice("any", [])).toEqual({ kind: "any" });
     expect(resolveStaffChoice("a", ["a", "b"])).toEqual({ kind: "kept", staffId: "a" });
     expect(resolveStaffChoice("c", ["a", "b"])).toEqual({ kind: "not-eligible", staffId: "c" });
+  });
+
+  it("a named professional is asked for even before the team list has loaded", () => {
+    expect(namedStaffId(true, resolveStaffChoice("a", []))).toBe("a");
+    expect(namedStaffId(true, resolveStaffChoice("a", ["a"]))).toBe("a");
+    expect(namedStaffId(true, resolveStaffChoice("any", []))).toBeNull();
+    expect(namedStaffId(true, resolveStaffChoice(undefined, []))).toBeNull();
+    expect(namedStaffId(false, resolveStaffChoice("stale", []))).toBeNull();
   });
 
   it("changing the service or branch drops the professional (those steps never pass it on)", () => {
