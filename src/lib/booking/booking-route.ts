@@ -140,6 +140,11 @@ export function resolveStaffChoice(staff: string | undefined, eligibleIds: reado
   return eligibleIds.includes(staff) ? { kind: "kept", staffId: staff } : { kind: "not-eligible", staffId: staff };
 }
 
+/** The named person to ask for, known from the URL even before the team list has loaded (ZMKT-165). */
+export function namedStaffId(staffOn: boolean, choice: StaffChoice): string | null {
+  return staffOn && "staffId" in choice ? choice.staffId : null;
+}
+
 export type ServiceChoice =
   | { kind: "none" }
   | { kind: "kept"; serviceId: string }
