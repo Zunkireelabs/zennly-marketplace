@@ -38,7 +38,7 @@ export function SiteFooter() {
           </a>
           <div className="v2-footer-ctas">
             <button type="button" className="v2-footer-btn v2-footer-btn--primary" {...trialAttr}>
-              Try a free demo
+              Book a demo
             </button>
             <a href={businessesHref("/contact/")} className="v2-footer-btn v2-footer-btn--ghost">
               Talk to us

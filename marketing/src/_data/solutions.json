@@ -7,9 +7,9 @@
       "eyebrow": "Spas & Wellness",
       "headline": "Scheduling software built for how spas actually run.",
       "sub": "Spas are where operational imprecision is most expensive – every mistake fills the room, blocks the revenue, and damages the experience you've spent years building.",
-      "ctaText": "Try a free demo",
+      "ctaText": "Book a demo",
       "ctaHref": "#try-free",
-      "caption": "No setup fees",
+      "caption": "14-day free trial",
       "image": "/assets/images/solution-hero-spa.png",
       "imageAlt": "Woman relaxing during a spa treatment"
     },
@@ -162,7 +162,7 @@
     "finalCta": {
       "heading": "Ready to see how it works for your spa?",
       "sub": "Book a 20-minute demo. We'll show you exactly how Zennly handles room turnover, discount control, and specialist availability across every branch.",
-      "ctaText": "Try a free demo"
+      "ctaText": "Book a demo"
     },
     "faq": [
       {
@@ -187,7 +187,7 @@
       },
       {
         "question": "How much does spa booking software cost in Nepal?",
-        "answer": "Zennly pricing is a custom quote based on your number of branches, team size and the features you use. Book a 20-minute demo and you get a tailored quote within 24 hours."
+        "answer": "Zennly starts at NPR 999 a month per person, or NPR 5,999 a month per branch with unlimited staff. Prices exclude VAT. There is a 14-day free trial, with no card needed."
       },
       {
         "question": "What booking software is built for spas and wellness centers in Nepal?",
@@ -616,9 +616,9 @@
       "eyebrow": "Hair & Nail Salons",
       "headline": "Built around your stylists, not around a calendar.",
       "sub": "A salon doesn't just schedule services – it schedules relationships. Zennly is built around how salon bookings actually work.",
-      "ctaText": "Try a free demo",
+      "ctaText": "Book a demo",
       "ctaHref": "#try-free",
-      "caption": "No setup fees",
+      "caption": "14-day free trial",
       "image": "/assets/images/solution-hero-salon.png",
       "imageAlt": "Stylist curling a client's hair in a modern salon"
     },
@@ -735,7 +735,7 @@
     "finalCta": {
       "heading": "Ready to see how it works for your salon?",
       "sub": "Book a 20-minute demo. We'll show you exactly how Zennly handles stylist assignment, discount control, and staff transfers across every branch.",
-      "ctaText": "Try a free demo"
+      "ctaText": "Book a demo"
     },
     "faq": [
       {
@@ -772,7 +772,7 @@
       },
       {
         "question": "How much does salon booking software cost in Nepal?",
-        "answer": "Zennly is quoted per business, based on your branches, team size and the features you use. There are no setup fees, and you can try every feature free before you decide."
+        "answer": "Zennly starts at NPR 999 a month per person, or NPR 5,999 a month per branch with unlimited staff. Prices exclude VAT. There is a 14-day free trial, with no card needed."
       }
     ],
     "metaDescription": "Let clients book their stylist online. Manage staff, approve discounts, track payments and run payroll, from one salon to many. Book a demo.",
@@ -1177,9 +1177,9 @@
       "eyebrow": "Tattoo Studios",
       "headline": "Artist-specific booking for work that can't be rebooked casually.",
       "sub": "A tattoo appointment isn't a time slot – it's a specific artist, a consultation, and often a deposit on the line. Zennly is built around that reality, not a generic calendar.",
-      "ctaText": "Try a free demo",
+      "ctaText": "Book a demo",
       "ctaHref": "#try-free",
-      "caption": "No setup fees",
+      "caption": "14-day free trial",
       "image": "/assets/images/solution-hero-tattoo.png",
       "imageAlt": "Gloved tattoo artist working fine-line floral linework on a client's forearm"
     },
@@ -1322,7 +1322,7 @@
     "finalCta": {
       "heading": "Ready to see how it works for your studio?",
       "sub": "Book a 20-minute demo. We'll show you exactly how Zennly handles artist-specific booking, deposits, and multi-session continuity.",
-      "ctaText": "Try a free demo"
+      "ctaText": "Book a demo"
     },
     "faq": [
       {
@@ -1359,7 +1359,7 @@
       },
       {
         "question": "How much does tattoo studio software cost?",
-        "answer": "Zennly is quoted per business, based on your studios and team. There are no setup fees, and you can try the free demo before you commit."
+        "answer": "Zennly starts at NPR 999 a month per person, or NPR 5,999 a month per branch with unlimited staff. Prices exclude VAT. There is a 14-day free trial, with no card needed."
       }
     ],
     "metaDescription": "Book artists, take consultation deposits and schedule multi-session pieces without double-booking. Booking app and software for tattoo studios in Nepal.",
@@ -1773,9 +1773,9 @@
       "eyebrow": "Fitness & PT",
       "headline": "Session scheduling that stops trainers from double-booking.",
       "sub": "Classes fill up, trainers double-book, and packages get tracked on paper – Zennly is built around how fitness bookings actually run.",
-      "ctaText": "Try a free demo",
+      "ctaText": "Book a demo",
       "ctaHref": "#try-free",
-      "caption": "No setup fees",
+      "caption": "14-day free trial",
       "image": "/assets/images/solution-hero-fitness.png",
       "imageAlt": "A group fitness class mid-exercise in a sunlit studio"
     },
@@ -1901,7 +1901,7 @@
     "finalCta": {
       "heading": "Ready to see how it works for your gym or studio?",
       "sub": "Book a 20-minute demo. We'll show you exactly how Zennly handles trainer scheduling, discount control, and staff transfers across every branch.",
-      "ctaText": "Try a free demo"
+      "ctaText": "Book a demo"
     },
     "faq": [
       {
@@ -2363,9 +2363,9 @@
       "eyebrow": "Physiotherapy",
       "headline": "Treatment-plan continuity, visible from booking to discharge.",
       "sub": "A course of treatment only works if every session happens on schedule, with the right therapist – Zennly keeps that continuity visible from booking to discharge.",
-      "ctaText": "Try a free demo",
+      "ctaText": "Book a demo",
       "ctaHref": "#try-free",
-      "caption": "No setup fees",
+      "caption": "14-day free trial",
       "image": "https://plus.unsplash.com/premium_photo-1661913622608-946e8d907c7b?w=1000&q=80&auto=format&fit=crop",
       "imageAlt": "Physiotherapist working with a patient"
     },
@@ -2474,7 +2474,7 @@
     "finalCta": {
       "heading": "Ready to see how it works for your clinic?",
       "sub": "Book a 20-minute demo. We'll show you how Zennly keeps patients with the same physio, tracks every course of sessions and closes every clinic.",
-      "ctaText": "Try a free demo"
+      "ctaText": "Book a demo"
     },
     "faq": [
       {
@@ -2511,7 +2511,7 @@
       },
       {
         "question": "How much does physiotherapy clinic software cost?",
-        "answer": "Zennly is quoted per business, based on your clinics and team size. There are no setup fees, and you can start with a free trial to run real bookings before you commit."
+        "answer": "Zennly starts at NPR 999 a month per person, or NPR 5,999 a month per branch with unlimited staff. Prices exclude VAT. There is a 14-day free trial, with no card needed."
       }
     ],
     "metaDescription": "Book a named physio and room, sell session courses as packages and track payments across clinics. Appointment software for physiotherapy in Nepal.",
@@ -2937,9 +2937,9 @@
       "eyebrow": "Cleaning Service",
       "headline": "Dispatch that always knows who's where.",
       "sub": "A cleaning business runs on staff getting to the right site, at the right time, with the job correctly billed – Zennly keeps that whole chain visible.",
-      "ctaText": "Try a free demo",
+      "ctaText": "Book a demo",
       "ctaHref": "#try-free",
-      "caption": "No setup fees",
+      "caption": "14-day free trial",
       "image": "https://plus.unsplash.com/premium_photo-1663011218145-c1d0c3ba3542?w=1000&q=80&auto=format&fit=crop",
       "imageAlt": "Cleaner at work in a bright home"
     },
@@ -3048,7 +3048,7 @@
     "finalCta": {
       "heading": "Ready to see how it works for your cleaning business?",
       "sub": "Book a 20-minute demo. We'll show you how Zennly books every job with a named cleaner, tracks deposits and payments, and closes every office.",
-      "ctaText": "Try a free demo"
+      "ctaText": "Book a demo"
     },
     "faq": [
       {
@@ -3085,7 +3085,7 @@
       },
       {
         "question": "How much does cleaning business software cost?",
-        "answer": "Zennly is quoted per business, based on your offices and team size. There are no setup fees, and you can start with a free trial to run real bookings before you commit."
+        "answer": "Zennly starts at NPR 999 a month per person, or NPR 5,999 a month per branch with unlimited staff. Prices exclude VAT. There is a 14-day free trial, with no card needed."
       }
     ],
     "metaDescription": "Book every job with a named cleaner, take deposits, move staff between offices and close each site daily. Scheduling software for cleaning firms in Nepal.",
@@ -3494,9 +3494,9 @@
       "eyebrow": "Barbershops",
       "headline": "Chair-by-chair booking for barbershops that never stand still.",
       "sub": "Walk-ins, regulars who ask for their barber by name, and a queue that changes every ten minutes – Zennly keeps every chair, barber and payment visible.",
-      "ctaText": "Try a free demo",
+      "ctaText": "Book a demo",
       "ctaHref": "#try-free",
-      "caption": "No setup fees",
+      "caption": "14-day free trial",
       "image": "/assets/images/solution-hero-barbershop.jpg",
       "imageAlt": "Barbers cutting hair in a barbershop"
     },
@@ -3623,7 +3623,7 @@
     "finalCta": {
       "heading": "Ready to see how it works for your barbershop?",
       "sub": "Book a 20-minute demo. We'll show you how Zennly handles barber-specific booking, walk-ins, discount approval and daily reconciliation across every shop.",
-      "ctaText": "Try a free demo"
+      "ctaText": "Book a demo"
     },
     "faq": [
       {
@@ -3660,7 +3660,7 @@
       },
       {
         "question": "How much does barbershop booking software cost in Nepal?",
-        "answer": "Zennly is quoted per business, based on your shops, team size and the features you use. There are no setup fees, and you can try every feature free before you decide."
+        "answer": "Zennly starts at NPR 999 a month per person, or NPR 5,999 a month per branch with unlimited staff. Prices exclude VAT. There is a 14-day free trial, with no card needed."
       }
     ],
     "metaDescription": "Manage barber schedules, walk-ins and appointments, approve discounts and reconcile payments daily. Booking app and software for barbershops in Nepal.",
@@ -4077,9 +4077,9 @@
       "eyebrow": "Beauty Clinics",
       "headline": "Practitioner-led booking for clinics where every treatment has a room and a record.",
       "sub": "Skin, laser and aesthetic treatments depend on the right practitioner, the right room and an accurate payment trail – Zennly keeps all three in one system.",
-      "ctaText": "Try a free demo",
+      "ctaText": "Book a demo",
       "ctaHref": "#try-free",
-      "caption": "No setup fees",
+      "caption": "14-day free trial",
       "image": "/assets/images/solution-hero-beauty-clinic.jpg",
       "imageAlt": "Client receiving a facial treatment at a beauty clinic"
     },
@@ -4206,7 +4206,7 @@
     "finalCta": {
       "heading": "Ready to see how it works for your beauty clinic?",
       "sub": "Book a 20-minute demo. We'll show you how Zennly handles practitioner and room booking, payment tracking and access control across every clinic.",
-      "ctaText": "Try a free demo"
+      "ctaText": "Book a demo"
     },
     "faq": [
       {
@@ -4255,7 +4255,7 @@
       },
       {
         "question": "How much does beauty clinic booking software cost in Nepal?",
-        "answer": "Zennly is quoted per business, based on your clinics, team size and the features you use. There are no setup fees, and you can try every feature free before you decide."
+        "answer": "Zennly starts at NPR 999 a month per person, or NPR 5,999 a month per branch with unlimited staff. Prices exclude VAT. There is a 14-day free trial, with no card needed."
       }
     ],
     "metaDescription": "Book practitioners and rooms, take deposits, sell treatment packages and send follow-up reminders. Software for beauty and skin clinics in Nepal.",
@@ -4666,9 +4666,9 @@
       "eyebrow": "Bridal & Makeup Studios",
       "headline": "Artist-specific booking for bridal and makeup work that can't be double-booked.",
       "sub": "A bridal date is booked for one artist and one day. Zennly assigns every booking to a named artist and keeps the schedule and payments clear.",
-      "ctaText": "Try a free demo",
+      "ctaText": "Book a demo",
       "ctaHref": "#try-free",
-      "caption": "No setup fees",
+      "caption": "14-day free trial",
       "image": "/assets/images/solution-hero-bridal-makeup.jpg",
       "imageAlt": "Makeup artist preparing a bride before her wedding"
     },
@@ -4795,7 +4795,7 @@
     "finalCta": {
       "heading": "Ready to see how it works for your makeup studio?",
       "sub": "Book a 20-minute demo. We'll show you how Zennly handles artist-specific booking, payments and discount approval for your studio.",
-      "ctaText": "Try a free demo"
+      "ctaText": "Book a demo"
     },
     "faq": [
       {
@@ -4840,7 +4840,7 @@
       },
       {
         "question": "How much does makeup studio booking software cost in Nepal?",
-        "answer": "Zennly is quoted per business, based on your studios, team size and the features you use. There are no setup fees, and you can try every feature free before you decide."
+        "answer": "Zennly starts at NPR 999 a month per person, or NPR 5,999 a month per branch with unlimited staff. Prices exclude VAT. There is a 14-day free trial, with no card needed."
       }
     ],
     "metaDescription": "Book bridal trials and wedding days, take deposits, send artists to the client and follow up. Booking software for bridal makeup studios in Nepal.",

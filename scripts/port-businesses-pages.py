@@ -18,7 +18,7 @@ MIRROR = os.path.join(ROOT, "public/businesses")
 APP = os.path.join(ROOT, "src/app")
 GEN = os.path.join(ROOT, "src/components/marketing/pages/generated")
 PORTED = os.path.join(ROOT, "src/lib/businesses-ported.ts")
-ALREADY = {"", "blog/spa-booking-app-nepal"}  # hand-ported pilots
+ALREADY = {"", "blog/spa-booking-app-nepal", "pricing"}  # hand-written, never regenerated
 DEFAULT_OG = "https://zennly.io/businesses/assets/images/og-default.jpg"
 
 def lit(s):  # exact JS string literal, ASCII only
@@ -103,8 +103,8 @@ def parse(path):
     nav1 = body.index("</div>", sc) + len("</div>")
     f0 = body.index('<footer class="v2-site-footer">', nav1)
     f1 = body.index("</footer>", f0) + len("</footer>")
-    m0 = body.index('<!-- "Try a free demo" popup', f1)
-    assert body.count('<!-- "Try a free demo" popup') == 1
+    m0 = body.index('<!-- "Book a demo" popup', f1)
+    assert body.count('<!-- "Book a demo" popup') == 1
     main, tail = body[nav1:f0], body[f1:m0]
     inline = not (balanced(main) and balanced(tail))
     if inline:
