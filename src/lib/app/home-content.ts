@@ -45,7 +45,6 @@ export const BANNERS: HomeBanner[] = [
   { kind: "poster", label: "Lashes · Brows", title: "Pre-Event Glow", headline: "Pre-event glow", line: "Ready for the big week", image: sami("gallery-brow-tint"), to: search("lash") },
   { kind: "poster", label: "Sauna", title: "Winter Warm-up", headline: "Winter warm-up", line: "Heat for cold Kathmandu nights", image: mood("recover-daniel-k-sauna-v2"), to: search("sauna"), until: "2027-02-28" },
   { kind: "poster", label: "Massage", title: "Slow Sunday", headline: "Slow Sunday", line: "Short resets, home by lunch", image: mood("unwind-quiet-room"), to: search("massage") },
-  { kind: "offer", label: "Invite a friend", title: "Share Zennly. Get a free extra.", line: "When your friend makes their first booking, we email you your reward.", image: sami("hero-reception"), to: { type: "invite" } },
   { kind: "section", label: "Massage", title: "Massage for letting go", headline: "Let it all go", line: "Make time to unwind", image: nuad("hero"), to: search("massage") },
   { kind: "section", label: "Lashes & brows", title: "Lashes & brows for the big day", headline: "Frame your face", line: "From a quick tidy-up to a full set", image: sami("gallery-brow-tint"), to: search("lash") },
 ];

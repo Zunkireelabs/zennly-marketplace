@@ -45,7 +45,8 @@ describe("booking attempt: retries never double-book", () => {
   it("a refusal resets the no-answer count (it's a clean slate)", () => {
     const attempt = createBookingAttempt(ids());
     attempt.settle(null); // 1 silent failure
-    attempt.settle({ ok: false, errorCode: "ROOM_FULL" }); // refused → reset
+    attempt.settle({ ok: false, errorCode: "ROOM_FULL" }); // refused → check
+    attempt.settle({ ok: false, errorCode: "ROOM_FULL" }); // refused again → reset
     expect(attempt.settle(null).kind).toBe("retry"); // first silent failure of a new attempt
   });
 
@@ -135,9 +136,10 @@ describe("booking attempt: inputs lock while the outcome is unknown", () => {
     expect(attempt.key()).toBe(first);
   });
 
-  it("a definite refusal unlocks (nothing was booked, the customer may change anything)", () => {
+  it("a refusal confirmed by the check unlocks (nothing was booked, the customer may change anything)", () => {
     const attempt = createBookingAttempt(ids());
     attempt.settle(null);
+    attempt.settle({ ok: false, errorCode: "ROOM_FULL" });
     attempt.settle({ ok: false, errorCode: "ROOM_FULL" });
     expect(attempt.locked()).toBe(false);
   });
@@ -154,5 +156,99 @@ describe("booking attempt: inputs lock while the outcome is unknown", () => {
     attempt.settle(null);
     attempt.reset();
     expect(attempt.locked()).toBe(false);
+  });
+});
+
+describe("ZMKT-161: after a try with no answer, only a confirmed refusal unlocks", () => {
+  /** An attempt whose first send got no answer, so it may have booked. */
+  function afterSilence() {
+    const attempt = createBookingAttempt(ids());
+    const first = attempt.key();
+    expect(attempt.settle(null).kind).toBe("retry");
+    return { attempt, first };
+  }
+
+  it.each(["UNAUTHENTICATED", "BOOKING_UNAVAILABLE", "RETRY", "IDEMPOTENCY_KEY_CONFLICT", "INVALID_PHONE", "BRAND_NEW_CODE"])(
+    "%s proves nothing: same id, still locked, given up",
+    (errorCode) => {
+      const { attempt, first } = afterSilence();
+      expect(attempt.settle({ ok: false, errorCode })).toEqual({ kind: "gave-up" });
+      expect(attempt.locked()).toBe(true);
+      expect(attempt.key()).toBe(first);
+    }
+  );
+
+  // THERAPIST_CONFLICT is a single booking's refusal, ANY_CAPACITY_FULL a visit's.
+  describe.each(["THERAPIST_CONFLICT", "ANY_CAPACITY_FULL"])("%s asks for one check", (errorCode) => {
+    function checking() {
+      const { attempt, first } = afterSilence();
+      expect(attempt.settle({ ok: false, errorCode })).toEqual({ kind: "check" });
+      expect(attempt.locked()).toBe(true);
+      expect(attempt.key()).toBe(first);
+      return { attempt, first };
+    }
+
+    it("booked: the first try had gone through", () => {
+      const { attempt } = checking();
+      expect(attempt.settle({ ok: true, booking: { n: 1 } })).toEqual({ kind: "booked", booking: { n: 1 } });
+      expect(attempt.locked()).toBe(false);
+    });
+
+    it("refused again: unlocked, and the next try is a fresh request", () => {
+      const { attempt, first } = checking();
+      expect(attempt.settle({ ok: false, errorCode })).toEqual({ kind: "refused", errorCode });
+      expect(attempt.locked()).toBe(false);
+      expect(attempt.key()).not.toBe(first);
+      // The clean slate includes the check itself.
+      attempt.settle(null);
+      expect(attempt.settle({ ok: false, errorCode }).kind).toBe("check");
+    });
+
+    it.each([null, { ok: false, errorCode: "UNREACHABLE" }, { ok: false, errorCode: "RETRY" }, { ok: false, errorCode: "BRAND_NEW_CODE" }])(
+      "no proof in the check's reply (%j): given up, still locked",
+      (reply) => {
+        const { attempt, first } = checking();
+        expect(attempt.settle(reply)).toEqual({ kind: "gave-up" });
+        expect(attempt.locked()).toBe(true);
+        expect(attempt.key()).toBe(first);
+      }
+    );
+  });
+
+  it("BOOKING_CANCELLED is final at once: the booking was found, and it is cancelled", () => {
+    const { attempt, first } = afterSilence();
+    expect(attempt.settle({ ok: false, errorCode: "BOOKING_CANCELLED" })).toEqual({ kind: "refused", errorCode: "BOOKING_CANCELLED" });
+    expect(attempt.locked()).toBe(false);
+    expect(attempt.key()).not.toBe(first);
+  });
+
+  it.each(["THERAPIST_CONFLICT", "UNAUTHENTICATED", "RETRY", "BRAND_NEW_CODE"])("%s on a first try is refused at once, as before", (errorCode) => {
+    const attempt = createBookingAttempt(ids());
+    const first = attempt.key();
+    expect(attempt.settle({ ok: false, errorCode })).toEqual({ kind: "refused", errorCode });
+    expect(attempt.locked()).toBe(false);
+    expect(attempt.key()).not.toBe(first);
+  });
+});
+
+describe("ZMKT-164: a saved try and a change of account", () => {
+  it("resume: the saved id, locked, one more send allowed", () => {
+    const attempt = createBookingAttempt(ids());
+    attempt.resume("saved-1");
+    expect(attempt.locked()).toBe(true);
+    expect(attempt.key()).toBe("saved-1");
+    expect(attempt.settle(null).kind).toBe("gave-up");
+  });
+
+  it("a different account drops the id and the lock; the same one, again or after logout, keeps them", () => {
+    const attempt = createBookingAttempt(ids());
+    expect(attempt.signedIn("u1")).toBe(false);
+    const first = attempt.key();
+    attempt.settle(null);
+    expect(attempt.signedIn("u1")).toBe(false);
+    expect(attempt.key()).toBe(first);
+    expect(attempt.signedIn("u2")).toBe(true);
+    expect(attempt.locked()).toBe(false);
+    expect(attempt.key()).not.toBe(first);
   });
 });

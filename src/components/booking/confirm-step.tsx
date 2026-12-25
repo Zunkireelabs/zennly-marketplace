@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useAuth } from "@/lib/auth/auth-provider";
 import { buildPhone, normalizeName, PHONE_ERROR, countryByCode, splitPhone } from "@/lib/auth/normalize";
 import { editPhoneDraft } from "@/lib/booking/phone-draft";
@@ -8,6 +8,7 @@ import { CountrySelect } from "@/components/auth/country-select";
 import { fieldClass } from "@/components/ui/field";
 import { clearResume, slotStillOffered } from "@/lib/booking/booking-resume";
 import { earliestMissingStep } from "@/lib/booking/booking-route";
+import { matchingTry, shownForWhom, tryChoices } from "@/lib/booking/booking-try";
 import { minutesToTime12, timeToMinutes } from "@/lib/booking/engine-availability";
 import { cancelLine } from "@/lib/booking/cancel-deadline";
 import { bookingErrorMessage, unknownOutcomeMessage } from "@/lib/booking/engine-errors";
@@ -24,14 +25,17 @@ const PHONE_FIELD = fieldClass();
 
 /** ④ Confirm. A logged-out customer logs in first (their choices are in the URL, so nothing is lost). */
 export function ConfirmStep() {
-  const { provider, engine, params, service, days, studioPhone, submitting, confirmError, outcomeUnknown, locked, booked, submit, rememberForLogin, go, staff, recovery, chooseNearTime, visit } =
+  const { provider, engine, params, service, days, studioPhone, submitting, confirmError, outcomeUnknown, locked, lockedForOther, booked, submit, rememberForLogin, go, staff, recovery, chooseNearTime, visit } =
     useBookFlow();
   // ZMKT-87: with several services the times and prices are the visit's, not the single service's.
   const { multi } = visit;
   const offered = multi ? visit.times.days : days;
   const { user, ready, openLogin } = useAuth();
   const [guest, setGuest] = useState<{ name?: string; phone?: string; country?: string; notes: string }>({ notes: "" });
-  const [forWhom, setForWhom] = useState<ForWhom>({ kind: "me" });
+  // Kept per account: a second one logging in on this page starts at "Me".
+  const [picked, setPicked] = useState<{ by?: string; who: ForWhom }>({ who: { kind: "me" } });
+  const forWhom = shownForWhom(picked.by === user?.id ? picked.who : { kind: "me" }, lockedForOther);
+  const setForWhom = (who: ForWhom) => setPicked({ by: user?.id, who });
   const [errors, setErrors] = useState<{ name?: string; phone?: string; attendee?: string }>({});
   const name = guest.name ?? user?.name ?? "";
   // The saved profile phone/country pre-fill the picker and the box; whatever the customer types wins.
@@ -50,6 +54,12 @@ export function ConfirmStep() {
     if (staff.redirect) go(staff.redirect, { branch: params.branch, service: params.service }, "replace");
   }, [engine.branchesLoaded, params, go, locked, booked, staff.stepShown, staff.redirect]);
 
+  // ZMKT-164: the unconfirmed-try message sits below the fold on a phone, so bring it into view once.
+  const errorRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (locked) errorRef.current?.scrollIntoView({ block: "center" });
+  }, [locked]);
+
   // Back from a login that left the page (Google): the saved choices have done their job.
   useEffect(() => {
     if (user) clearResume();
@@ -60,6 +70,9 @@ export function ConfirmStep() {
   useEffect(() => {
     // While the nearest free times are being offered after a refusal, the refused time is expected to be gone.
     if (!offered || !params.date || !params.time || !branch || (!multi && !service) || locked || booked || submitting || recovery) return;
+    // ZMKT-164: an unanswered try of theirs may be what took the time. Who "they" are needs auth first;
+    // logged out, any saved try for these choices holds the page.
+    if (!ready || matchingTry(tryChoices(provider.slug, params), user?.id ?? null)) return;
     const day = offered.find((d) => d.date === params.date);
     const daySlots = day && !day.isClosed ? day.slots.map((s) => ({ minutes: timeToMinutes(s.time24), available: s.isAvailable })) : null;
     if (!slotStillOffered(daySlots, timeToMinutes(params.time))) {
@@ -68,7 +81,7 @@ export function ConfirmStep() {
       go("time", { branch: branch.id, service: service!.id, staff: params.staff, date: params.date, notice: "gone" }, "replace");
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [offered]);
+  }, [offered, ready, user?.id]);
 
   const slot = offered?.find((d) => d.date === params.date)?.slots.find((s) => params.time && timeToMinutes(s.time24) === timeToMinutes(params.time));
   const starts = params.time ? timeToMinutes(params.time) : 0;
@@ -76,7 +89,9 @@ export function ConfirmStep() {
   const when = params.date && slot ? `${dateLabel(params.date)} · ${slot.time12}${until}` : null;
   /** B6: a visit was refused for its time or staff. */
   const refused = multi ? recovery : null;
-  const quote = multi ? visit.quote : undefined;
+  // ZMKT-164: with a try unanswered, today's price check says nothing about it (its own booking may hold the time).
+  const held = locked || (needsLogin && Boolean(matchingTry(tryChoices(provider.slug, params), null)));
+  const quote = multi && !held ? visit.quote : undefined;
   const quoteRow = quote && !quote.ok && quote.rowIndex !== null ? visit.rows[quote.rowIndex] : undefined;
 
   const onSubmit = async (event: React.FormEvent) => {
@@ -101,7 +116,7 @@ export function ConfirmStep() {
 
   const label = refused ? "Pick a time" : submitting ? "Booking…" : needsLogin ? "Log in to book" : "Confirm booking";
   // B3: nobody confirms a visit before bookX's price for it is on the screen.
-  const actionDisabled = submitting || outcomeUnknown || !ready || Boolean(refused) || (multi && !needsLogin && !quote?.ok);
+  const actionDisabled = submitting || outcomeUnknown || !ready || Boolean(refused) || (multi && !needsLogin && !held && !quote?.ok);
 
   const nearTimes = recovery && recovery.times.length > 0 && (
     <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
@@ -318,7 +333,11 @@ export function ConfirmStep() {
 
           <Notice>You pay at the studio. {cancelLine(engine.cancelCutoffHours, params.date, params.time, studioPhone)}</Notice>
           {outcomeUnknown && <Notice tone="error" role="alert">{unknownOutcomeMessage(branch?.name ?? provider.name, studioPhone)}</Notice>}
-          {confirmError && !outcomeUnknown && <Notice tone="error" role="alert">{confirmError}</Notice>}
+          {confirmError && !outcomeUnknown && (
+            <div ref={errorRef}>
+              <Notice tone="error" role="alert">{confirmError}</Notice>
+            </div>
+          )}
           {!multi && recovery && !outcomeUnknown && (
             <div className="flex flex-col gap-3 rounded-[var(--radius-md)] border border-border p-4">
               <p className="text-sm font-semibold">

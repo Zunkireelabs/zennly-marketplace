@@ -67,3 +67,19 @@ INSERT INTO services (id, name, duration_minutes, price_npr, category, org_id) V
   ('a1100000-0000-0000-0000-000000000003', 'Foot Massage 90 min (sample)', 90, 2500, 'Massage', '00000000-0000-0000-0000-000000000001'),
   ('a1100000-0000-0000-0000-000000000004', 'Himalayan Salt Scrub (sample)', 45, 2200, 'Spa', '00000000-0000-0000-0000-000000000001')
 ON CONFLICT (id) DO NOTHING;
+
+-- ZAPP-37: one service priced by who does it. Maya and Ramesh have different levels, Sunita has none
+-- (bookX charges them the normal price). Safe to run again.
+INSERT INTO services (id, name, duration_minutes, price_npr, price_type, category, org_id) VALUES
+  ('a3700000-0000-0000-0000-000000000001', 'Signature Massage (sample)', 60, 2000, 'tiered', 'Massage', '00000000-0000-0000-0000-000000000001')
+ON CONFLICT (id) DO NOTHING;
+INSERT INTO price_tiers (id, org_id, name, sort_order) VALUES
+  ('a3700000-0000-0000-0000-000000000011', '00000000-0000-0000-0000-000000000001', 'Senior (sample)', 1),
+  ('a3700000-0000-0000-0000-000000000012', '00000000-0000-0000-0000-000000000001', 'Master (sample)', 2)
+ON CONFLICT (id) DO NOTHING;
+INSERT INTO service_tier_prices (service_id, price_tier_id, price_npr) VALUES
+  ('a3700000-0000-0000-0000-000000000001', 'a3700000-0000-0000-0000-000000000011', 2600),
+  ('a3700000-0000-0000-0000-000000000001', 'a3700000-0000-0000-0000-000000000012', 3200)
+ON CONFLICT (service_id, price_tier_id) DO NOTHING;
+UPDATE therapists SET price_tier_id = 'a3700000-0000-0000-0000-000000000011' WHERE id = 'd0000000-0000-0000-0000-000000000001';
+UPDATE therapists SET price_tier_id = 'a3700000-0000-0000-0000-000000000012' WHERE id = 'd0000000-0000-0000-0000-000000000002';
