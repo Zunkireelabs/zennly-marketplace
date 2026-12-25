@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { readFileSync, existsSync } from "node:fs";
+import { existsSync } from "node:fs";
 
 /** ZAPP-15: the day strip's failed reads, a studio's limits and pins, and what Home shows. bookX and the database are faked. */
 vi.mock("server-only", () => ({}));
@@ -236,7 +236,7 @@ describe("Home", () => {
   it("leaves out what a search finds nothing for", async () => {
     const home = await appHome();
     expect(home.tiles.map((t) => t.label)).toEqual(["Massage", "Spa & body"]);
-    expect(home.banners.map((b) => b.title)).toEqual(["Restore & Retreat", "Slow Sunday", "Share Zennly. Get a free extra.", "Massage for letting go"]);
+    expect(home.banners.map((b) => b.title)).toEqual(["Restore & Retreat", "Slow Sunday", "Massage for letting go"]);
   });
 
   it("keeps everything when bookX didn't answer", async () => {
@@ -246,13 +246,9 @@ describe("Home", () => {
     expect(home.banners).toHaveLength(BANNERS.length);
   });
 
-  it("uses pictures that exist, and the invite words of /refer", () => {
+  it("uses pictures that exist", () => {
     const { tiles, banners } = homeContent(() => true);
     for (const { image } of [...tiles, ...banners]) expect(existsSync(`public${image}`), image).toBe(true);
-    const refer = readFileSync("src/app/(marketplace)/refer/page.tsx", "utf8");
-    const offer = BANNERS.find((b) => b.kind === "offer")!;
-    expect(refer).toContain("Share Zennly. Get a free extra.");
-    expect(refer).toContain(offer.line);
   });
 });
 

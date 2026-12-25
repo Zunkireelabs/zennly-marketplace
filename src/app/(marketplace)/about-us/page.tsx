@@ -28,7 +28,7 @@ export const metadata: Metadata = {
 export const revalidate = 3600;
 
 const STEPS = [
-  { n: "1", title: "Find a studio", body: "Search by place or treatment, on a list or a map, or browse a curated collection." },
+  { n: "1", title: "Find a studio", body: "Search by place or treatment, on a list or a map." },
   { n: "2", title: "See what it costs", body: "Each studio shows its services, prices, photos and where it is, before you commit to anything." },
   { n: "3", title: "Book a time", body: "Pick a service, a day and a time. Zennly passes the booking to the studio, and you pay at the studio." },
 ];
@@ -92,9 +92,6 @@ export default async function AboutPage() {
           <div className="mt-8 flex flex-wrap gap-3">
             <Link href="/search" className={pillClass({ selected: true })}>
               Browse studios
-            </Link>
-            <Link href="/collections/recovery-rituals" className={pillClass()}>
-              See collections
             </Link>
           </div>
         </section>

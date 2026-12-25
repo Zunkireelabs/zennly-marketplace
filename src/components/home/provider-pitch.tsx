@@ -53,7 +53,7 @@ export function ProviderPitch() {
     // band doesn't wash out those other bg-muted/border-muted usages.
     <section className="relative w-full overflow-x-clip bg-[#f0f0f0] pb-12 pt-12">
       {/* Two-column pitch — structurally adapted from Fresha's "Fresha for business" block
-          (headline + subcopy + CTA + trust stat beside a product image), own copy/photo per
+          (headline + subcopy + CTA beside a product image), own copy/photo per
           the reference principle. This section talks to providers deciding whether to list,
           not customers booking — deliberately a different audience than the rest of the
           homepage, per this round's discussion. */}
@@ -90,17 +90,6 @@ export function ProviderPitch() {
               />
             </svg>
           </a>
-
-          <div className="mt-8 flex items-center gap-2">
-            <span aria-hidden className="flex gap-0.5 text-accent">
-              {Array.from({ length: 5 }).map((_, i) => (
-                <svg key={i} width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                  <path d="M12 3l2.6 5.6 6.1.6-4.6 4.2 1.3 6-5.4-3.1-5.4 3.1 1.3-6L3.3 9.2l6.1-.6L12 3Z" />
-                </svg>
-              ))}
-            </span>
-            <p className="text-sm font-medium text-foreground">{providerPitch.statLabel}</p>
-          </div>
         </div>
 
         <div className="relative">
@@ -141,20 +130,6 @@ export function ProviderPitch() {
                 ))}
               </div>
             )}
-          </div>
-
-          {/* Floating preview card — structural stand-in for Fresha's phone-mockup listing
-              preview, built from our own tokens rather than a fake device frame. Content
-              matches the Studio Lumen entry used elsewhere (hero, BestRated) for a coherent
-              placeholder universe. */}
-          <div className="absolute -bottom-6 left-6 w-56 rounded-[var(--radius-lg)] bg-card p-4 shadow-[var(--shadow-floating)] sm:left-8">
-            <p className="text-sm font-semibold text-card-foreground">{providerPitch.previewName}</p>
-            <p className="text-xs text-muted-foreground">{providerPitch.previewLocation}</p>
-            <div className="mt-2 flex items-center gap-1 text-xs font-medium text-foreground">
-              <span aria-hidden className="text-accent">★</span>
-              {providerPitch.previewRating.toFixed(1)}
-              <span className="text-muted-foreground">· Open now</span>
-            </div>
           </div>
         </div>
       </motion.div>
