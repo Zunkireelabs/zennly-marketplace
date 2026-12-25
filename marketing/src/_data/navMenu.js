@@ -176,9 +176,9 @@ module.exports = {
               "label": "Blog"
             },
             {
-              "href": "/case-study/",
+              "href": "/case-studies/",
               "icon": "chart-line-up",
-              "label": "Case Study"
+              "label": "Case Studies"
             },
             {
               "href": "/faq/",

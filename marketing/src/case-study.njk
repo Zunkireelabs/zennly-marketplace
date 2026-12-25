@@ -85,27 +85,37 @@ bodyClass: page--light-nav page--case-study page--pink-cta page--flat-footer
         <div class="cs2-panel">
           <div class="cs2-panel__top">
             <div>
-              <div class="cs2-panel__avatar" aria-hidden="true">NT</div>
-              <p class="cs2-panel__name">{{ nuadThai.name }}</p>
+              <div class="cs2-panel__head">
+                <div class="cs2-panel__avatar" aria-hidden="true">NT</div>
+                <p class="cs2-panel__name">Nuad Thai Spa Kathmandu</p>
+                <div class="cs2-panel__links"><a class="v2-btn" href="https://app.zennly.io/nuad-thai-spa/book" target="_blank" rel="noopener">Book now</a><a class="v2-btn cs2-panel__ghost" href="https://nuadthainepal.com/" target="_blank" rel="noopener">Visit website</a></div>
+              </div>
               <ul class="cs2-panel__stats">
-                <li><strong>Industry:</strong> Spa &amp; wellness</li>
-                <li><strong>Location:</strong> {{ nuadThai.streetAddress }}, {{ nuadThai.addressLocality }}</li>
-                <li><strong>Branches:</strong> 4, incl. Thamel &amp; Sanepa</li>
-                <li><strong>Client:</strong> Zennly&rsquo;s first live client</li>
+                <li><strong>Industry</strong> Spa &amp; wellness</li>
+                <li><strong>Location</strong> Lazimpat, Kathmandu</li>
+                <li><strong>Branches</strong> 4, incl. Thamel &amp; Sanepa</li>
+                <li><strong>Client</strong> Zennly&rsquo;s first live client</li>
               </ul>
             </div>
             <div class="cs2-panel__main">
               <div class="cs2-panel__bg">
                 <h3 class="cs2-panel__h3">Background</h3>
-                <p>Nuad Thai Spa Kathmandu runs four branches, 39 therapists, 12 treatment rooms and 194 services. Before Zennly, each branch tracked its own bookings and till; the owner reconciled everything by phone every morning.
-                  {%- if nuadThai.url %} <a href="{{ nuadThai.url }}" target="_blank" rel="noopener" style="color:inherit; text-decoration:underline; text-underline-offset:3px;">Visit {{ nuadThai.name }}</a>{% endif %}
-                  {%- if nuadThai.bookingUrl %} &middot; <a href="{{ nuadThai.bookingUrl }}" target="_blank" rel="noopener" style="color:inherit; text-decoration:underline; text-underline-offset:3px;">Book at Nuad Thai</a>{% endif %}
-                </p>
+                <p>Nuad Thai Spa Kathmandu runs four branches, 39 therapists, 12 treatment rooms and 194 services. Before Zennly, each branch tracked its own bookings and till; the owner reconciled everything by phone every morning.</p>
               </div>
 
               <div class="cs2-quote">
                 <p>&ldquo;I used to spend my mornings calling every branch. Now I open the platform and everything is already there.&rdquo;</p>
                 <cite>&mdash; Owner, {{ nuadThai.name }}</cite>
+              </div>
+
+              <div>
+                <h3 class="cs2-panel__h3">Features used</h3>
+                <ul class="cs2-panel__tags">
+                <li><a href="/features/booking/">Multi-branch booking</a></li>
+                <li><a href="/features/discount-management/">Discount approval</a></li>
+                <li><a href="/features/staff-management/">Staff transfers</a></li>
+                <li><a href="/features/payment-tracking/">Payment tracking &amp; daily close</a></li>
+              </ul>
               </div>
             </div>
           </div>
@@ -113,28 +123,12 @@ bodyClass: page--light-nav page--case-study page--pink-cta page--flat-footer
           <div class="cs2-panel__cols">
             <div>
               <h3 class="cs2-panel__h3">The numbers</h3>
-              <ul>
-                <li>39 therapists across branches</li>
-                <li>12 treatment rooms</li>
-                <li>194 services on the menu</li>
-              </ul>
-            </div>
-            <div>
-              <h3 class="cs2-panel__h3">Features used</h3>
-              <ul>
-                <li><a href="/features/booking/">Multi-branch booking</a></li>
-                <li><a href="/features/discount-management/">Discount approval</a></li>
-                <li><a href="/features/staff-management/">Staff transfers</a></li>
-                <li><a href="/features/payment-tracking/">Payment tracking &amp; daily close</a></li>
-              </ul>
+              <ul><li><span>Therapists</span><b>39</b></li><li><span>Treatment rooms</span><b>12</b></li><li><span>Services</span><b>194</b></li></ul>
             </div>
             <div>
               <h3 class="cs2-panel__h3">Weekly volume</h3>
-              <ul>
-                <li>~350 bookings a week</li>
-                <li>~170 recorded payments a week</li>
-                <li>Single-week snapshot, across 4 branches</li>
-              </ul>
+              <ul><li><span>Bookings</span><b>~350</b></li><li><span>Recorded payments</span><b>~170</b></li></ul>
+              <p class="cs2-panel__note">Single-week snapshot, across 4 branches</p>
             </div>
           </div>
         </div>
@@ -209,7 +203,7 @@ bodyClass: page--light-nav page--case-study page--pink-cta page--flat-footer
           <a href="#try-free" class="article-sidebar-cta" data-trial-open>
             <h3 class="article-sidebar-cta__h3">Running a multi-branch spa?</h3>
             <p class="article-sidebar-cta__body">See multi-branch booking like Nuad Thai's in Zennly.</p>
-            <span class="bottom-cta__banner-btn">Try a free demo &#8599;</span>
+            <span class="bottom-cta__banner-btn">Book a demo &#8599;</span>
           </a>
 
           <div>
@@ -234,7 +228,7 @@ bodyClass: page--light-nav page--case-study page--pink-cta page--flat-footer
     <div class="bottom-cta__card bottom-cta__card--banner reveal">
       <h2 class="bottom-cta__h2">Want to see this running on your own branches?</h2>
       <p class="bottom-cta__sub">Book a 20-minute demo. We&rsquo;ll show you the same platform, configured around your business.</p>
-      <a href="#try-free" class="bottom-cta__banner-btn" data-trial-open>Try a free demo &#8599;</a>
+      <a href="#try-free" class="bottom-cta__banner-btn" data-trial-open>Book a demo &#8599;</a>
     </div>
   </section>
 

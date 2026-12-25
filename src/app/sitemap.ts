@@ -96,9 +96,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: urlPath === "/businesses" ? 0.9 : 0.5,
   }));
 
-  // Business blogs are JSON files, so they have no index.html for the walk above to find.
+  // Business blogs are JSON files and the case-study list is a Next page, so they have no index.html for the walk above to find.
   const businessBlogEntries: MetadataRoute.Sitemap = [
     { url: `${SITE_URL}/businesses/blog`, changeFrequency: "weekly", priority: 0.5 },
+    { url: `${SITE_URL}/businesses/case-studies`, changeFrequency: "monthly", priority: 0.5 },
     ...businessPosts().map((post) => ({
       url: `${SITE_URL}/businesses/blog/${post.slug}`,
       lastModified: post.updated,

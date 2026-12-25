@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Interaction gate for the /businesses migration: do the page behaviours still work?
 
-The pages carry ~35 inline scripts (demo modal, plan pop-up, Calendly, nav menus, carousels,
+The pages carry ~35 inline scripts (demo modal, Calendly, nav menus, carousels,
 blog filter, FAQ accordion, checklist). A page can look identical and have every one of them
 dead (e.g. inline <script> does not run when HTML is injected through React), so looks-only
 comparison cannot catch it. This clicks the real controls and asserts the resulting state.
@@ -48,6 +48,16 @@ def t_demo_modal(page):
     return (open_attr == "false" and locked, f"aria-hidden={open_attr}, scroll locked={locked}, Escape closes")
 
 
+def t_demo_modal_after_rebuild(page):
+    # React rebuilds the page without re-running its scripts when an extension edited the HTML.
+    page.evaluate("() => { const m = document.getElementById('tf-modal'); m.replaceWith(m.cloneNode(true)); }")
+    ok, detail = t_demo_modal(page)
+    page.click("[data-trial-open] >> visible=true >> nth=0")
+    page.click("#tf-modal .tf-close")
+    closed = not page.query_selector("#tf-modal.is-open")
+    return (ok and closed, f"{detail}, X closes={closed}")
+
+
 def t_demo_modal_via_mobile_menu(page):
     page.click("#v2-nav-toggle"); page.wait_for_timeout(500)
     page.locator("#v2-nav-mobile [data-trial-open], .v2-nav-mobile [data-trial-open]").first.click()
@@ -56,7 +66,7 @@ def t_demo_modal_via_mobile_menu(page):
 
 
 def t_demo_lower_buttons(page):
-    # Every "Try a free demo" button on the page must open the modal, not only the header ones.
+    # Every "Book a demo" button on the page must open the modal, not only the header ones.
     res = page.evaluate("""async () => {
       const m = document.getElementById('tf-modal'), bad = [];
       for (const el of document.querySelectorAll('[data-trial-open]')) {
@@ -69,15 +79,16 @@ def t_demo_lower_buttons(page):
 
 
 def t_demo_step_validation(page):
-    # Continue with nothing filled must stay on step 1 and show the error (no network involved).
+    # Submitting an empty form must send nothing and keep the form up (the browser blocks it).
+    sent = []
+    page.on("request", lambda r: sent.append(r.url) if "/api/leads" in r.url else None)
     page.click("[data-trial-open] >> visible=true >> nth=0")
     page.wait_for_selector("#tf-modal.is-open", timeout=4000)
-    page.click("#tf-next")
+    page.click("#tf-form button[type=submit]")
     page.wait_for_timeout(300)
-    err_visible = page.evaluate("!document.getElementById('tf-error').hidden")
-    step = page.evaluate("Array.from(document.querySelectorAll('#tf-form .tf-step')).findIndex(s => s.classList.contains('is-active'))")
+    form_up = page.is_visible("#tf-form")
     page.keyboard.press("Escape")
-    return (err_visible and step == 0, f"error shown={err_visible}, still on step index {step}")
+    return (form_up and not sent, f"form still shown={form_up}, requests sent={len(sent)}")
 
 
 def t_hash_opens_modal(page):
@@ -116,15 +127,13 @@ def t_faq(page):
     return (opened == "true" and closed == "false", f"open={opened}, closed again={closed}")
 
 
-def t_plan_modal(page):
-    page.locator('[data-plan-open="single"]').first.scroll_into_view_if_needed()
-    page.locator('[data-plan-open="single"]').first.click()
-    page.wait_for_timeout(500)
-    hidden = page.get_attribute("#plan-modal", "aria-hidden")
-    opened = page.evaluate("document.getElementById('plan-modal').classList.contains('is-open')")
-    page.keyboard.press("Escape"); page.wait_for_timeout(300)
-    closed = not page.evaluate("document.getElementById('plan-modal').classList.contains('is-open')")
-    return (opened and hidden == "false" and closed, f"opens={opened}, aria-hidden={hidden}, Escape closes={closed}")
+def t_plan_highlight(page):
+    # In the served HTML, not added by a script; tapping another plan does not move it.
+    lit = "[...document.querySelectorAll('.pz-card.on')].map(c => c.dataset.p).join() + '/' + document.querySelector('.pz thead .on').dataset.c"
+    served = 'class="pz-card on" data-p="1"' in page.request.get(page.url).text()
+    page.locator('.pz-card[data-p="0"] h2').click()
+    after = page.evaluate(lit)
+    return (served and after == "1/1", f"in served HTML={served}, after clicking Starter={after}")
 
 
 def t_calendly(page):
@@ -175,7 +184,7 @@ def t_contact_form_present(page):
 
 
 # Bugs already present on the live site before any migration work (found 2026-11-24 with a real
-# browser: the "Try a free demo" buttons in the bottom banner and footer do nothing, at every
+# browser: the "Book a demo" buttons in the bottom banner and footer do nothing, at every
 # screen size, in web-zenly's own code too). Reported as KNOWN, not failed; the migration must not
 # make the list longer. Fixing one is a separate, deliberate change: remove its id here then.
 KNOWN_BROKEN = set()  # demo-all-buttons-open-modal was listed here until fixed (see git history)
@@ -188,12 +197,13 @@ TESTS = [
     ("demo-all-buttons-open-modal", "/businesses", DESKTOP, t_demo_lower_buttons),
     ("demo-step-validation", "/businesses", DESKTOP, t_demo_step_validation),
     ("demo-modal-on-inner-page", "/businesses/pricing", DESKTOP, t_demo_modal),
+    ("demo-modal-after-rebuild", "/businesses/pricing", DESKTOP, t_demo_modal_after_rebuild),
     ("demo-modal-on-blog-post", "/businesses/blog/spa-booking-app-nepal", DESKTOP, t_demo_modal),
     ("hash-try-free-opens-modal", "/businesses", DESKTOP, t_hash_opens_modal),
     ("mega-menu", "/businesses", DESKTOP, t_desktop_mega_menu),
     ("mobile-menu", "/businesses", MOBILE, t_mobile_menu),
     ("faq-accordion", "/businesses", DESKTOP, t_faq),
-    ("plan-modal", "/businesses/pricing", DESKTOP, t_plan_modal),
+    ("plan-highlight", "/businesses/pricing", DESKTOP, t_plan_highlight),
     ("calendly", "/businesses/demo", DESKTOP, t_calendly),
     ("blog-filter", "/businesses/blog", DESKTOP, t_blog_filter),
     ("carousel", "/businesses/solutions/barbershop", DESKTOP, t_carousel),

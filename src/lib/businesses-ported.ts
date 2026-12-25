@@ -9,6 +9,7 @@
 export const BUSINESSES_PORTED_PATHS: ReadonlySet<string> = new Set([
   "/businesses",
   "/businesses/about",
+  "/businesses/case-studies",
   "/businesses/case-study",
   "/businesses/compare",
   "/businesses/contact",

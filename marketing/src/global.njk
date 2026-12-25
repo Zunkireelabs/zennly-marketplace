@@ -3,7 +3,7 @@ layout: base.njk
 title: "Multi-Branch Booking Software Worldwide | Zennly" # SEOAI:TITLE
 metaDescription: "Web-based multi-branch booking software for spas, salons, gyms and clinics. Built in Nepal, available on request in the USA, UK, Canada, Australia and the UAE." # SEOAI:METADESCRIPTION
 dateModified: "2026-10-14"
-bodyClass: page--light-nav page--pink-cta
+bodyClass: page--light-nav
 globalPage: true
 globalFaq:
   - question: "Can I use Zennly outside Nepal?"
@@ -17,20 +17,23 @@ globalFaq:
   - question: "Who built Zennly?"
     answer: "Zennly is built by Zunkiree Labs, founded in 2018 in Lalitpur, Nepal. Its first live client, Nuad Thai Spa Kathmandu, runs four branches, 39 therapists and 194 services on it."
   - question: "How much does Zennly cost?"
-    answer: "Zennly is quoted per business, based on branches, team size and features. Book a 20-minute demo and you receive a tailored quote within 24 hours."
+    answer: "In Nepal, Zennly starts at NPR 999 a month per person, or NPR 5,999 a month per branch with unlimited staff, before VAT. For other countries, book a 20-minute demo and tell us where you operate."
 ---
 {% from "schema/breadcrumb.njk" import breadcrumbSchema with context %}
 {% from "schema/faq.njk" import faqSchema %}
 {{ breadcrumbSchema([{ name: "Home", url: "/" }, { name: "Worldwide", url: "/global/" }]) }}
 {{ faqSchema(globalFaq) }}
-<main class="pg-page">
-<header class="pg-hero">
-  <span class="pg-hero__eyebrow">Zennly worldwide</span>
-  <h1>Multi-branch booking software, <em>wherever you operate.</em></h1>
-  <p class="pg-hero__lede">Built in Nepal for spas, salons, gyms and clinics that run more than one location. Available on request in the USA, UK, Canada, Australia and the UAE.</p>
-  <div class="pg-hero__actions">
-    <a href="#try-free" class="v2-btn" data-trial-open>Try a free demo &rarr;</a>
-    <a href="#markets" class="v2-answers-link">See where we work &darr;</a>
+{#- Same sections as /solutions/ and /about/ (fd-page sheets, si- cards). -#}
+<main class="fd-page fd-page--palette si-page">
+<header class="fd-hero">
+  <div class="fd-hero__text">
+    <span class="fd-hero__chip"><i aria-hidden="true"></i>Zennly worldwide</span>
+    <h1 class="fd-hero__h1">Multi-branch booking software, <em>wherever you operate.</em></h1>
+    <p class="fd-hero__lede">Built in Nepal for spas, salons, gyms and clinics that run more than one location. Available on request in the USA, UK, Canada, Australia and the UAE.</p>
+    <div class="fd-btns">
+      <a href="#try-free" class="fd-btn fd-btn--dark" data-trial-open>Book a demo &rarr;</a>
+      <a href="#markets" class="fd-btn fd-btn--soft">See where we work &darr;</a>
+    </div>
   </div>
   <div class="pg-hero__media">
     <div class="pg-hero__tile">{% image "/assets/images/feat-role-frontdesk.jpg", "Front-desk staff checking in a customer at a spa", { loading: "eager" } %}</div>
@@ -38,8 +41,8 @@ globalFaq:
   </div>
 </header>
 
-<div class="pg-wrap">
-  <section class="pg-section" style="padding-top:56px;">
+  <section class="fd-sheet fd-sheet--white">
+    <div class="fd-wrap">
     <div class="pg-lead">
       <span class="v2-answer__tag">The short answer</span>
       <h2>What is Zennly, and can I use it in my country?</h2>
@@ -52,60 +55,61 @@ globalFaq:
         <li class="v2-answer__facts-note">Zennly's first live client, Nuad Thai Spa Kathmandu, runs four branches, 39 therapists and 194 services on it.</li>
       </ul>
     </div>
-  </section>
-
-  <section class="pg-section" id="markets">
-    <h2 class="pg-h2">Where you can <em>use it.</em></h2>
-    <p class="pg-sub">Nepal is our home market. Everywhere else, we set Zennly up on request.</p>
-    <div class="pg-tiles">
-      <a class="pg-tile pg-tone1" href="/nepal/">
-        <span class="pg-tile__region">Home market</span>
-        <span class="pg-tile__go" aria-hidden="true">&rarr;</span>
-        <h3>Nepal</h3>
-        <p>Built in Lalitpur and live at Nuad Thai Spa Kathmandu. City guides for Kathmandu, Lalitpur, Bhaktapur, Pokhara, Biratnagar and Chitwan.</p>
-      </a>
-      <a class="pg-tile pg-tone2" href="/contact/">
-        <span class="pg-tile__region">North America</span>
-        <span class="pg-tile__go" aria-hidden="true">&rarr;</span>
-        <h3>USA &amp; Canada</h3>
-        <p>Multi-location spa, salon and clinic booking, with staff scheduling and daily reconciliation across every branch.</p>
-      </a>
-      <a class="pg-tile pg-tone3" href="/contact/">
-        <span class="pg-tile__region">Europe</span>
-        <span class="pg-tile__go" aria-hidden="true">&rarr;</span>
-        <h3>United Kingdom</h3>
-        <p>Booking and branch management for salons, barbershops, clinics and wellness studios.</p>
-      </a>
-      <a class="pg-tile pg-tone4" href="/contact/">
-        <span class="pg-tile__region">Asia-Pacific</span>
-        <span class="pg-tile__go" aria-hidden="true">&rarr;</span>
-        <h3>Australia</h3>
-        <p>Online booking, staff and room scheduling and discount control for appointment-based businesses.</p>
-      </a>
-      <a class="pg-tile pg-tone5" href="/contact/">
-        <span class="pg-tile__region">Middle East</span>
-        <span class="pg-tile__go" aria-hidden="true">&rarr;</span>
-        <h3>United Arab Emirates</h3>
-        <p>Multi-branch spa, salon and clinic management with one view of every location.</p>
-      </a>
     </div>
   </section>
-</div>
 
-<section class="pg-band">
-  <div class="pg-wrap">
-    <h2 class="pg-h2">One system for every location, <em>in any country.</em></h2>
-    <div class="pg-stats">
-      <div class="pg-stat"><strong>9</strong><span>industries, from spas to cleaning companies</span></div>
-      <div class="pg-stat"><strong>4</strong><span>branches live at Nuad Thai Spa Kathmandu</span></div>
-      <div class="pg-stat"><strong>0</strong><span>apps to install, it runs in the browser</span></div>
-      <div class="pg-stat"><strong>24h</strong><span>to get a tailored quote after your demo</span></div>
+  <section class="fd-sheet fd-sheet--cream" id="markets">
+    <div class="fd-wrap">
+      <div class="si-head reveal"><h2 class="fd-h2">Where you can <em>use it.</em></h2><p>Nepal is our home market. Everywhere else, we set Zennly up on request.</p></div>
+      <div class="si-cores">
+        <a class="si-core si-core--sage si-core--place si-core--wide" href="/nepal/">
+          <span class="pg-tile__region">Home market</span>
+          <h3>Nepal</h3>
+          <p>Built in Lalitpur and live at Nuad Thai Spa Kathmandu. City guides for Kathmandu, Lalitpur, Bhaktapur, Pokhara, Biratnagar and Chitwan.</p>
+          <span class="si-core__link" aria-hidden="true">&rarr;</span>
+        </a>
+        <a class="si-core si-core--blush si-core--place" href="/contact/">
+          <span class="pg-tile__region">North America</span>
+          <h3>USA &amp; Canada</h3>
+          <p>Multi-location spa, salon and clinic booking, with staff scheduling and daily reconciliation across every branch.</p>
+          <span class="si-core__link" aria-hidden="true">&rarr;</span>
+        </a>
+        <a class="si-core si-core--lilac si-core--place" href="/contact/">
+          <span class="pg-tile__region">Europe</span>
+          <h3>United Kingdom</h3>
+          <p>Booking and branch management for salons, barbershops, clinics and wellness studios.</p>
+          <span class="si-core__link" aria-hidden="true">&rarr;</span>
+        </a>
+        <a class="si-core si-core--peach si-core--place" href="/contact/">
+          <span class="pg-tile__region">Asia-Pacific</span>
+          <h3>Australia</h3>
+          <p>Online booking, staff and room scheduling and discount control for appointment-based businesses.</p>
+          <span class="si-core__link" aria-hidden="true">&rarr;</span>
+        </a>
+        <a class="si-core si-core--sage si-core--place" href="/contact/">
+          <span class="pg-tile__region">Middle East</span>
+          <h3>United Arab Emirates</h3>
+          <p>Multi-branch spa, salon and clinic management with one view of every location.</p>
+          <span class="si-core__link" aria-hidden="true">&rarr;</span>
+        </a>
+      </div>
     </div>
-  </div>
-</section>
+  </section>
 
-<div class="pg-wrap">
-  <section class="pg-section">
+  <section class="fd-sheet fd-sheet--white">
+    <div class="fd-wrap si-proof">
+      <h2 class="fd-h2 reveal">One system for every location, <em>in any country.</em></h2>
+      <div class="si-stats reveal">
+        <div class="si-stat"><b>9</b><span>industries, from spas to cleaning companies</span></div>
+        <div class="si-stat"><b>4</b><span>branches live at Nuad Thai Spa Kathmandu</span></div>
+        <div class="si-stat"><b>0</b><span>apps to install, it runs in the browser</span></div>
+        <div class="si-stat"><b>14</b><span>days free to try, no card needed</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="fd-sheet fd-sheet--cream">
+    <div class="fd-wrap">
     <h2 class="pg-h2">Who it&rsquo;s <em>for.</em></h2>
     <p class="pg-sub">Spa management, salon management, gym and clinic scheduling and more, for businesses with one location or many.</p>
     <div class="pg-ind">
@@ -117,31 +121,46 @@ globalFaq:
       </a>
       {% endfor %}
     </div>
-  </section>
-
-  <section class="pg-section pg-end">
-    <h2 class="pg-h2">Common <em>questions.</em></h2>
-    <p class="pg-sub">Straight answers about using Zennly outside Nepal.</p>
-    <div class="pg-faq">
-      {% for f in globalFaq %}
-      <details>
-        <summary>{{ f.question }}</summary>
-        <p>{{ f.answer }}</p>
-      </details>
-      {% endfor %}
     </div>
   </section>
-</div>
 
-<section class="bottom-cta" id="demo">
-  <div class="bottom-cta__card bottom-cta__card--banner reveal">
-    <h2 class="bottom-cta__h2">Running locations in another country?</h2>
-    <p class="bottom-cta__sub">Book a 20-minute demo, tell us where you operate, and we will show you Zennly set up for your business.</p>
-    <a href="#try-free" class="bottom-cta__banner-btn" data-trial-open>Try a free demo &#8599;</a>
-  </div>
-</section>
+  <section class="fd-sheet fd-sheet--cream fd-faq" id="faq">
+    <div class="fd-wrap fd-faq__grid">
+      <div class="fd-faq__head reveal">
+        <h2 class="fd-h2">Common <em>questions.</em></h2>
+        <p class="fd-head-row__sub">Straight answers about using Zennly outside Nepal.</p>
+      </div>
+      <div class="fd-faq__list" x-data="{ open: null }">
+        {% for f in globalFaq %}
+        <div class="fd-faq__item" :class="{ 'is-open': open === {{ loop.index0 }} }">
+          <button class="fd-faq__q" @click="open = open === {{ loop.index0 }} ? null : {{ loop.index0 }}" :aria-expanded="open === {{ loop.index0 }}">
+            <span>{{ f.question }}</span>
+            <span class="fd-faq__icon" aria-hidden="true"></span>
+          </button>
+          <div class="fd-faq__a" x-show="open === {{ loop.index0 }}" x-cloak>
+            <p>{{ f.answer }}</p>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </section>
+
+  <section class="fd-sheet fd-band fd-final ab-final" id="demo">
+    <div class="fd-wrap ab-final__in">
+      <div>
+        <h2 class="fd-h2">Running locations in another country?</h2>
+        <p class="ab-final__sub">Book a 20-minute demo, tell us where you operate, and we will show you Zennly set up for your business.</p>
+        <div class="fd-btns">
+          <a href="#try-free" class="fd-btn fd-btn--white" data-trial-open>Book a demo &#8599;</a>
+        </div>
+      </div>
+      <div class="ab-final__phone"><div class="ab-phone">{% image "/assets/images/mobile-mockup.png", "Zennly calendar on a phone", { loading: "lazy" } %}</div></div>
+    </div>
+  </section>
 
 {% include "_footer-v2.njk" %}
+
 
 <!-- SEOAI:FAQ:START --><!-- SEOAI:FAQ:END -->
 
