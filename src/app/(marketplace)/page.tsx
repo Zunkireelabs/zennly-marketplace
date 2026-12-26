@@ -98,7 +98,7 @@ export default async function Home() {
 {/* SEOAI:INTERNALLINKS:START */}<section className="mx-auto max-w-4xl px-5 pb-10 pt-10 sm:pb-28">
           <h2 className="text-2xl font-semibold">More guides</h2>
           <Link
-            href="/collections/pre-event-glow"
+            href=
             className="group mt-6 flex items-center justify-between gap-4 rounded-[var(--radius-lg)] border border-border bg-card p-5 transition-colors duration-150 hover:bg-muted"
           >
             <div>
