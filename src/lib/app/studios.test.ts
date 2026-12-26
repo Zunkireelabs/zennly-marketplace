@@ -136,3 +136,12 @@ it("answers open now in Nepal time, and null when unknown", () => {
   expect(openNow(hours, null, at("06:00"))).toBeNull();
   expect(openNow({ weekly: [], openTime: null, closeTime: null }, [], at("06:00"))).toBeNull();
 });
+
+it("a studio with nothing to book is an answer, not a failure: no price, no services, not 'incomplete' (ZMKT-185)", async () => {
+  vi.mocked(loadLiveServices).mockImplementation(async () => ({ ...liveAnswer(), services: [], serviceCategories: [], fromPrice: 0 }));
+  const home = await appHome();
+  expect(home.studios[0]).toMatchObject({ fromPrice: null, live: true });
+  expect(home.treatments).toEqual([]);
+  expect(await appSearch({ where: "", what: "salt scrub", openNow: false })).toEqual({ studios: [], incomplete: false });
+  expect((await appSearch({ where: "", what: "real", openNow: false })).studios).toMatchObject([{ slug: "real", fromPrice: null, services: [] }]);
+});

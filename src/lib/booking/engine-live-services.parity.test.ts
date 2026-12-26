@@ -8,7 +8,8 @@ import { SCENARIOS, scenarioFetch } from "./engine-live-services.fixtures";
 /**
  * ZMKT-41 parity: the parallel reads must give exactly what the old one-after-another reads gave.
  * The snapshot file next to this test was recorded from the OLD fetchLiveServices (before ZMKT-41)
- * over these fixtures, then left untouched: any difference in output fails here.
+ * over these fixtures, then left untouched: any difference in output fails here. Changed on purpose since: an
+ * empty rpc answer, and a list no branch offers, now give no services (ZMKT-185).
  */
 beforeEach(() => {
   resetLiveServicesCache();

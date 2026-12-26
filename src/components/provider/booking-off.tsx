@@ -1,5 +1,5 @@
 import type { BookingAvailability } from "@/lib/booking/availability";
-import { telHref } from "@/lib/booking/availability";
+import { NO_SERVICES, telHref } from "@/lib/booking/availability";
 import { BoxSnow } from "@/components/festive/scenes";
 
 /**
@@ -29,6 +29,8 @@ const callClass =
 
 export function bookingOffMessage(a: Exclude<BookingAvailability, { state: "live" }>): { title: string; sub?: string } {
   switch (a.state) {
+    case "no_services":
+      return { title: NO_SERVICES };
     case "not_live":
       return { title: "Online booking isn't available yet", sub: a.phone ? "You can still call the studio to book." : undefined };
     case "unavailable":
