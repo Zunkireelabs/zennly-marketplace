@@ -26,8 +26,10 @@ const prices = (l: { price: number }[]) => l.map((s) => s.price);
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { area, kind, list } = await load(params);
-  const title = `${kind.label} in ${area.name}: ${priceSpread(prices(list))} | Zennly`;
-  const description = `${kind.label} in ${area.name}, Nepal: ${list.length} service${list.length === 1 ? "" : "s"}, ${priceSpread(prices(list))}. See prices and book online on Zennly.`.slice(0, 160);
+  const noun = ({ hair: "hair salon", nails: "nail salon", lashes: "lash extensions", threading: "eyebrow threading", brows: "eyebrow lamination", microblading: "microblading" } as Record<string, string>)[kind.slug] ?? kind.label.toLowerCase();
+  const nounCap = `${noun[0].toUpperCase()}${noun.slice(1)}`;
+  const title = `${nounCap} in ${area.name}: ${priceSpread(prices(list))} | Zennly`;
+  const description = `${nounCap} in ${area.name}, Nepal: ${list.length} service${list.length === 1 ? "" : "s"}, ${priceSpread(prices(list))}. Compare prices and book online on Zennly, pay at the studio.`.slice(0, 160);
   const path = `/areas/${area.slug}/${kind.slug}`;
   return { title, description, alternates: { canonical: path }, openGraph: { type: "website", url: path, title, description, images: [{ url: "/businesses/assets/images/og-default.jpg", width: 1200, height: 630 }] } };
 }

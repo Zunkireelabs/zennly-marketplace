@@ -126,6 +126,17 @@ async function renderProviderPage(slug: string, timing: ReturnType<typeof startT
       : {}),
   };
 
+  // Breadcrumb trail for search engines, matching the on-page breadcrumb. Names come from live
+  // data (never typed): the studio's own name plus a Home root, so it reads right on every page.
+  const breadcrumbLd = {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: [
+      { "@type": "ListItem", position: 1, name: "Home", item: origin },
+      { "@type": "ListItem", position: 2, name: provider.name, item: `${origin}/providers/${provider.slug}` },
+    ],
+  };
+
   // A several-outlet studio shows the chosen outlet, never one outlet standing in for all. After jsonLd on
   // purpose: the structured data describes the canonical page, which has no ?branch.
   if (branches.length > 1) {
@@ -148,6 +159,7 @@ async function renderProviderPage(slug: string, timing: ReturnType<typeof startT
   return (
     <ProviderShell provider={provider} availability={availability}>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbLd).replace(/</g, "\\u003c") }} />
       <div className="relative flex min-h-full flex-col bg-background">
         {/* Phone and tablet: the studio header (Back, name, Menu). From lg: the site nav. */}
         <StudioHeader name={provider.name} />

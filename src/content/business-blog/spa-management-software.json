@@ -3,7 +3,7 @@
   "h1": "Spa management software: what it is and what a day on it looks like",
   "description": "What spa management software is, why a treatment needs a therapist and a room booked together, and how a spa day runs on it from opening to the daily close.",
   "published": "2026-10-04",
-  "updated": "2026-11-04",
+  "updated": "2026-12-25",
   "category": "Spa & Wellness",
   "categoryAnchor": "spa-wellness",
   "readTime": "6 min read",
@@ -78,6 +78,10 @@
     {
       "url": "/businesses/features/payroll",
       "label": "Monthly payroll and therapist commission"
+    },
+    {
+      "url": "/businesses/blog/salon-management-software",
+      "label": "Salon management software"
     }
   ],
   "keepReading": [
