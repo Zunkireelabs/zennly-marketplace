@@ -16,7 +16,7 @@ import { applyLive, loadLiveServices } from "@/lib/booking/load-provider";
 import { getProviderBookingStatus, isBookable } from "@/lib/booking/studio-status";
 import { getCollection, getCollectionTiles } from "@/lib/collections";
 import { destinationsOf } from "@/lib/home-rails";
-import type { Provider, Service } from "@/lib/providers";
+import { isVoucher, type Provider, type Service } from "@/lib/providers";
 import { getProvider, getProviders } from "@/lib/providers-data";
 import { compareByRating, hasRating } from "@/lib/rating";
 import { matches, placeText } from "@/lib/search";
@@ -48,9 +48,6 @@ export async function appStudios(): Promise<AppStudio[]> {
   const real = (await getProviders()).filter((p) => !isDemoListing(p)).sort(compareByRating);
   return Promise.all(real.map(withLive));
 }
-
-// shortcut: a voucher is known by its name or category (bookX has no flag); use the flag once ZMKT-148 adds one.
-export const isVoucher = (s: Pick<Service, "name" | "category">) => /voucher/i.test(`${s.name} ${s.category}`);
 
 const bookable = (live: LiveServices) => live.services.filter((s) => !isVoucher(s));
 
