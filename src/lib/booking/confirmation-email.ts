@@ -1,7 +1,7 @@
 import "server-only";
 import { formatLookupDate, formatLookupTimeRange } from "@/lib/account/studio-lookup";
 import { branchDirectionsUrl } from "@/lib/directions";
-import { cancelDeadline, readCancelCutoff } from "./cancel-deadline";
+import { cancelDeadline, moveNote, readCancelCutoff, readRescheduleCutoff } from "./cancel-deadline";
 
 /**
  * ZMKT-66: the "you're booked" email. Customer only, sent from Zennly, same look as
@@ -40,6 +40,8 @@ export type ConfirmationInput = {
   staffNames?: Record<string, string>;
   /** ZMKT-110: the studio's online-cancel cutoff. null or absent = say nothing about cancelling. */
   cancelCutoffHours?: number | null;
+  /** ZMKT-178: null when the studio has it off or RESCHEDULE_ENABLED is off. */
+  rescheduleCutoffHours?: number | null;
 };
 
 export type Read = {
@@ -176,7 +178,9 @@ export function renderBookingConfirmation(input: Omit<ConfirmationInput, "to">):
   ].filter(Boolean) as string[];
 
   const note = cancelDeadline(input.cancelCutoffHours, r.startDate, r.startTime);
-  const noteText = note && (note.open ? note.text : `${note.text} To cancel, contact the studio.`);
+  const noteText =
+    moveNote(input.cancelCutoffHours, input.rescheduleCutoffHours, r.startDate, r.startTime) ??
+    (note && (note.open ? note.text : `${note.text} To cancel, contact the studio.`));
 
   const html = emailHtml({
     preview: `You're booked${preheader ? `: ${preheader}` : ""}.`,
@@ -318,8 +322,8 @@ export function claimSend(id: string): boolean {
 }
 export const releaseSend = (id: string): void => void sent.delete(id);
 
-/** The studio's online-cancel cutoff, from the same anon read the booking pages use. null on any failure. */
-export async function fetchCancelCutoff(orgSlug: string): Promise<number | null> {
+/** The studio's online cancel and reschedule cutoffs, from the same anon read the booking pages use. null on any failure. */
+export async function fetchOnlineCutoffs(orgSlug: string): Promise<{ cancelCutoffHours: number | null; rescheduleCutoffHours: number | null } | null> {
   const url = process.env.NEXT_PUBLIC_BOOK_SPA_ENGINE_URL;
   const key = process.env.NEXT_PUBLIC_BOOK_SPA_ENGINE_ANON_KEY;
   if (!url || !key) return null;
@@ -330,7 +334,10 @@ export async function fetchCancelCutoff(orgSlug: string): Promise<number | null>
       body: JSON.stringify({ p_org_slug: orgSlug }),
       signal: AbortSignal.timeout(BRANCH_TIMEOUT_MS),
     });
-    return res.ok ? readCancelCutoff(await res.json()) : null;
+    if (!res.ok) return null;
+    const settings: unknown = await res.json();
+    const rescheduleCutoffHours = process.env.RESCHEDULE_ENABLED === "on" ? readRescheduleCutoff(settings) : null;
+    return { cancelCutoffHours: readCancelCutoff(settings), rescheduleCutoffHours };
   } catch {
     return null;
   }
@@ -364,7 +371,7 @@ export async function sendBookingConfirmation(args: SendArgs): Promise<void> {
   if (!to) return;
   if (claimSend(args.clientRequestId)) return;
   try {
-    const cutoff = args.orgSlug ? fetchCancelCutoff(args.orgSlug) : null; // alongside the reads below
+    const cutoffs = args.orgSlug ? fetchOnlineCutoffs(args.orgSlug) : null; // alongside the reads below
     let { branchName, branchAddress, branchMapsUrl } = args;
     if (args.branchId && !branchName && !branchAddress) {
       const lines = await fetchBranchLines(args.branchId);
@@ -374,7 +381,7 @@ export async function sendBookingConfirmation(args: SendArgs): Promise<void> {
     }
     const named = readVisit(args.booking)?.lines.some((l) => l.therapistId);
     const staffNames = named && args.orgSlug && args.branchId ? await fetchStaffNames(args.orgSlug, args.branchId) : args.staffNames;
-    const message = renderBookingConfirmation({ ...args, branchName, branchAddress, branchMapsUrl, staffNames, cancelCutoffHours: await cutoff });
+    const message = renderBookingConfirmation({ ...args, branchName, branchAddress, branchMapsUrl, staffNames, ...(await cutoffs) });
     await deliver(to, message, "booking confirmation", `booking-confirm/${args.clientRequestId}`.slice(0, 256));
   } catch (e) {
     releaseSend(args.clientRequestId); // a failed send must stay retryable on a replay

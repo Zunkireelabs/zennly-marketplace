@@ -7,6 +7,7 @@ import { Footer } from "@/components/layout/footer";
 import { BranchCards } from "@/components/provider/studio-guides";
 import { bookUrl } from "@/lib/booking/booking-route";
 import { branchFacts } from "@/lib/booking/branch-facts";
+import { branchCancelAnswer } from "@/lib/booking/cancel-deadline";
 import { openingHoursLd, weeklyHoursRows } from "@/lib/booking/engine-availability";
 import { fetchLiveServices } from "@/lib/booking/engine-live-services";
 import { servicesForBranch } from "@/lib/booking/engine-shapes";
@@ -70,8 +71,8 @@ export default async function BranchPage({ params }: Props) {
     ...(hours ? [{ q: `What time is ${provider.name} ${branch.name} open?`, a: `Opening hours at ${provider.name} ${branch.name}: ${hours.map((r) => `${r.day} ${r.open}`).join("; ")}.` }] : []),
     { q: `How do I book a ${branch.service ?? "massage"} at ${provider.name} ${branch.name}?`, a: `Book online on Zennly: tap "Book at ${branch.name}", choose a service, pick a day and time, and confirm.${phone ? ` You can also call the branch on ${phone}.` : ""}` },
     ...(services.length ? [{ q: `How much does ${provider.name} cost?`, a: `Prices listed on Zennly include ${services.slice(0, 3).map((s) => `${s.name} at ${npr(s.price)}`).join("; ")}. The booking page shows the current price for ${branch.name} before you confirm.` }] : []),
-    // Customer self-cancel and self-reschedule: confirmed by the owner 2026-12-17 (lives in the booking app, not this repo); re-check it is live before merge.
-    { q: `Can I cancel or reschedule my booking at ${provider.name} ${branch.name}?`, a: `Yes. Sign in to your Zennly account and open Appointments to see your booking time. You can cancel it yourself within the cancellation window the studio sets, or move it to a new time yourself. If you need help, ${phone ? `call ${provider.name} ${branch.name} on ${phone}` : `contact ${provider.name} ${branch.name}`}.` },
+    // ZMKT-178: follows the studio's own switches in bookX; unread reads as off.
+    { q: `Can I cancel or reschedule my booking at ${provider.name} ${branch.name}?`, a: branchCancelAnswer(live?.cancelCutoffHours, process.env.RESCHEDULE_ENABLED === "on" ? live?.rescheduleCutoffHours : null, phone ? `call ${provider.name} ${branch.name} on ${phone}` : `contact ${provider.name} ${branch.name}`) },
     { q: `Do I pay online?`, a: `No. You book on Zennly and pay at the ${branch.service ? "studio" : "spa"}.` },
   ];
   const crumbs = [

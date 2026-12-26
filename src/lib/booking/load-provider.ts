@@ -30,6 +30,7 @@ export function applyLive(provider: Provider, live: LiveServices | null): void {
     // ZMKT-141: the same one branch's address replaces the marketplace copy; none in bookX keeps the stored one.
     if (live.branchDetails?.length === 1) provider.address = live.branchDetails[0].branch.address || provider.address;
     provider.cancelCutoffHours = live.cancelCutoffHours ?? undefined;
+    provider.rescheduleCutoffHours = process.env.RESCHEDULE_ENABLED === "on" ? (live.rescheduleCutoffHours ?? undefined) : undefined;
     // ZMKT-58: same rule as /book's own redirect (exactly one active branch), from the same read.
     provider.bookBranchId = (live.seed && initialBranch(live.seed.branches)?.id) || undefined;
   }

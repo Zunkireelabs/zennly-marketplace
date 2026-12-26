@@ -1,4 +1,4 @@
-import { readCancelCutoff } from "./cancel-deadline";
+import { readCancelCutoff, readRescheduleCutoff } from "./cancel-deadline";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { MAX_PICKS } from "./booking-route";
@@ -449,6 +449,8 @@ export type EngineOnlineBooking = {
   maxServices: number;
   /** ZMKT-110: hours before the start a customer can still cancel online. Absent = the studio has it off. */
   cancelCutoffHours?: number;
+  /** ZMKT-178: the same for rescheduling, as bookX has it (our server switch not applied). */
+  rescheduleCutoffHours?: number;
 };
 
 /** A1: on only when the studio says ON with a whole max of 2 or more; anything else is 1. */
@@ -470,7 +472,8 @@ export async function readEngineOnlineBooking(orgSlug: string): Promise<EngineOn
   const row = data as { multi_service_bookings?: unknown; max_online_services?: unknown } | null;
   const settings = toOnlineBooking(row?.multi_service_bookings, row?.max_online_services);
   const cutoff = readCancelCutoff(row);
-  return cutoff === null ? settings : { ...settings, cancelCutoffHours: cutoff };
+  const move = readRescheduleCutoff(row);
+  return { ...settings, ...(cutoff !== null && { cancelCutoffHours: cutoff }), ...(move !== null && { rescheduleCutoffHours: move }) };
 }
 
 /**

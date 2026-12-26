@@ -1,6 +1,6 @@
 import "server-only";
 import type { Provider, Service } from "@/lib/providers";
-import { readCancelCutoff } from "./cancel-deadline";
+import { readCancelCutoff, readRescheduleCutoff } from "./cancel-deadline";
 import { branchBookability, weeklyHoursRows, type BranchHours, type WeeklyHoursRow } from "./engine-availability";
 import { cheapestPrice, readBookableService } from "./engine-price";
 import { servicesOfferedAtAnyBranch, type ServiceLink } from "./engine-service-scope";
@@ -101,6 +101,8 @@ export type LiveServices = {
   seed: EngineSeed | null;
   /** ZMKT-112: hours before the visit that online cancelling closes; null = off, or not read in time. */
   cancelCutoffHours: number | null;
+  /** ZMKT-178: as bookX has it. Show it only where RESCHEDULE_ENABLED is on too. */
+  rescheduleCutoffHours: number | null;
 };
 
 type BranchScope = NonNullable<Awaited<ReturnType<typeof fetchBranchScope>>>;
@@ -161,6 +163,7 @@ async function readLiveServicesInputs(base: string, key: string, orgSlug: string
   // ZMKT-112: never awaited. Whatever has arrived when the other reads are done is the answer.
   // Scope off = no connected studio page to show it on.
   let cancelCutoffHours: number | null = null;
+  let rescheduleCutoffHours: number | null = null;
   if (scopeToBranches) {
     fetchJsonWithin(
       `${base}/rest/v1/rpc/public_get_online_booking_settings`,
@@ -173,6 +176,7 @@ async function readLiveServicesInputs(base: string, key: string, orgSlug: string
       TIMEOUT_MS
     ).then((data) => {
       cancelCutoffHours = readCancelCutoff(data);
+      rescheduleCutoffHours = readRescheduleCutoff(data);
     }, () => {});
   }
   const scopeP = scopeToBranches ? fetchBranchScope(base, key, orgSlug) : Promise.resolve(null);
@@ -196,7 +200,7 @@ async function readLiveServicesInputs(base: string, key: string, orgSlug: string
   const read = await servicesP;
   if (!read) return null;
   const [scope, links] = await Promise.all([scopeP, linksP]);
-  return { allServices: read.services, rows: read.rows, scope, links, cancelCutoffHours };
+  return { allServices: read.services, rows: read.rows, scope, links, cancelCutoffHours, rescheduleCutoffHours };
 }
 
 /** Pure: what the page shows, from the raw reads. */
@@ -205,7 +209,8 @@ function buildLiveServices(
   rows: Record<string, unknown>[],
   branchScope: BranchScope | null,
   links: ServiceLink[] | null,
-  cancelCutoffHours: number | null
+  cancelCutoffHours: number | null,
+  rescheduleCutoffHours: number | null
 ): LiveServices {
   const scope = branchScope?.perBranch ?? null;
   // Narrow to what the drawer would actually offer: services bookable at AT LEAST ONE branch
@@ -235,7 +240,7 @@ function buildLiveServices(
 
   const branchDetails = scope ? scope.map((b) => ({ branch: toEngineBranch(b.branch), hours: b.hours })) : null;
 
-  return { services, serviceCategories, fromPrice, branchHours, branchDetails, seed: buildSeed(rows, branchScope, links), cancelCutoffHours };
+  return { services, serviceCategories, fromPrice, branchHours, branchDetails, seed: buildSeed(rows, branchScope, links), cancelCutoffHours, rescheduleCutoffHours };
 }
 
 /**
@@ -275,7 +280,7 @@ async function readLiveServices(orgSlug: string, scopeToBranches: boolean): Prom
   try {
     const inputs = await readLiveServicesInputs(base, key, orgSlug, scopeToBranches);
     if (!inputs) return null;
-    return buildLiveServices(inputs.allServices, inputs.rows, inputs.scope, inputs.links, inputs.cancelCutoffHours);
+    return buildLiveServices(inputs.allServices, inputs.rows, inputs.scope, inputs.links, inputs.cancelCutoffHours, inputs.rescheduleCutoffHours);
   } catch {
     return null;
   }
