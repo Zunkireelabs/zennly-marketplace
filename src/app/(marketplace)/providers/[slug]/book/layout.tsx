@@ -59,7 +59,7 @@ export default async function BookLayout({ children, params }: LayoutProps<"/pro
           </div>
           <div className="mx-auto max-w-5xl px-6 py-8">
             {/* ZMKT-55: only reached for a live studio, so the seed is only ever handed to a live one. */}
-            <BookFlow provider={provider} seed={liveServices?.seed ?? null}>
+            <BookFlow provider={provider} seed={liveServices?.seed ?? null} rescheduleEnabled={process.env.RESCHEDULE_ENABLED === "on"}>
               {children}
             </BookFlow>
           </div>

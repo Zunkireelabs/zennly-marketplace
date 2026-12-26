@@ -67,6 +67,7 @@ const liveAnswer = () => ({
   branchDetails: null,
   seed: null,
   cancelCutoffHours: null,
+  rescheduleCutoffHours: null,
 });
 
 beforeEach(() => vi.mocked(loadLiveServices).mockImplementation(async () => liveAnswer()));

@@ -25,7 +25,7 @@ const PHONE_FIELD = fieldClass();
 
 /** ④ Confirm. A logged-out customer logs in first (their choices are in the URL, so nothing is lost). */
 export function ConfirmStep() {
-  const { provider, engine, params, service, days, studioPhone, submitting, confirmError, outcomeUnknown, locked, lockedForOther, booked, submit, rememberForLogin, go, staff, recovery, chooseNearTime, visit } =
+  const { provider, engine, params, service, days, studioPhone, submitting, confirmError, outcomeUnknown, locked, lockedForOther, booked, submit, rememberForLogin, go, staff, recovery, chooseNearTime, visit, rescheduleCutoffHours } =
     useBookFlow();
   // ZMKT-87: with several services the times and prices are the visit's, not the single service's.
   const { multi } = visit;
@@ -331,7 +331,7 @@ export function ConfirmStep() {
             </>
           )}
 
-          <Notice>You pay at the studio. {cancelLine(engine.cancelCutoffHours, params.date, params.time, studioPhone)}</Notice>
+          <Notice>You pay at the studio. {cancelLine(engine.cancelCutoffHours, params.date, params.time, studioPhone, undefined, rescheduleCutoffHours)}</Notice>
           {outcomeUnknown && <Notice tone="error" role="alert">{unknownOutcomeMessage(branch?.name ?? provider.name, studioPhone)}</Notice>}
           {confirmError && !outcomeUnknown && (
             <div ref={errorRef}>

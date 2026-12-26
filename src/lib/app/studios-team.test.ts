@@ -51,6 +51,7 @@ beforeEach(() => {
       branchInfo: null,
     } as never,
     cancelCutoffHours: null,
+    rescheduleCutoffHours: null,
   }));
   rpc.mockReset().mockImplementation(async (fn: string, args: { p_therapist_id?: string }) => {
     if (fn === "public_get_bookable_services") {
