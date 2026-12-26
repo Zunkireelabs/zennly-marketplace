@@ -5,7 +5,7 @@ vi.mock("server-only", () => ({}));
 import { fetchEngineBranchServices } from "./engine-data";
 import { fetchLiveServices, resetLiveServicesCache } from "./engine-live-services";
 import { SCENARIOS, restPath, scenarioFetch, type Scenario } from "./engine-live-services.fixtures";
-import { seedFor, servicesForBranch } from "./engine-shapes";
+import { ORG_SELECT, seedFor, servicesForBranch, toEngineOrg } from "./engine-shapes";
 
 /**
  * ZMKT-55: the booking pages may start from the server's seed instead of reading bookX from the
@@ -109,5 +109,37 @@ describe("a seed that doesn't know the URL's branch is dropped (ZMKT-55 review)"
   });
   it("branch B, seed [A, C]: no seed (read fresh from the browser)", () => {
     expect(seedFor(seed, "B")).toBeNull();
+  });
+});
+
+describe("only the two staff switches leave bookX's settings (ZMKT-188)", () => {
+  const extra = { billing_legal_name: "Secret Ltd", paymentMethods: ["cash"] };
+
+  it("asks bookX for the two switches, not the settings object", () => {
+    expect(ORG_SELECT.split(",").filter((c) => c.includes("settings"))).toEqual([
+      "show_staff_selection:settings->show_staff_selection",
+      "enable_staff_ratings:settings->enable_staff_ratings",
+    ]);
+  });
+
+  it("drops any other key a row carries, from the org and from the seed", async () => {
+    const full = SCENARIOS["scope on: full studio"]!;
+    const [org] = full.replies.organizations as Record<string, unknown>[];
+    const row = { ...org, ...extra, settings: extra };
+    vi.stubGlobal("fetch", scenarioFetch({ ...full.replies, organizations: [row] }));
+    const { seed } = (await fetchLiveServices("fixture-spa", { scopeToBranches: true }))!;
+    for (const mapped of [toEngineOrg(row), seed!.org]) {
+      expect(JSON.stringify(mapped)).not.toMatch(/settings|billing|paymentMethods|Secret/);
+    }
+  });
+
+  it.each([
+    [true, true],
+    [false, false],
+    [null, false],
+    [undefined, false],
+  ])("a switch bookX sends as %s is %s", (sent, expected) => {
+    expect(toEngineOrg({ show_staff_selection: sent }).showStaffSelection).toBe(expected);
+    expect(toEngineOrg({ enable_staff_ratings: sent }).enableStaffRatings).toBe(expected);
   });
 });
