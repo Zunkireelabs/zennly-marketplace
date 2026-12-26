@@ -8,6 +8,9 @@ export const metadata: Metadata = {
   alternates: { canonical: "/terms" },
 };
 
+// The nav's search box lists live services: regenerate like the other cached pages.
+export const revalidate = 300;
+
 export default function TermsPage() {
   return (
     <LegalPage title="Terms of Use" updated="16 December 2026">

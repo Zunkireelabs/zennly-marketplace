@@ -9,7 +9,9 @@ import { bookUrl } from "@/lib/booking/booking-route";
 import { branchFacts } from "@/lib/booking/branch-facts";
 import { openingHoursLd, weeklyHoursRows } from "@/lib/booking/engine-availability";
 import { fetchLiveServices } from "@/lib/booking/engine-live-services";
+import { servicesForBranch } from "@/lib/booking/engine-shapes";
 import { branchDirectionsUrl } from "@/lib/directions";
+import { isVoucher } from "@/lib/providers";
 import { getProvider } from "@/lib/providers-data";
 import { clampDescription } from "@/lib/seo/description";
 import { sameAsLinks, studioBranches } from "@/lib/studio-branches";
@@ -53,8 +55,13 @@ export default async function BranchPage({ params }: Props) {
   const hours = hoursRows && !hoursRows.every((r) => r.open === "Hours not set") ? hoursRows : null;
   const origin = process.env.NEXT_PUBLIC_SITE_URL || "https://zennly.io";
   const studio = `${origin}/providers/${provider.slug}`;
+  // ZMKT-177: services and prices are the live read's too, cut to what this branch offers (same branch rule as branchFacts).
+  // No seed means the branch's list isn't known: show none, never the stored copy.
+  const seed = live?.seed;
+  const seedBranch = branch.id ? seed?.branches.find((b) => b.id === branch.id) : seed?.branches.length === 1 ? seed.branches[0] : undefined;
+  const offered = new Set(seed && seedBranch ? servicesForBranch(seed, seedBranch.id).map((s) => s.id) : []);
   // One service per category, so the list shows the range and not ten hair colours.
-  const services = [...new Map(provider.services.filter((s) => s.price > 0 && !["Other", "Packages", "Offer"].includes(s.category)).map((s) => [s.category, s])).values()];
+  const services = [...new Map((live?.services ?? []).filter((s) => offered.has(s.id) && !isVoucher(s) && s.price > 0 && !["Other", "Packages", "Offer"].includes(s.category)).map((s) => [s.category, s])).values()];
   const npr = (n: number) => `NPR ${n.toLocaleString("en-IN")}`;
   const where = `${branch.name}, ${branch.city}`;
   // Shown on the page and published as FAQPage data from the same array, so the two always match.
@@ -79,7 +86,7 @@ export default async function BranchPage({ params }: Props) {
     sameAs: sameAsLinks(provider.slug),
     currenciesAccepted: "NPR",
     ...(directions ? { hasMap: directions } : {}),
-    makesOffer: services.map((s) => ({ "@type": "Offer", price: s.price, priceCurrency: "NPR", itemOffered: { "@type": "Service", name: s.name } })),
+    ...(services.length ? { makesOffer: services.map((s) => ({ "@type": "Offer", price: s.price, priceCurrency: "NPR", itemOffered: { "@type": "Service", name: s.name } })) } : {}),
     "@id": `${studio}/locations/${branch.slug}#business`,
     name: `${provider.name} ${branch.name}`,
     url: `${studio}/locations/${branch.slug}`,

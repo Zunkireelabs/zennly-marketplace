@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { AreaLayout, jsonLdGraph, type Faq } from "@/components/area/area-layout";
 import { areas, branchesIn, getArea, npr, priceSpread, serviceKinds, servicesOfKind, studiosIn } from "@/lib/areas";
 import { getProvidersWithLiveServices } from "@/lib/areas-data";
+import { NO_SERVICES } from "@/lib/booking/availability";
 
 // Studios come from the database; regenerate at most every 5 minutes.
 export const revalidate = 300;
@@ -23,7 +24,7 @@ async function load(params: Props["params"]) {
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { area, studios, kinds } = await load(params);
   const title = `Spas and salons in ${area.name} | Zennly`;
-  const description = `Book ${studios.length === 1 ? "a studio" : `${studios.length} studios`} in ${area.name}: ${kinds.slice(0, 4).map((k) => k.plural).join(", ")}. See prices in NPR and book online on Zennly.`.slice(0, 160);
+  const description = `Book ${studios.length === 1 ? "a studio" : `${studios.length} studios`} in ${area.name}${kinds.length ? `: ${kinds.slice(0, 4).map((k) => k.plural).join(", ")}` : ""}. See prices in NPR and book online on Zennly.`.slice(0, 160);
   const path = `/areas/${area.slug}`;
   return { title, description, alternates: { canonical: path }, openGraph: { type: "website", url: path, title, description, images: [{ url: "/businesses/assets/images/og-default.jpg", width: 1200, height: 630 }] } };
 }
@@ -91,8 +92,8 @@ export default async function AreaPage({ params }: Props) {
                   <span className="block text-lg font-semibold">{s.name}</span>
                   <span className="mt-0.5 block text-sm text-muted-foreground">{s.modalities.join(", ")} · {s.location}</span>
                   <span className="mt-4 flex items-center justify-between gap-3">
-                    {s.fromPrice > 0 ? <span className="text-sm">From <strong>{npr(s.fromPrice)}</strong></span> : <span />}
-                    <span className="text-sm font-medium text-primary">View and book <span aria-hidden className="inline-block transition-transform group-hover:translate-x-0.5">→</span></span>
+                    {s.fromPrice > 0 ? <span className="text-sm">From <strong>{npr(s.fromPrice)}</strong></span> : <span className="text-sm text-muted-foreground">{s.services.length === 0 && NO_SERVICES}</span>}
+                    <span className="shrink-0 text-sm font-medium text-primary">{s.services.length === 0 ? "View" : "View and book"} <span aria-hidden className="inline-block transition-transform group-hover:translate-x-0.5">→</span></span>
                   </span>
                 </div>
               </Link>

@@ -20,6 +20,12 @@ export type Service = {
   description: string;
 };
 
+// shortcut: a voucher is known by its name or category (bookX has no flag); use the flag once ZMKT-148 adds one.
+export const isVoucher = (s: Pick<Service, "name" | "category">) => /voucher/i.test(`${s.name} ${s.category}`);
+
+/** What search offers as a treatment: no vouchers, and nothing without a price (0 = none set). */
+export const isSearchable = (s: Service) => s.price > 0 && !isVoucher(s);
+
 export type Review = {
   author: string;
   when: string;

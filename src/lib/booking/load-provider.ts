@@ -2,7 +2,7 @@ import "server-only";
 import type { Provider } from "@/lib/providers";
 import { initialBranch } from "./engine-branches";
 import { engineBookingEnabled } from "./engine-flag";
-import { fetchLiveServices, liveServicesCacheState, type LiveServices } from "./engine-live-services";
+import { fetchLiveServices, liveServicesCacheState, peekLiveServices, type LiveServices } from "./engine-live-services";
 import type { CacheNote } from "./swr";
 
 /**
@@ -33,6 +33,14 @@ export function applyLive(provider: Provider, live: LiveServices | null): void {
     // ZMKT-58: same rule as /book's own redirect (exactly one active branch), from the same read.
     provider.bookBranchId = (live.seed && initialBranch(live.seed.branches)?.id) || undefined;
   }
+}
+
+/** ZMKT-175: the studio with the live services already in memory, else as stored. Never waits for bookX. */
+export function withLiveInMemory(provider: Provider): Provider {
+  if (!provider.engineProviderId) return provider;
+  const copy = { ...provider };
+  applyLive(copy, peekLiveServices(provider.engineProviderId, { scopeToBranches: engineBookingEnabled() }));
+  return copy;
 }
 
 /** "hit" | "stale" | "miss" for the [timing] line: how loadLiveServices would answer from its cache now. */

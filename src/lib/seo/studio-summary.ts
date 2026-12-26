@@ -14,5 +14,6 @@ export function studioSummary(p: Pick<Provider, "name" | "modality" | "location"
   const offers = cats.length ? ` It offers ${cats.length > 1 ? `${cats.slice(0, -1).join(", ")} and ${cats[cats.length - 1]}` : cats[0]}.` : "";
   const n = Array.isArray(p.services) ? p.services.length : 0;
   const count = n > 0 ? ` ${n} ${n === 1 ? "service is" : "services are"} listed with prices.` : "";
-  return `${p.name} is a ${kind} in ${where}.${offers}${count} See prices and book an appointment on Zennly.`;
+  const book = n > 0 ? " See prices and book an appointment on Zennly." : "";
+  return `${p.name} is a ${kind} in ${where}.${offers}${count}${book}`;
 }
