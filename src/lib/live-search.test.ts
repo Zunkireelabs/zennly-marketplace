@@ -84,6 +84,14 @@ describe("search uses the live services in memory (ZMKT-175)", () => {
     expect(fetch).not.toHaveBeenCalled();
   });
 
+  it("bookX says there are no services: nothing suggested or matched, the studio itself still found (ZMKT-185)", async () => {
+    vi.stubGlobal("fetch", vi.fn(scenarioFetch({ ...LIVE, "rpc/public_get_bookable_services": [] })));
+    await fetchLiveServices("spa", { scopeToBranches: true });
+    expect(await suggested()).toEqual({});
+    expect(await found("thai massage")).toEqual([]);
+    expect(await found("spa")).toEqual([0]);
+  });
+
   // Fake timers never advance here, so an answer proves nobody waited. Starting a read would un-cache the page.
   it("bookX never answers, nothing in memory: the stored copy, at once", async () => {
     vi.stubGlobal("fetch", never());

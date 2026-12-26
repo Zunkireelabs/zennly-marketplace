@@ -4,7 +4,57 @@ exports[`fetchLiveServices output is unchanged by ZMKT-41 > rpc fails 1`] = `nul
 
 exports[`fetchLiveServices output is unchanged by ZMKT-41 > rpc returns garbage 1`] = `null`;
 
-exports[`fetchLiveServices output is unchanged by ZMKT-41 > rpc returns no services 1`] = `null`;
+exports[`fetchLiveServices output is unchanged by ZMKT-41 > rpc returns no services 1`] = `
+{
+  "branchHours": [
+    {
+      "branch": "Annex",
+      "hours": [
+        {
+          "day": "Every day",
+          "open": "10:00 am – 6:00 pm",
+        },
+      ],
+    },
+    {
+      "branch": "Main",
+      "hours": [
+        {
+          "day": "Mon",
+          "open": "9:00 am – 8:00 pm",
+        },
+        {
+          "day": "Tue",
+          "open": "9:00 am – 8:00 pm",
+        },
+        {
+          "day": "Wed",
+          "open": "9:00 am – 8:00 pm",
+        },
+        {
+          "day": "Thu",
+          "open": "9:00 am – 8:00 pm",
+        },
+        {
+          "day": "Fri",
+          "open": "9:00 am – 8:00 pm",
+        },
+        {
+          "day": "Sat",
+          "open": "9:00 am – 8:00 pm",
+        },
+        {
+          "day": "Sun",
+          "open": "Closed",
+        },
+      ],
+    },
+  ],
+  "fromPrice": 0,
+  "serviceCategories": [],
+  "services": [],
+}
+`;
 
 exports[`fetchLiveServices output is unchanged by ZMKT-41 > scope off: org-wide list only 1`] = `
 {
@@ -319,7 +369,7 @@ exports[`fetchLiveServices output is unchanged by ZMKT-41 > scope on: links read
 }
 `;
 
-exports[`fetchLiveServices output is unchanged by ZMKT-41 > scope on: narrowing empties the list (kept org-wide) 1`] = `
+exports[`fetchLiveServices output is unchanged by ZMKT-41 > scope on: narrowing empties the list (none shown) 1`] = `
 {
   "branchHours": [
     {
@@ -356,76 +406,9 @@ exports[`fetchLiveServices output is unchanged by ZMKT-41 > scope on: narrowing 
       ],
     },
   ],
-  "fromPrice": 1800,
-  "serviceCategories": [
-    "Massage",
-    "Hair",
-    "Facial",
-    "Body",
-    "Other",
-  ],
-  "services": [
-    {
-      "category": "Massage",
-      "description": "Classic",
-      "durations": [
-        60,
-      ],
-      "id": "5e000000-0000-4000-8000-000000000001",
-      "name": "Thai Massage - 60min",
-      "price": 2500,
-    },
-    {
-      "category": "Massage",
-      "description": "",
-      "durations": [
-        90,
-      ],
-      "id": "5e000000-0000-4000-8000-000000000002",
-      "name": "Deep Tissue - 90min",
-      "price": 3600,
-    },
-    {
-      "category": "Hair",
-      "description": "",
-      "durations": [
-        45,
-      ],
-      "id": "5e000000-0000-4000-8000-000000000003",
-      "name": "Hair Spa",
-      "price": 1800,
-    },
-    {
-      "category": "Facial",
-      "description": "",
-      "durations": [
-        60,
-      ],
-      "id": "5e000000-0000-4000-8000-000000000004",
-      "name": "Annex-only Facial",
-      "price": 2200,
-    },
-    {
-      "category": "Body",
-      "description": "",
-      "durations": [
-        60,
-      ],
-      "id": "5e000000-0000-4000-8000-000000000005",
-      "name": "Old Branch Wrap",
-      "price": 4000,
-    },
-    {
-      "category": "Other",
-      "description": "",
-      "durations": [
-        15,
-      ],
-      "id": "5e000000-0000-4000-8000-000000000006",
-      "name": "Consult",
-      "price": 0,
-    },
-  ],
+  "fromPrice": 0,
+  "serviceCategories": [],
+  "services": [],
 }
 `;
 
@@ -1093,7 +1076,166 @@ exports[`the booking pages' seed, from the same reads (ZMKT-55) > rpc fails 1`] 
 
 exports[`the booking pages' seed, from the same reads (ZMKT-55) > rpc returns garbage 1`] = `null`;
 
-exports[`the booking pages' seed, from the same reads (ZMKT-55) > rpc returns no services 1`] = `null`;
+exports[`the booking pages' seed, from the same reads (ZMKT-55) > rpc returns no services 1`] = `
+{
+  "branchInfo": {
+    "b0000000-0000-4000-8000-00000000000a": {
+      "bookability": {
+        "bookable": true,
+      },
+      "hours": {
+        "closeTime": "20:00",
+        "openTime": "09:00",
+        "weekly": [
+          {
+            "day_of_week": 0,
+            "end_time": "20:00",
+            "is_day_off": false,
+            "start_time": "09:00",
+          },
+          {
+            "day_of_week": 1,
+            "end_time": "20:00",
+            "is_day_off": false,
+            "start_time": "09:00",
+          },
+          {
+            "day_of_week": 2,
+            "end_time": "20:00",
+            "is_day_off": false,
+            "start_time": "09:00",
+          },
+          {
+            "day_of_week": 3,
+            "end_time": "20:00",
+            "is_day_off": false,
+            "start_time": "09:00",
+          },
+          {
+            "day_of_week": 4,
+            "end_time": "20:00",
+            "is_day_off": false,
+            "start_time": "09:00",
+          },
+          {
+            "day_of_week": 5,
+            "end_time": "20:00",
+            "is_day_off": false,
+            "start_time": "09:00",
+          },
+          {
+            "day_of_week": 6,
+            "end_time": "20:00",
+            "is_day_off": true,
+            "start_time": "09:00",
+          },
+        ],
+      },
+    },
+    "b0000000-0000-4000-8000-00000000000b": {
+      "bookability": {
+        "bookable": false,
+        "reason": "no-rooms",
+      },
+      "hours": {
+        "closeTime": "18:00",
+        "openTime": "10:00",
+        "weekly": [
+          {
+            "day_of_week": 0,
+            "end_time": "18:00",
+            "is_day_off": false,
+            "start_time": "10:00",
+          },
+          {
+            "day_of_week": 1,
+            "end_time": "18:00",
+            "is_day_off": false,
+            "start_time": "10:00",
+          },
+          {
+            "day_of_week": 2,
+            "end_time": "18:00",
+            "is_day_off": false,
+            "start_time": "10:00",
+          },
+          {
+            "day_of_week": 3,
+            "end_time": "18:00",
+            "is_day_off": false,
+            "start_time": "10:00",
+          },
+          {
+            "day_of_week": 4,
+            "end_time": "18:00",
+            "is_day_off": false,
+            "start_time": "10:00",
+          },
+          {
+            "day_of_week": 5,
+            "end_time": "18:00",
+            "is_day_off": false,
+            "start_time": "10:00",
+          },
+          {
+            "day_of_week": 6,
+            "end_time": "18:00",
+            "is_day_off": false,
+            "start_time": "10:00",
+          },
+        ],
+      },
+    },
+  },
+  "branches": [
+    {
+      "address": null,
+      "advanceBookingDays": null,
+      "closeTime": "18:00",
+      "id": "b0000000-0000-4000-8000-00000000000b",
+      "isActive": undefined,
+      "mapsUrl": null,
+      "name": "Annex",
+      "onlineBookingCapacity": null,
+      "openTime": "10:00",
+      "phone": null,
+      "photoUrl": null,
+    },
+    {
+      "address": null,
+      "advanceBookingDays": null,
+      "closeTime": "20:00",
+      "id": "b0000000-0000-4000-8000-00000000000a",
+      "isActive": undefined,
+      "mapsUrl": null,
+      "name": "Main",
+      "onlineBookingCapacity": null,
+      "openTime": "09:00",
+      "phone": null,
+      "photoUrl": null,
+    },
+  ],
+  "excludedByBranch": {
+    "b0000000-0000-4000-8000-00000000000a": [
+      "Hair",
+    ],
+    "b0000000-0000-4000-8000-00000000000b": [],
+  },
+  "links": [],
+  "org": {
+    "currency": undefined,
+    "enableRooms": true,
+    "enableStaffGender": true,
+    "enableStaffRatings": false,
+    "id": "0rg00000-0000-4000-8000-000000000001",
+    "name": undefined,
+    "settings": null,
+    "showStaffSelection": false,
+    "staffLabel": "Therapist",
+  },
+  "services": [],
+}
+`;
 
 exports[`the booking pages' seed, from the same reads (ZMKT-55) > scope off: org-wide list only 1`] = `null`;
 
@@ -1457,7 +1599,7 @@ exports[`the booking pages' seed, from the same reads (ZMKT-55) > scope on: hour
 
 exports[`the booking pages' seed, from the same reads (ZMKT-55) > scope on: links read fails 1`] = `null`;
 
-exports[`the booking pages' seed, from the same reads (ZMKT-55) > scope on: narrowing empties the list (kept org-wide) 1`] = `
+exports[`the booking pages' seed, from the same reads (ZMKT-55) > scope on: narrowing empties the list (none shown) 1`] = `
 {
   "branchInfo": {
     "b0000000-0000-4000-8000-00000000000a": {

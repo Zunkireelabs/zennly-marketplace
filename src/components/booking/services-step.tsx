@@ -48,6 +48,7 @@ export function ServicesStep() {
   }, [branchReady, servicesLoaded, branch, choice.kind, choice, provider.services, go, visit.pending, visit.on, ids]);
 
   const loading = !branchReady || !servicesLoaded || visit.pending;
+  const nothing = !loading && offered.length === 0;
   const selectedId = choice.kind === "kept" ? choice.serviceId : null;
   // Tabs and groups share one ordered list: the categories this branch actually offers.
   const categories = provider.serviceCategories.filter((c) => offered.some((s) => s.category === c));
@@ -121,11 +122,13 @@ export function ServicesStep() {
               </Link>
             )}
           </div>
-          <p className="mt-1 text-sm text-muted-foreground">
-            {visit.on
-              ? `Pick up to ${visit.max} services. They're done back to back, in the order you pick.`
-              : "Pick one service. To book more, book them one after another."}
-          </p>
+          {!nothing && (
+            <p className="mt-1 text-sm text-muted-foreground">
+              {visit.on
+                ? `Pick up to ${visit.max} services. They're done back to back, in the order you pick.`
+                : "Pick one service. To book more, book them one after another."}
+            </p>
+          )}
 
           {note && (
             <div className="mt-4">
@@ -145,7 +148,7 @@ export function ServicesStep() {
 
           {loading ? (
             <p className="mt-4 text-sm text-muted-foreground">Loading services…</p>
-          ) : offered.length === 0 ? (
+          ) : nothing ? (
             <div className="mt-4">
               <Notice>No services can be booked online at this location right now.</Notice>
             </div>
@@ -257,7 +260,7 @@ export function ServicesStep() {
             </>
           )}
         </section>
-        <SummaryPanel actionLabel="Continue" onAction={next} disabled={visit.on ? ids.length === 0 || visit.pending : !selectedId} />
+        {!nothing && <SummaryPanel actionLabel="Continue" onAction={next} disabled={visit.on ? ids.length === 0 || visit.pending : !selectedId} />}
       </div>
     </div>
   );

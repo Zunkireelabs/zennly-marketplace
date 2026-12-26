@@ -126,3 +126,15 @@ describe("a one-branch Book link after the studio adds a second location (ZMKT-5
     expect(html).toContain('href="/providers/fixture-studio/book"');
   });
 });
+
+describe("a studio with nothing to book online (ZMKT-185)", () => {
+  it("the services step says so at once, with no old service", async () => {
+    resetLiveServicesCache();
+    vi.stubGlobal("fetch", vi.fn(scenarioFetch({ ...SCENARIOS["scope on: full studio"]!.replies, "rpc/public_get_bookable_services": [] })));
+    live = (await fetchLiveServices("fixture-spa", { scopeToBranches: true }))!;
+    const html = render(<ServicesStep />, live.seed, `branch=${MAIN}`);
+    expect(html).toContain("No services can be booked online at this location right now.");
+    expect(html).not.toMatch(/Rs|Continue|Pick one/);
+    expect(html).not.toContain("Loading services");
+  });
+});

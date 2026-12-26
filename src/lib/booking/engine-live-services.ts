@@ -105,7 +105,7 @@ export type LiveServices = {
 
 type BranchScope = NonNullable<Awaited<ReturnType<typeof fetchBranchScope>>>;
 
-/** The org-wide bookable list (rpc public_get_bookable_services), or null on any failure. */
+/** The org-wide bookable list (rpc public_get_bookable_services), or null on any failure. ZMKT-185: [] is an answer (nothing bookable). */
 async function fetchBookableServices(
   base: string,
   key: string,
@@ -122,7 +122,7 @@ async function fetchBookableServices(
       },
       TIMEOUT_MS
     );
-    if (!Array.isArray(data) || data.length === 0) return null;
+    if (!Array.isArray(data)) return null;
 
     const rows = data as Record<string, unknown>[];
     const services = rows.map((row) => {
@@ -180,13 +180,16 @@ async function readLiveServicesInputs(base: string, key: string, orgSlug: string
   scopeP.catch(() => {});
   const linksP = scopeToBranches
     ? servicesP.then((all) =>
-        all
-          ? restGet<ServiceLink[]>(
-              base,
-              key,
-              `branch_service_links?service_id=in.(${all.services.map((s) => s.id).join(",")})&select=service_id,branch_id`
-            )
-          : null
+        // Nothing to look up is an answer too: no links (ZMKT-185).
+        !all
+          ? null
+          : all.services.length === 0
+            ? []
+            : restGet<ServiceLink[]>(
+                base,
+                key,
+                `branch_service_links?service_id=in.(${all.services.map((s) => s.id).join(",")})&select=service_id,branch_id`
+              )
       )
     : Promise.resolve(null);
 
@@ -208,8 +211,8 @@ function buildLiveServices(
   // Narrow to what the drawer would actually offer: services bookable at AT LEAST ONE branch
   // that can take online bookings (same narrowing rule as the drawer, shared module). The page
   // has no chosen branch, so it shows the union; the drawer narrows further once one is picked.
-  // If anything about branches can't be read, keep the org-wide list (never a blank page) and
-  // hide the hours block instead of guessing.
+  // If the branches or their links can't be read, keep the org-wide list (never a blank page) and
+  // hide the hours block instead of guessing. Both read and nothing offered: none are shown (ZMKT-185).
   // Only when the real-booking drawer is on; with the flag off the page behaves as it always did.
   let services = allServices;
   let branchHours: NonNullable<Provider["branchHours"]> | null = null;
@@ -220,7 +223,7 @@ function buildLiveServices(
       pool.map((b) => ({ id: b.branch.id, excludedCategories: b.branch.excluded_service_categories ?? [] })),
       links
     );
-    if (narrowed.length > 0) services = narrowed;
+    if (narrowed.length > 0 || links !== null) services = narrowed;
     if (scope.every((b) => b.hours)) {
       branchHours = scope.map((b) => ({ branch: b.branch.name, hours: weeklyHoursRows(b.hours as BranchHours) }));
     }
