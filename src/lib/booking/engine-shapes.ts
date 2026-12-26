@@ -12,7 +12,6 @@ export type EngineOrg = {
   id: string;
   name: string;
   currency: string;
-  settings: Record<string, unknown> | null;
   enableRooms: boolean;
   enableStaffGender: boolean;
   showStaffSelection: boolean;
@@ -49,7 +48,9 @@ export type EngineService = {
 };
 
 /** The columns the browser reads, and the server's seed read reads too (no others). */
-export const ORG_SELECT = "id,name,currency,settings,industries(enable_rooms,enable_staff_gender,staff_label)";
+// Only the two switches we use, never the whole settings object: this reply reaches every browser (ZMKT-188).
+export const ORG_SELECT =
+  "id,name,currency,show_staff_selection:settings->show_staff_selection,enable_staff_ratings:settings->enable_staff_ratings,industries(enable_rooms,enable_staff_gender,staff_label)";
 export const BRANCH_SELECT =
   "id,name,address,phone,maps_url,photo_url,is_active,open_time,close_time,online_booking_capacity,advance_booking_days";
 
@@ -58,16 +59,14 @@ type Industry = { enable_rooms?: boolean | null; enable_staff_gender?: boolean |
 export function toEngineOrg(row: Record<string, unknown>): EngineOrg {
   const industries = row.industries as Industry | Industry[] | null | undefined;
   const industry = Array.isArray(industries) ? industries[0] : industries;
-  const settings = (row.settings ?? null) as Record<string, unknown> | null;
   return {
     id: row.id as string,
     name: row.name as string,
     currency: row.currency as string,
-    settings,
     enableRooms: industry?.enable_rooms !== false,
     enableStaffGender: industry?.enable_staff_gender !== false,
-    showStaffSelection: settings?.show_staff_selection === true,
-    enableStaffRatings: settings?.enable_staff_ratings === true,
+    showStaffSelection: row.show_staff_selection === true,
+    enableStaffRatings: row.enable_staff_ratings === true,
     staffLabel: industry?.staff_label || "Therapist",
   };
 }
