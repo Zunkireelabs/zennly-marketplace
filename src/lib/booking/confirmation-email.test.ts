@@ -326,4 +326,15 @@ describe("the online-cancel deadline (ZMKT-110)", () => {
     expect(sent(f).html).toBe(renderBookingConfirmation({ booking: future }).html);
     expect(sent(f).html + sent(f).text).not.toMatch(/cancel/i);
   });
+
+  it.each([
+    ["on", "You can cancel or reschedule online up to 12 hours before."],
+    ["", "You can cancel online up to 12 hours before."],
+  ])("ZMKT-178: RESCHEDULE_ENABLED=%j decides whether rescheduling is mentioned", async (flag, words) => {
+    vi.stubEnv("RESCHEDULE_ENABLED", flag);
+    const side = { enabled: true, cutoff_hours: 12 };
+    const f = settings({ customer_cancel: side, customer_reschedule: side });
+    await sendBookingConfirmation({ to: "a@example.com", booking: future, orgSlug: "samis", clientRequestId: `req-move-${flag}` });
+    expect(sent(f).text).toContain(`${words}\nView my appointment:`);
+  });
 });

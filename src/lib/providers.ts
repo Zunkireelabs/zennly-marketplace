@@ -84,6 +84,8 @@ export type Provider = {
   branchHours?: { branch: string; hours: { day: string; open: string }[] }[];
   /** ZMKT-112: connected studios only, from book-spa: online cancelling closes this many hours before. Unset = off or unknown. */
   cancelCutoffHours?: number;
+  /** ZMKT-178: the same for rescheduling. Absent too when our RESCHEDULE_ENABLED switch is off. */
+  rescheduleCutoffHours?: number;
   nearby: { label: string; time: string }[];
   reviewSummary: string;
   reviews: Review[];

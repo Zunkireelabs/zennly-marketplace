@@ -257,10 +257,10 @@ const POLICY_FAQ = [
 // A connected studio has no online payment, and whether a customer can cancel online is the studio's own
 // bookX setting, so none of the demo refund tiers or "we hold your slot" promises apply. Cancelling online
 // is mentioned only when that setting was read as on.
-const connectedPolicyFaq = (cutoffHours: number | undefined) => [
+const connectedPolicyFaq = (cutoffHours: number | undefined, rescheduleHours: number | undefined) => [
   {
     q: "How does booking work?",
-    a: `Choose a service, pick a day and time, and confirm. You'll see your booking number on screen. ${studioCancelText(cutoffHours)}`,
+    a: `Choose a service, pick a day and time, and confirm. You'll see your booking number on screen. ${studioCancelText(cutoffHours, rescheduleHours)}`,
   },
   {
     q: "How do I pay?",
@@ -272,20 +272,21 @@ const connectedPolicyFaq = (cutoffHours: number | undefined) => [
 export function Policies({ provider }: { provider: Provider }) {
   const connected = isEngineActive(provider.engineProviderId);
   const cutoff = provider.cancelCutoffHours;
-  const faq = connected ? connectedPolicyFaq(cutoff) : POLICY_FAQ;
+  const reschedule = provider.rescheduleCutoffHours;
+  const faq = connected ? connectedPolicyFaq(cutoff, reschedule) : POLICY_FAQ;
   return (
     <section id="policies" className="scroll-mt-20 pt-12">
       <h2 className="text-2xl font-semibold">Cancellation and policies</h2>
 
       {connected ? (
         <div className="mt-5 rounded-[var(--radius-md)] border border-border bg-card p-4 text-sm">
-          {cutoff === undefined ? (
+          {cutoff === undefined && reschedule === undefined ? (
             <p>You pay at the studio. {studioCancelText(cutoff)}</p>
           ) : (
             <>
               <p>You pay at the studio.</p>
               <ul className="mt-3 flex list-disc flex-col gap-1.5 pl-5">
-                {studioCancelPolicy(cutoff).map((line) => (
+                {studioCancelPolicy(cutoff, reschedule).map((line) => (
                   <li key={line}>{line}</li>
                 ))}
               </ul>
