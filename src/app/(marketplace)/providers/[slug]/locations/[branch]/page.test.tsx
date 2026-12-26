@@ -90,4 +90,50 @@ describe("branch page", () => {
     expect(html).toContain("Paryatan Marg 12, Thamel, Kathmandu");
     expect(fetchLiveServices).toHaveBeenCalledWith("nuad", { scopeToBranches: true });
   });
+
+  // ZMKT-177: services and prices are the live read's, cut to this branch. Never the stored copy.
+  const svc = (id: string, name: string, category: string, price: number) => ({ id, name, category, price, durations: [60], description: "" });
+  const stored = [svc("off", "Switched Off Shading", "Shading", 31999), svc("thai", "Thai Massage", "Massage", 1111)];
+  const offered = [
+    svc("thai", "Thai Massage", "Massage", 2500),
+    svc("else", "Other Branch Facial", "Facial", 3000),
+    svc("cut", "Excluded Haircut", "Hair", 900),
+    svc("gift", "Gift Voucher", "Gifts", 5000),
+  ];
+  const seed = (branchId: string) => ({
+    branches: [{ ...branch, id: branchId }],
+    excludedByBranch: { [branchId]: ["Hair"] },
+    links: [{ service_id: "else", branch_id: "other" }],
+    services: offered.map((o) => ({ id: o.id, name: o.name, category: o.category, priceNpr: o.price, durationMinutes: 60, description: null, isCombo: false })),
+  });
+  const withStored = (slug: string) => getProvider.mockResolvedValue({ slug, name: "Studio", engineProviderId: "x", services: stored });
+  const offers = (html: string) => JSON.parse(html.match(/<script type="application\/ld\+json">(.*?)<\/script>/)![1].replace(/\\u003c/g, "<"))["@graph"][0].makesOffer;
+
+  it("lists only what bookX offers at this branch, at the live price, in the list, FAQ and structured data", async () => {
+    withStored("nuad-thai-spa");
+    fetchLiveServices.mockResolvedValue({ ...live(null), services: offered, seed: seed(THAMEL) });
+    const html = await render();
+    expect(html).toContain("Thai Massage at NPR 2,500");
+    expect(html).not.toMatch(/Shading|1,111|Other Branch Facial|Excluded Haircut|Voucher/);
+    expect(offers(html)).toEqual([{ "@type": "Offer", price: 2500, priceCurrency: "NPR", itemOffered: { "@type": "Service", name: "Thai Massage" } }]);
+  });
+
+  it("a one-outlet studio (no branch id) uses bookX's only branch", async () => {
+    withStored("sami-s-brow-and-lashes");
+    fetchLiveServices.mockResolvedValue({ ...live(null), services: offered, seed: seed("sami-only") });
+    const el = await BranchPage({ params: Promise.resolve({ slug: "sami-s-brow-and-lashes", branch: "lazimpat" }) });
+    expect(renderToStaticMarkup(el)).toContain("Thai Massage at NPR 2,500");
+  });
+
+  it.each([
+    ["bookX read failed", null],
+    ["no seed", { ...live(null), services: offered }],
+    ["branch not in bookX", { ...live(null), services: offered, seed: seed("other-id") }],
+  ])("%s: no services or prices, not the stored ones", async (_why, value) => {
+    withStored("nuad-thai-spa");
+    fetchLiveServices.mockResolvedValue(value);
+    const html = await render();
+    expect(html).not.toMatch(/NPR \d|Services and prices|How much does|Shading|Thai Massage at/);
+    expect(offers(html)).toBeUndefined();
+  });
 });
