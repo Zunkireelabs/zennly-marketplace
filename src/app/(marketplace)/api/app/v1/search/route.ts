@@ -11,12 +11,14 @@ const input = z.object({
   treatment: z.enum(serviceKinds.map((k) => k.slug)).optional(),
   // Off by default: branches cost one bookX read each, too many while someone types.
   branches: z.enum(["true", "false"]).default("false"),
+  // ZAPP-61: the map filters on services, so it asks for all of them when nothing is typed or picked.
+  services: z.enum(["all"]).optional(),
 });
 
 /** ZAPP-11: studios matching where and what, over bookX's live services. */
 export function GET(request: NextRequest) {
   return appRead("search", input, Object.fromEntries(request.nextUrl.searchParams), async (q) => ({
     ok: true,
-    data: await appSearch({ ...q, openNow: q.openNow === "true", branches: q.branches === "true" }),
+    data: await appSearch({ ...q, openNow: q.openNow === "true", branches: q.branches === "true", allServices: q.services === "all" }),
   }));
 }
