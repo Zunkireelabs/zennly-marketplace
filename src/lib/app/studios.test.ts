@@ -20,6 +20,8 @@ vi.mock("@/lib/booking/studio-status", async (original) => ({
 vi.mock("@/lib/collections", () => ({ getCollectionTiles: vi.fn(async () => []), getCollection: vi.fn() }));
 vi.mock("@/lib/booking/engine-flag", () => ({ isEngineActive: (id?: string) => Boolean(id), engineBookingEnabled: () => true }));
 
+import { NextRequest } from "next/server";
+import { GET as searchRoute } from "@/app/(marketplace)/api/app/v1/search/route";
 import { loadLiveServices } from "@/lib/booking/load-provider";
 import { isVoucher } from "@/lib/providers";
 import { appHome, appSearch, appStudio, appTeam, groupByLength, openNow } from "./studios";
@@ -144,4 +146,52 @@ it("a studio with nothing to book is an answer, not a failure: no price, no serv
   expect(home.treatments).toEqual([]);
   expect(await appSearch({ where: "", what: "salt scrub", openNow: false })).toEqual({ studios: [], incomplete: false });
   expect((await appSearch({ where: "", what: "real", openNow: false })).studios).toMatchObject([{ slug: "real", fromPrice: null, services: [] }]);
+});
+
+describe("services=all (ZAPP-61)", () => {
+  const blank = { where: "", what: "", openNow: false };
+  const names = async (input: Partial<Parameters<typeof appSearch>[0]>) =>
+    (await appSearch({ ...blank, ...input })).studios.map((s) => s.services.map((x) => x.name));
+  const get = (query: string) => searchRoute(new NextRequest(`http://localhost/api/app/v1/search${query}`));
+
+  it("sends no services without it", async () => {
+    expect(await names({})).toEqual([[]]);
+    expect(await names({ what: "  " })).toEqual([[]]);
+  });
+
+  it("sends every bookable service, in the usual shape, and no voucher", async () => {
+    for (const what of ["", "  "]) expect(await names({ what, allServices: true })).toEqual([["Salt Scrub", "Free thing"]]);
+    const [studio] = (await appSearch({ ...blank, allServices: true })).studios;
+    const [worded] = (await appSearch({ ...blank, what: "salt scrub" })).studios;
+    expect(studio.services[0]).toStrictEqual(worded.services[0]);
+  });
+
+  it("still lists a studio with nothing to book", async () => {
+    vi.mocked(loadLiveServices).mockImplementation(async () => ({ ...liveAnswer(), services: [] }));
+    expect(await appSearch({ ...blank, allServices: true })).toMatchObject({ incomplete: false, studios: [{ slug: "real", services: [] }] });
+  });
+
+  it("changes nothing when there are words or a treatment", async () => {
+    for (const input of [{ what: "salt" }, { what: "real" }, { what: "nothing" }, { treatment: "massage" }, { treatment: "massage", what: "real" }]) {
+      expect(await appSearch({ ...blank, ...input, allServices: true })).toStrictEqual(await appSearch({ ...blank, ...input }));
+    }
+  });
+
+  it("says incomplete and uses no stored copy when bookX doesn't answer", async () => {
+    vi.mocked(loadLiveServices).mockImplementation(async () => null);
+    const answer = await appSearch({ ...blank, allServices: true });
+    expect(answer).toMatchObject({ incomplete: true, studios: [{ slug: "real", services: [] }] });
+    expect(JSON.stringify(answer)).not.toContain("999");
+  });
+
+  it("is read by the route: only 'all', off by default", async () => {
+    vi.stubEnv("APP_API_ENABLED", "on");
+    const sent = async (query: string) => (await (await get(query)).json()).data.studios[0].services.length;
+    expect(await sent("")).toBe(0);
+    expect(await sent("?services=all")).toBe(2);
+    for (const query of ["?services=", "?services=true", "?services=ALL", "?services=none"]) {
+      const refused = await get(query);
+      expect([refused.status, await refused.json()]).toEqual([400, { ok: false, code: "INVALID_REQUEST" }]);
+    }
+  });
 });
