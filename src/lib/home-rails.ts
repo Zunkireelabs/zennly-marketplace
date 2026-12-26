@@ -1,5 +1,6 @@
 import "server-only";
-import type { Provider } from "./providers";
+import { withLiveInMemory } from "./booking/load-provider";
+import { isSearchable, type Provider } from "./providers";
 import { getProviders } from "./providers-data";
 import { compareByRating } from "./rating";
 import { studioBranches } from "./studio-branches";
@@ -157,7 +158,7 @@ export function destinationsOf(studios: Provider[]): Destination[] {
 }
 
 export async function getHomeRails(): Promise<HomeRails> {
-  const all = await getProviders();
+  const all = (await getProviders()).map(withLiveInMemory);
   const bySlug = new Map(all.map((p) => [p.slug, p]));
 
   const destinations = destinationsOf(all);
@@ -181,7 +182,7 @@ export async function getHomeRails(): Promise<HomeRails> {
   const treatmentMap = new Map<string, SearchTreatment>();
   for (const p of all) {
     for (const svc of p.services) {
-      if (svc.category === "Add-ons") continue;
+      if (svc.category === "Add-ons" || !isSearchable(svc)) continue;
       const key = svc.name.toLowerCase();
       const t = treatmentMap.get(key) ?? { name: svc.name, fromPrice: svc.price, studios: [] };
       t.fromPrice = Math.min(t.fromPrice, svc.price);

@@ -21,7 +21,8 @@ vi.mock("@/lib/collections", () => ({ getCollectionTiles: vi.fn(async () => []),
 vi.mock("@/lib/booking/engine-flag", () => ({ isEngineActive: (id?: string) => Boolean(id), engineBookingEnabled: () => true }));
 
 import { loadLiveServices } from "@/lib/booking/load-provider";
-import { appHome, appSearch, appStudio, appTeam, groupByLength, isVoucher, openNow } from "./studios";
+import { isVoucher } from "@/lib/providers";
+import { appHome, appSearch, appStudio, appTeam, groupByLength, openNow } from "./studios";
 
 const service = (name: string, price = 100, category = "Massage", minutes = 60): Service => ({
   id: name,

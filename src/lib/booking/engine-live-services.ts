@@ -364,3 +364,13 @@ export async function fetchLiveServices(
   const value = await refresh(k, orgSlug, scopeToBranches);
   return value ? structuredClone(value) : null;
 }
+
+/**
+ * ZMKT-175: the copy in memory at any age, or null. Search runs on every page, cached ones included, so this
+ * must never start a bookX read: a no-store fetch, even one nobody awaits, makes Next render that page on every
+ * visit. The warm-up (warm-live-cache.ts) and the studio pages keep the copy fresh.
+ */
+export function peekLiveServices(orgSlug: string, options: { scopeToBranches?: boolean } = {}): LiveServices | null {
+  const hit = cache.get(cacheKey(orgSlug, !!options.scopeToBranches));
+  return hit ? structuredClone(hit.value) : null;
+}
