@@ -172,6 +172,14 @@ export default async function BranchPage({ params }: Props) {
             </p>
           </>
         )}
+        {services.length > 1 && (
+          <>
+            <h2 className="mt-14 text-2xl">Prices at {provider.name} in {branch.name}</h2>
+            <p className="mt-4 leading-relaxed text-foreground/80">
+              Across the {services.length} treatments listed here, prices run from {npr(Math.min(...services.map((s) => s.price)))} to {npr(Math.max(...services.map((s) => s.price)))}. You book on Zennly and pay at the {branch.service ? "studio" : "spa"}, not online.
+            </p>
+          </>
+        )}
         <h2 className="mt-14 text-2xl">Questions about {provider.name} in {branch.name}</h2>
         <div className="mt-4 flex flex-col gap-3">
           {faq.map((f) => (

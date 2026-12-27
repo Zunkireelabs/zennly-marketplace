@@ -1,0 +1,89 @@
+{
+  "title": "What Software Can Approve Discounts Before Staff Apply Them? Zennly Explained | Zennly",
+  "h1": "What Software Can Approve Discounts Before Staff Apply Them? Zennly Explained",
+  "description": "Looking for software that approves discounts before staff apply them? See how Zennly's discount control routes every request through an approval and a record.",
+  "published": "2026-12-27",
+  "updated": "2026-12-27",
+  "category": "Finance",
+  "categoryAnchor": "finance",
+  "readTime": "5 min read",
+  "subtitle": "Zennly can approve discounts before staff apply them: front desk sends a request with a reason, a manager approves on their phone, and only then does the discount come off the bill and get logged.",
+  "excerpt": "Looking for software that approves discounts before staff apply them? See how Zennly's discount control routes every request through an approval and a record.",
+  "image": "/businesses/assets/images/feat-idx-packages.jpg",
+  "imageAlt": "Zennly packages feature showing session bundles",
+  "sidebarCta": {
+    "heading": "Want pricing and discounts under control?",
+    "text": "Book a 20-minute demo and see packages, memberships and discount approval."
+  },
+  "bottomCta": {
+    "heading": "Want pricing and discounts under control?",
+    "text": "Book a 20-minute demo and see packages, memberships and discount approval."
+  },
+  "body": "<p><strong>Zennly can approve discounts before staff apply them: front desk sends a request with a reason, a manager approves on their phone, and only then does the discount come off the bill and get logged.</strong></p>\n<h2>Why staff discounts need an approval step</h2>\n<p>Here's the pattern most owners recognise too late. Sales for the month look normal, but the cash is lower than it should be and nobody can say why. A receptionist gave a friend 30% off. A therapist rounded a regular's bill down. Each one felt reasonable in the moment, and each one is small. Put together across a team over a month, they add up to a salary.</p>\n<p>The reason it keeps happening is simple: anyone can type any discount, nothing is stored as a discount (only a lower price shows up), and the owner isn't standing at the counter to say yes or no. So the question people start asking is the right one. What software can approve a discount <strong>before</strong> your staff apply it, not after the money has already left? That single change, moving the decision in front of the discount instead of behind it, is what separates software that controls discounts from software that just records them once it's too late to matter. We wrote more on how this quietly erodes margin in <a href=\"https://zennly.io/businesses/blog/staff-giving-unauthorised-discounts-approval-control-nepal\">how discount approvals protect your salon or spa</a>.</p>\n<h2>What &quot;approve before apply&quot; actually means</h2>\n<p>The mechanism to look for has three parts, and they only work together. First, a limit by role, so the front desk can give up to a set amount, a manager more, and the owner anything. Second, an approval for anything above that limit, where a request is sent and the discount does nothing until someone with authority says yes. Third, a record of every discount with who asked, who approved and why, so the month-end total has a line you can trace instead of margin that simply went missing.</p>\n<p>The key is separating the request from the decision. Your staff can still flag a discount for a late start or a loyal client. It just takes effect once a manager approves it, and the approval carries the exact percentage and amount. That stops silent discounting and gives you an audit trail instead of a guess. Role limits only hold if the rest of the system respects them, which is why discount control sits on top of role-based access rather than beside it.</p>\n<h2>How Zennly handles it, step by step</h2>\n<p>Zennly's <a href=\"https://zennly.io/features/discount-management/\">discount management</a> is built around exactly this flow. Say a client's deep tissue appointment starts fifteen minutes late. Instead of the front desk quietly taking 20% off, they send a request with the booking and the reason attached. The branch manager sees the booking, the reason and the amount on their phone and approves it in seconds. Only then does the discount come off the bill, and it's stored with the payment, the requester and the approver.</p>\n<p>At month-end, every discount lands in one view: how many were given, their total value, across which branches, and who asked and approved each one. Patterns show up without anyone building a spreadsheet. Because the whole thing is tied to role-based access, each person sees and does only what their role allows, and an owner away from the branch can still read where the money went. If you run more than one location, that matters more, not less; the same logic carries across sites alongside your <a href=\"https://zennly.io/businesses/blog/multi-location-booking-software\">multi-location booking</a> and your <a href=\"https://zennly.io/businesses/blog/staff-scheduling-software-salon-spa-nepal\">staff scheduling</a>.</p>\n<h2>How Zennly compares to the alternatives</h2>\n<p>Plenty of booking platforms let you apply a discount at checkout. Tools like Fresha, Booksy, Zenoti and Easyweek all handle a price reduction on a bill. The question is whether the reduction happens before or after a decision. Many systems treat a discount as something a staff member simply enters, with permission settings that are blunt (either someone can discount or they can't) and reporting that tells you what happened after the fact. That's useful for a single owner-operated room, where you are the only one touching prices.</p>\n<p>The moment you have a team and a second branch, after-the-fact reporting isn't control; it's a receipt for money already gone. Zennly's difference is that the approval sits in front of the discount, with limits graded by role and a request that a manager clears in real time before the client leaves the counter. You keep the flexibility to look after a client, and you keep the record. For an appointment business in Nepal weighing its options, that's the line worth testing in a demo.</p>\n<h2>Try it on your own numbers</h2>\n<p>If discounts are leaking in your salon, spa or studio, you don't need to ban them and you don't need to chase every staff member at month-end. You need a limit they can't pass, an approval for anything above it, and a report you can read from anywhere. That's what discount control on Zennly gives you, sitting in the same place as your bookings, your team and your branches.</p>\n<p>You can list your business on Zennly free, with no setup fees and no long-term contract, and start putting discounts on the record from day one. Book a free Zennly demo to see discount approvals, role-based limits and the month-end report on a setup that looks like yours, and decide for yourself whether every discount in your business is deliberate or just quietly adding up.</p>\n<h2>About This Post</h2>\n<p>By the Zennly Team</p>",
+  "faq": [
+    {
+      "question": "What software approves discounts before staff apply them?",
+      "answer": "Zennly does. Staff submit a discount request with the booking and a reason, a manager reviews it, and the discount only comes off the bill once it is approved. Every request and approval is recorded."
+    },
+    {
+      "question": "Can I set a discount limit by role?",
+      "answer": "Yes. Zennly ties discount control to role-based access, so each role can give only up to its limit. Anything above that needs an approval before it applies, and the owner can read who gave what."
+    },
+    {
+      "question": "What happens to discounts that are approved?",
+      "answer": "The amount comes off the booking, and the discount is stored with the payment, the person who asked and the person who approved. At month-end you see every discount in one view instead of guessing from a lower total."
+    },
+    {
+      "question": "Should I just ban discounts instead?",
+      "answer": "No. Staff need the flexibility to handle a late start or a loyal client. The goal is that every discount is deliberate, approved and recorded, not that discounts never happen."
+    },
+    {
+      "question": "How do I see Zennly's discount approvals in action?",
+      "answer": "Book a free Zennly demo and ask to see discount control, role-based limits and the month-end report on a multi-branch setup."
+    }
+  ],
+  "related": [
+    {
+      "url": "/businesses/features/packages",
+      "label": "Packages"
+    },
+    {
+      "url": "/businesses/features/memberships",
+      "label": "Memberships"
+    },
+    {
+      "url": "/businesses/features/vouchers",
+      "label": "Gift vouchers"
+    },
+    {
+      "url": "/businesses/blog/spa-memberships-packages-vouchers-nepal",
+      "label": "How spas run memberships, packages and vouchers"
+    }
+  ],
+  "keepReading": [
+    {
+      "url": "/businesses/blog/discount-leakage",
+      "image": "/businesses/assets/images/feat-idx-discount.png",
+      "tag": "Finance",
+      "title": "Discount leakage: the hidden cost of staff discounts",
+      "readTime": "5 min read",
+      "tone": 0
+    },
+    {
+      "url": "/businesses/blog/spa-memberships-packages-vouchers-nepal",
+      "image": "/businesses/assets/images/feat-idx-packages.jpg",
+      "tag": "Spa & Wellness",
+      "title": "Spa memberships, packages and vouchers in Nepal",
+      "readTime": "5 min read",
+      "tone": 2
+    },
+    {
+      "url": "/businesses/blog/how-to-manage-a-spa-in-nepal",
+      "image": "/businesses/assets/images/solution-showcase-spa-4.png",
+      "tag": "Operations",
+      "title": "How to manage a spa in Nepal",
+      "readTime": "6 min read",
+      "tone": 4
+    }
+  ]
+}
