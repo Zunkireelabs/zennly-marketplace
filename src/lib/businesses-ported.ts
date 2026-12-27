@@ -57,6 +57,8 @@ export const BUSINESSES_PORTED_PATHS: ReadonlySet<string> = new Set([
   "/businesses/solutions/spa",
   "/businesses/solutions/tattoo",
   "/businesses/terms-of-service",
+  "/businesses/compare/zennly-vs-fresha",
+  "/businesses/compare/zennly-vs-chairlyo",
 ]);
 
 export function isPortedBusinessesPath(pathname: string): boolean {
