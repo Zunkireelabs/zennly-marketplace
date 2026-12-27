@@ -117,7 +117,21 @@ export default function TermsPage() {
         <p>Email: info@zennly.io. Postal address: Zunkiree Labs, Sanepa, 44600, Nepal.</p>
       </LegalSection>
     
-{/* SEOAI:INTERNALLINKS:START */}<ul className="px-6 mt-3 flex flex-col gap-2 px-5" suppressHydrationWarning dangerouslySetInnerHTML={{ __html: "\n  <li class=\"mt-3 flex flex-col gap-2\"><a href=\"https://zennly.io/blog/online-booking-system-nepal/\" class=\"underline\">booking system</a></li>\n" }} />{/* SEOAI:INTERNALLINKS:END */}
+{/* SEOAI:INTERNALLINKS:START */}<section className="mt-10 flex flex-col gap-3">
+          <h2 className="text-xl font-semibold">More guides</h2>
+          <Link
+            href="/businesses/blog/online-booking-system-nepal"
+            className="group flex items-center justify-between gap-4 rounded-[var(--radius-lg)] border border-border bg-card p-5 transition-colors duration-150 hover:bg-muted"
+          >
+            <div>
+              <h3 className="font-semibold">Online Booking System Nepal: Complete Guide</h3>
+              <p className="mt-2 text-sm leading-relaxed text-muted-foreground">How an online booking system works for spas, salons, gyms and clinics in Nepal, and how to set one up.</p>
+            </div>
+            <span aria-hidden="true" className="text-muted-foreground transition-transform duration-150 group-hover:translate-x-1">
+              →
+            </span>
+          </Link>
+        </section>{/* SEOAI:INTERNALLINKS:END */}
 </LegalPage>
   );
 }
