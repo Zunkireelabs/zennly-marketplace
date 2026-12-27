@@ -8,7 +8,7 @@ import { getProvider, getRelatedProviders } from "@/lib/providers-data";
 import { applyLive, liveServicesCacheNote, loadLiveServices } from "@/lib/booking/load-provider";
 import { getProviderBookingStatus, studioStatusCacheState } from "@/lib/booking/studio-status";
 import { startTiming } from "@/lib/timing";
-import { availabilityFor } from "@/lib/booking/availability";
+import { availabilityFor, type BookingAvailability } from "@/lib/booking/availability";
 import { ProviderShell } from "@/components/provider/provider-shell";
 import { ProviderHero } from "@/components/provider/hero";
 import { StudioHeader } from "@/components/provider/studio-header";
@@ -48,6 +48,11 @@ export async function generateMetadata({ params }: PageProps<"/providers/[slug]"
   // A one-area studio is searched for by its neighbourhood, so the title names it.
   const place = provider.areas?.length === 1 ? `${provider.areas[0]}, ${provider.city}` : provider.city;
   const title = studioTitle(provider.name, provider.modality, place);
+  // The summary names services, so it needs the live ones, as the page shows them (both reads are cached).
+  if (!provider.intro[0]?.trim()) {
+    const status = await getProviderBookingStatus(provider.engineProviderId, { allowStale: true });
+    if (availabilityFor(provider.engineProviderId, status).state === "live") applyLive(provider, await loadLiveServices(provider).catch(() => null));
+  }
   // Some studios have no intro yet: fall back to a plain sentence from facts we do hold, so the
   // search snippet is never empty.
   const description = clampDescription(provider.intro[0]?.trim() || studioSummary(provider));
@@ -83,11 +88,15 @@ async function renderProviderPage(slug: string, timing: ReturnType<typeof startT
   const live = timing
     .time("liveServices", () => loadLiveServices(provider), liveServicesCacheNote(provider))
     .catch(() => null);
-  const availability = availabilityFor(
+  let availability: BookingAvailability = availabilityFor(
     provider.engineProviderId,
     await timing.time("status", () => getProviderBookingStatus(provider.engineProviderId, { allowStale: true }), statusNote),
   );
-  if (availability.state === "live") applyLive(provider, await live);
+  if (availability.state === "live") {
+    const read = await live;
+    applyLive(provider, read);
+    if (read?.services.length === 0) availability = { state: "no_services" };
+  }
   // A home-page branch card links here with ?branch=<slug>: every Book button then opens that outlet's booking.
   const branches = studioBranches[slug] ?? [];
   const picked = branches.find((b) => b.slug === branchSlug);

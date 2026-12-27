@@ -1,58 +1,112 @@
-import { FREE_EMAIL_DOMAINS } from "@/lib/work-email";
-import { NAV_ICONS, NAV_MENU } from "@/lib/marketing/nav-menu";
-import { TRIAL_MODAL_TEMPLATE } from "./trial-modal-template";
-
 /**
- * Lead-capture beacon of the pop-up (EdgeX form builder). The live mirror was built with an EMPTY key
- * (EDGEX_API_KEY was not set when it was generated), and the script's `if (!EDGEX_KEY) return;` makes
- * the beacon a no-op in that case. Kept empty on purpose so this port changes nothing; to turn the
- * beacon on, put the public crm_live_ key here (or read it from env) as a deliberate, separate change.
+ * The "Book a demo" pop-up, opened by any [data-trial-open] link. Same fields, payload and mailto
+ * fallback as the form on /businesses/demo, sent to /api/leads as a "demo" lead.
+ * An HTML string because its script must run in pages rendered from strings.
  */
-const EDGEX = {
-  key: "",
-  url: "https://edgex.zunkireelabs.com/api/public/submit/zennly/try-for-free",
-};
+const option = ([value, label]: [string, string]) => `<option value="${value}">${label}</option>`;
 
-const escapeHtml = (value: string) =>
-  value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-
-function iconSvg(name: string): string {
-  return `<svg width="18" height="18" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="${NAV_ICONS[name]}"/></svg>`;
+function select(id: string, name: string, label: string, options: [string, string][], required = true): string {
+  const optional = required ? "" : ' <span class="demo-form__optional">(optional)</span>';
+  return `<div class="demo-form__field"><label for="${id}">${label}${optional}</label><select id="${id}" name="${name}"${required ? " required" : ""}><option value="" disabled selected>Select&hellip;</option>${options.map(option).join("")}</select></div>`;
 }
 
-/** Step-1 "what kind of business" choices: one per entry in the nav's Types menu. */
-function typeOptionsHtml(): string {
-  return (NAV_MENU.types.items ?? [])
-    .map(
-      (t) =>
-        `<label class="tf-product tf-type"><input type="radio" name="businessType" value="${escapeHtml(t.label)}" required><span class="tf-product__box"><span class="tf-product__icon">${iconSvg(t.icon)}</span><span class="tf-product__text"><strong>${escapeHtml(t.label)}</strong></span></span></label>`
-    )
-    .join("\n                ");
+function input(id: string, name: string, label: string, type: string, autocomplete: string, required = true): string {
+  const optional = required ? "" : ' <span class="demo-form__optional">(optional)</span>';
+  return `<div class="demo-form__field"><label for="${id}">${label}${optional}</label><input type="${type}" id="${id}" name="${name}" autocomplete="${autocomplete}"${required ? " required" : ""}></div>`;
 }
 
-/** Step-2 "start with" choices: one per Capabilities group, listing that group's items. */
-function groupOptionsHtml(): string {
-  return (NAV_MENU.capabilities.groups ?? [])
-    .map(
-      (g) =>
-        `<label class="tf-product"><input type="radio" name="seeFirst" value="${escapeHtml(g.label)}"><span class="tf-product__box"><span class="tf-product__icon">${iconSvg(g.items[0].icon)}</span><span class="tf-product__text"><strong>${escapeHtml(g.label)}</strong><small>${g.items.map((i) => escapeHtml(i.label)).join(", ")}</small></span></span></label>`
-    )
-    .join("\n                ");
-}
+const SCRIPT = `<script>
+(function () {
+  // Looked up on use, never kept: if React rebuilds the page (a browser extension edited it), this script does not run again.
+  function byId(id) { return document.getElementById(id); }
+  var lastFocus = null;
 
-/** Inline JSON for a script literal: "<" escaped so a value can never close the script tag. */
-const jsLiteral = (value: unknown) => JSON.stringify(value).replace(/</g, "\\u003c");
+  function open() {
+    var modal = byId('tf-modal'), form = byId('tf-form');
+    lastFocus = document.activeElement;
+    modal.classList.add('is-open'); modal.setAttribute('aria-hidden', 'false');
+    document.documentElement.classList.add('tf-lock');
+    if (window.__zennlyLenis) window.__zennlyLenis.stop();
+    // On a phone, focusing a field opens the keyboard over the form.
+    var touch = window.matchMedia('(max-width: 860px), (pointer: coarse)').matches;
+    setTimeout(function () { (form.hidden || touch ? modal.querySelector('.tf-close') : form.querySelector('input')).focus(); }, 50);
+  }
+  function close() {
+    var modal = byId('tf-modal');
+    modal.classList.remove('is-open'); modal.setAttribute('aria-hidden', 'true');
+    document.documentElement.classList.remove('tf-lock');
+    if (window.__zennlyLenis) window.__zennlyLenis.start();
+    if (lastFocus && lastFocus.focus) lastFocus.focus();
+  }
+  // Delegated, so buttons that come after this script in the page are covered too.
+  document.addEventListener('click', function (e) {
+    if (e.target.closest && e.target.closest('[data-trial-close]')) return close();
+    var a = e.target.closest && e.target.closest('[data-trial-open]');
+    if (!a) return;
+    e.preventDefault();
+    var scrim = document.getElementById('v2-nav-mobile-scrim'); if (scrim) scrim.click();
+    open();
+  });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && byId('tf-modal').classList.contains('is-open')) close(); });
+  if (location.hash === '#try-free' || location.hash === '#free-demo') open();
 
-/**
- * The demo pop-up (was _trial-modal.njk), as an HTML string (react-dom/server cannot be imported into a
- * Server Component, so the two option lists are plain string builders over the same typed data). The static markup and script come from
- * the template; the business-type and capability choices, the free-email list and the EdgeX values
- * are filled from typed data, each defined once.
- */
+  document.addEventListener('submit', function (e) {
+    var form = e.target;
+    if (form.id !== 'tf-form') return;
+    e.preventDefault();
+    var btn = form.querySelector('.demo-form__submit'), btnText = btn.innerHTML;
+    var f = form.elements;
+    var lead = {
+      form: 'demo',
+      full_name: f.full_name.value.trim(),
+      email: f.email.value.trim(),
+      phone: f.phone.value.trim() || null,
+      intake_source: 'Website',
+      intake_account: window.location.pathname,
+      custom_fields: {
+        business_name: f.business_name.value.trim(),
+        number_of_branches: f.number_of_branches.value,
+        business_type: f.business_type.value,
+        country: f.country.value.trim() || null,
+        referral_source: f.referral_source.value || null,
+        challenge: f.challenge.value.trim()
+      }
+    };
+    btn.disabled = true; btn.textContent = 'Sending\\u2026';
+    fetch('/api/leads', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(lead) })
+      .then(function (r) {
+        if (!r.ok) throw new Error('http-' + r.status);
+        form.hidden = true; byId('tf-done').hidden = false; byId('tf-modal').querySelector('.tf-close').focus();
+      })
+      .catch(function () {
+        btn.disabled = false; btn.innerHTML = btnText;
+        var c = lead.custom_fields;
+        var body = ['Name: ' + lead.full_name, 'Email: ' + lead.email, 'Phone: ' + (lead.phone || '-'), 'Business name: ' + c.business_name,
+          'Business type: ' + c.business_type, 'Number of branches: ' + c.number_of_branches, 'Country: ' + (c.country || '-'),
+          'How did you hear about us: ' + (c.referral_source || '-'), 'Biggest operational challenge: ' + c.challenge].join('\\n');
+        window.location.href = 'mailto:info@zennly.io?subject=' + encodeURIComponent('Book a Demo - ' + c.business_name) + '&body=' + encodeURIComponent(body);
+      });
+  });
+})();
+</script>`;
+
 export function trialModalHtml(): string {
-  return TRIAL_MODAL_TEMPLATE.replace("@@TYPES@@", () => "\n                " + typeOptionsHtml() + "\n              ")
-    .replace("@@GROUPS@@", () => "\n                " + groupOptionsHtml() + "\n              ")
-    .replace("@@FREE_DOMAINS@@", () => jsLiteral(FREE_EMAIL_DOMAINS))
-    .replace("@@EDGEX_KEY@@", () => jsLiteral(EDGEX.key))
-    .replace("@@EDGEX_URL@@", () => jsLiteral(EDGEX.url));
+  return `<div class="tf-modal" id="tf-modal" aria-hidden="true">
+  <div class="tf-modal__backdrop" data-trial-close></div>
+  <div class="demo-card tf-card" role="dialog" aria-modal="true" aria-labelledby="tf-title" data-lenis-prevent>
+    <button type="button" class="tf-close" aria-label="Close" data-trial-close>&times;</button>
+    <h2 class="demo-card__headline" id="tf-title">Book a demo</h2>
+    <form class="demo-form tf-form" id="tf-form">
+      <div class="demo-form__row">${input("tf-name", "full_name", "Full name", "text", "name")}${input("tf-business", "business_name", "Business name", "text", "organization")}</div>
+      <div class="demo-form__row">${input("tf-email", "email", "Email address", "email", "email")}${input("tf-phone", "phone", "Phone", "tel", "tel", false)}</div>
+      <div class="demo-form__row">${select("tf-branches", "number_of_branches", "Number of branches", [["1", "1"], ["2", "2"], ["3", "3"], ["4", "4"], ["5_plus", "5+"]])}${select("tf-business-type", "business_type", "Business type", [["spa_wellness", "Spa &amp; Wellness"], ["hair_nail_salon", "Hair &amp; Nail Salon"], ["tattoo_studio", "Tattoo Studio"], ["gym_fitness", "Gym / Fitness Studio"], ["physiotherapy", "Physiotherapy Clinic"], ["cleaning_service", "Cleaning Service"], ["other", "Other"]])}</div>
+      <div class="demo-form__row">${input("tf-country", "country", "Country", "text", "country-name", false)}${select("tf-referral", "referral_source", "How did you hear about us?", [["google_search", "Google Search"], ["referral", "Referral from someone"], ["social_media", "Social Media"], ["business_directory", "Business Directory"], ["other", "Other"]], false)}</div>
+      <div class="demo-form__field"><label for="tf-challenge">Biggest operational challenge right now</label><p class="demo-form__hint">This is how we configure your demo.</p><textarea id="tf-challenge" name="challenge" rows="3" required></textarea></div>
+      <button type="submit" class="btn-primary demo-form__submit">Confirm my demo &rarr;</button>
+    </form>
+    <div class="tf-done" id="tf-done" role="status" hidden><div class="tf-done__tick" aria-hidden="true">&#10003;</div><h2 class="demo-card__headline">Your request is in.</h2><p class="demo-form__hint">Thanks. We&rsquo;ll reach out shortly to confirm a time for your demo.</p></div>
+    <p class="demo-card__reassure">We don&rsquo;t share your information. Ever.</p>
+  </div>
+</div>
+${SCRIPT}`;
 }

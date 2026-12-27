@@ -77,7 +77,7 @@ export const SCENARIOS: Record<string, { scope: boolean; replies: Scenario }> = 
     replies: { ...FULL, organizations: [{ id: ORG_ID, industries: [{ enable_rooms: false }] }], rooms: [] },
   },
   "scope on: no branch bookable (pool falls back to all)": { scope: true, replies: { ...FULL, rooms: [] } },
-  "scope on: narrowing empties the list (kept org-wide)": {
+  "scope on: narrowing empties the list (none shown)": {
     scope: true,
     replies: {
       ...FULL,

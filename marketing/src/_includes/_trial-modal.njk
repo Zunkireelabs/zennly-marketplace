@@ -1,4 +1,4 @@
-<!-- "Try a free demo" popup — opened by any [data-trial-open] link. 3 short steps → code (email or SMS) → shared demo login. -->
+<!-- "Book a demo" popup — opened by any [data-trial-open] link. 3 short steps → code (email or SMS) → shared demo login. -->
 {%- set tfIcon = navMenu.icons -%}
 <div class="tf-modal" id="tf-modal" aria-hidden="true">
   <div class="tf-modal__backdrop" data-trial-close></div>
@@ -179,7 +179,7 @@
       }
       // One delegated listener, not one per button: the homepage includes this script mid-page, so
       // a querySelectorAll here only saw the buttons ABOVE it (header) and the bottom banner and
-      // footer "Try a free demo" buttons never got a handler.
+      // footer "Book a demo" buttons never got a handler.
       document.addEventListener('click', function (e) {
         var a = e.target.closest && e.target.closest('[data-trial-open]');
         if (!a) return;

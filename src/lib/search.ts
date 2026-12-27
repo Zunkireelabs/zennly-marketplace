@@ -1,6 +1,7 @@
 import "server-only";
+import { withLiveInMemory } from "./booking/load-provider";
 import { getProviders } from "./providers-data";
-import type { Provider } from "./providers";
+import { isSearchable, type Provider } from "./providers";
 import { compareByRating } from "./rating";
 
 export type SearchQuery = {
@@ -66,16 +67,21 @@ function toResult(p: Provider): SearchResult {
  *  with no `areas` of its own). */
 export const placeText = (p: Provider) => `${p.city} ${p.region} ${p.location} ${(p.areas ?? []).join(" ")} ${p.address}`;
 
+/** Its service names, and its categories except those holding only vouchers or unpriced services. */
+function servicesText(p: Provider): string {
+  const offered = p.services.filter(isSearchable);
+  const inCategory = (list: Provider["services"], c: string) => list.some((s) => s.category === c);
+  const categories = p.serviceCategories.filter((c) => inCategory(offered, c) || !inCategory(p.services, c));
+  return [...categories, ...offered.map((s) => s.name)].join(" ");
+}
+
 /** Studios matching Where and What, best-rated first. */
 export async function searchStudios(q: Pick<SearchQuery, "where" | "what">): Promise<SearchResult[]> {
-  const all = await getProviders();
+  const all = (await getProviders()).map(withLiveInMemory);
   return all
     .filter((p) => matches(placeText(p), q.where))
     .filter((p) =>
-      matches(
-        [p.name, p.modality, ...p.modalities, ...p.serviceCategories, ...p.services.map((s) => s.name)].join(" "),
-        q.what
-      )
+      matches([p.name, p.modality, ...p.modalities, servicesText(p)].join(" "), q.what)
     )
     .sort(compareByRating)
     .map(toResult);

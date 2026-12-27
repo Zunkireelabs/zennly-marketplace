@@ -4,7 +4,7 @@ layout: base.njk
 {% set cityFaq = [
   { question: "What booking software can I use for my business in " + city.name + "?", answer: "Zennly is web-based booking and operations software for " + city.focus + " in " + city.name + ", " + city.region + ". It covers online booking, staff and room scheduling, discount approval with an audit trail, payment tracking and daily reconciliation." },
   { question: "Is there an online booking system for spas and salons in " + city.name + "?", answer: "Yes. Customers book online from their phone, and your team manages bookings, staff, rooms and payments from one dashboard." },
-  { question: "How much does booking software cost in " + city.name + "?", answer: "Zennly is quoted per business, based on the number of branches, team size and features you use. Book a 20-minute demo and you receive a tailored quote within 24 hours." },
+  { question: "How much does booking software cost in " + city.name + "?", answer: "Zennly starts at NPR 999 a month per person, or NPR 5,999 a month per branch with unlimited staff. Prices exclude VAT. There is a 14-day free trial, with no card needed." },
   { question: "Can I run more than one branch from one account?", answer: "Yes. Zennly runs one branch or many from a single account, with one daily report across all of them." }
 ] %}
 {% set cityFaq = cityFaq.concat(city.faqs) %}
@@ -24,7 +24,7 @@ layout: base.njk
   <h1>Booking software in {{ city.name }}, <em>Nepal.</em></h1>
   <p class="pg-hero__lede">For {{ city.focus }} in {{ city.region }}.</p>
   <div class="pg-hero__actions">
-    <a href="#try-free" class="v2-btn" data-trial-open>Try a free demo &rarr;</a>
+    <a href="#try-free" class="v2-btn" data-trial-open>Book a demo &rarr;</a>
     <a href="/nepal/" class="v2-answers-link">All cities &rarr;</a>
   </div>
 </header>
@@ -48,7 +48,7 @@ layout: base.njk
       <div class="pg-answer__stats">
         <div><strong>{{ areaList.length }}</strong><span>areas covered in {{ city.name }}</span></div>
         <div><strong>9</strong><span>industries served</span></div>
-        <div><strong>24h</strong><span>to a tailored quote after your demo</span></div>
+        <div><strong>14</strong><span>days free to try, no card needed</span></div>
       </div>
     </div>
   </section>
@@ -120,7 +120,7 @@ layout: base.njk
   <div class="bottom-cta__card bottom-cta__card--banner reveal">
     <h2 class="bottom-cta__h2">Running a business in {{ city.name }}?</h2>
     <p class="bottom-cta__sub">Book a 20-minute demo and see booking, staff scheduling and daily reconciliation in Zennly.</p>
-    <a href="#try-free" class="bottom-cta__banner-btn" data-trial-open>Try a free demo &#8599;</a>
+    <a href="#try-free" class="bottom-cta__banner-btn" data-trial-open>Book a demo &#8599;</a>
   </div>
 </section>
 

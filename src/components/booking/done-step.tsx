@@ -15,7 +15,7 @@ import { linkButtonClass, PriceNote } from "./visit-parts";
 
 /** The booked screen. What it shows is what the studio's system replied with, never the form. */
 export function DoneStep() {
-  const { provider, engine, booked: live, studioPhone } = useBookFlow();
+  const { provider, engine, booked: live, studioPhone, rescheduleCutoffHours } = useBookFlow();
   // After a refresh the page's own memory is gone; the reply was kept for this tab.
   const stored = useStoredBooked(provider.slug);
   const booked = live ?? stored;
@@ -66,7 +66,7 @@ export function DoneStep() {
           {booked.priceMayChange && <PriceNote />}
         </div>
       )}
-      <p className="text-sm text-muted-foreground">{cancelLine(engine.cancelCutoffHours, booked?.date, booked?.startTime, studioPhone)}</p>
+      <p className="text-sm text-muted-foreground">{cancelLine(engine.cancelCutoffHours, booked?.date, booked?.startTime, studioPhone, undefined, rescheduleCutoffHours)}</p>
       <p className="text-xs text-muted-foreground">The studio has received your booking. A confirmation is on its way to your email.</p>
       <Link href={`/providers/${provider.slug}`} className={`${primaryButtonClass} flex items-center justify-center`}>
         Done

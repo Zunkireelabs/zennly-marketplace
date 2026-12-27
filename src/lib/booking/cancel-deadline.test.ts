@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cancelDeadline, cancelLine, readCancelCutoff } from "./cancel-deadline";
+import { branchCancelAnswer, cancelDeadline, cancelLine, moveNote, readCancelCutoff, readRescheduleCutoff, studioCancelPolicy, studioCancelText } from "./cancel-deadline";
 
 // 20 Dec 2026, 14:00 in Kathmandu (+05:45) is 08:15 UTC; 12 hours before is 19 Dec 20:15 UTC.
 const DATE = "2026-12-20";
@@ -47,5 +47,63 @@ describe("readCancelCutoff", () => {
     for (const odd of [null, {}, { customer_cancel: null }, { customer_cancel: { enabled: false, cutoff_hours: 12 } }, { customer_cancel: { enabled: true } }, { customer_cancel: { enabled: true, cutoff_hours: -1 } }, { customer_cancel: { enabled: true, cutoff_hours: "12" } }]) {
       expect(readCancelCutoff(odd)).toBeNull();
     }
+  });
+});
+
+// ZMKT-178: the four on/off mixes, with the same and different hours.
+describe("cancel and reschedule together", () => {
+  const contact = "contact the studio";
+  it.each([
+    [null, null, "To change or cancel, contact the studio.", "To change or cancel, contact the studio."],
+    [12, null, "You can cancel online up to 12 hours before. To change your booking, contact the studio.", "You can cancel online up to 12 hours before. Sign in to your Zennly account and open Appointments. To change your booking, contact the studio."],
+    [null, 6, "You can reschedule online up to 6 hours before. To cancel, contact the studio.", "You can reschedule online up to 6 hours before. Sign in to your Zennly account and open Appointments. To cancel, contact the studio."],
+    [12, 6, "You can cancel online up to 12 hours before. You can reschedule online up to 6 hours before.", "You can cancel online up to 12 hours before. You can reschedule online up to 6 hours before. Sign in to your Zennly account and open Appointments. If you need help, contact the studio."],
+    [0, 0, "You can cancel or reschedule online until it starts.", "You can cancel or reschedule online until it starts. Sign in to your Zennly account and open Appointments. If you need help, contact the studio."],
+  ])("cancel %s, reschedule %s", (c, r, studio, branch) => {
+    expect(studioCancelText(c, r)).toBe(studio);
+    expect(branchCancelAnswer(c, r, contact)).toBe(branch);
+  });
+
+  it("policy list: each side's own hours, one rule when they match", () => {
+    expect(studioCancelPolicy(12, 1)).toEqual([
+      "Up to 12 hours before: cancel online in Appointments in your account.",
+      "Less than 12 hours before: contact the studio to cancel.",
+      "Up to 1 hour before: reschedule online in Appointments in your account.",
+      "Less than 1 hour before: contact the studio to reschedule.",
+      "Services booked together are cancelled or rescheduled together.",
+      "If you've already paid, contact the studio to cancel or reschedule.",
+    ]);
+    expect(studioCancelPolicy(12, 12).slice(0, 2)).toEqual(["Up to 12 hours before: cancel or reschedule online in Appointments in your account.", "Less than 12 hours before: contact the studio."]);
+    expect(studioCancelPolicy(null, 0)).toEqual([
+      "Until it starts: reschedule online in Appointments in your account.",
+      "Services booked together are rescheduled together.",
+      "If you've already paid, contact the studio to reschedule.",
+      "To cancel, contact the studio.",
+    ]);
+  });
+
+  // AT is exactly 12 hours before the start: a 12-hour side is open then and closed a second later.
+  it.each([
+    [12, 12, AT, "You can cancel or reschedule online up to 12 hours before."],
+    [12, 6, AT + 1000, "This booking can't be cancelled online. You can reschedule online up to 6 hours before. To cancel, contact the studio."],
+    [6, 12, AT + 1000, "You can cancel online up to 6 hours before. To change it, contact the studio."],
+    [12, 12, AT + 1000, "This booking can't be cancelled or rescheduled online. To change or cancel, contact the studio."],
+    [null, 6, AT, "You can reschedule online up to 6 hours before. To cancel, contact the studio."],
+    [null, 12, AT + 1000, "This booking can't be rescheduled online. To change or cancel, contact the studio."],
+  ])("booked time: cancel %s, reschedule %s", (c, r, now, text) => {
+    expect(moveNote(c, r, DATE, TIME, null, now)).toBe(text);
+    expect(cancelLine(c, DATE, TIME, null, now, r)).toBe(text);
+  });
+
+  it("rescheduling off or no time: nothing new to say", () => {
+    expect(moveNote(12, null, DATE, TIME, null, AT)).toBeNull();
+    expect(cancelLine(12, null, null, null, AT, 6)).toBe("To change or cancel, contact the studio.");
+  });
+
+  it("reads customer_reschedule, apart from customer_cancel", () => {
+    const settings = { customer_cancel: { enabled: false, cutoff_hours: 12 }, customer_reschedule: { enabled: true, cutoff_hours: 2 } };
+    expect(readRescheduleCutoff(settings)).toBe(2);
+    expect(readCancelCutoff(settings)).toBeNull();
+    expect(readRescheduleCutoff({})).toBeNull();
   });
 });

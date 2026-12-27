@@ -38,7 +38,7 @@ vi.mock("@/lib/booking/studio-status", () => ({
   studioStatusCacheState: () => "miss",
 }));
 
-import ProviderPage from "./page";
+import ProviderPage, { generateMetadata } from "./page";
 
 const LIVE = { services: [], serviceCategories: [], fromPrice: 0, branchHours: null };
 const after = <T,>(ms: number, v: T) => new Promise<T>((r) => setTimeout(() => r(v), ms));
@@ -85,5 +85,40 @@ describe("studio page reads status and live services at the same time (ZMKT-41)"
     expect(done).toBe(true);
     expect(applyLive).not.toHaveBeenCalled();
     await vi.advanceTimersByTimeAsync(2000);
+  });
+});
+
+describe("bookX says the studio has no services (ZMKT-185)", () => {
+  const stored = () => ({
+    slug: "nuad", name: "Nuad", modality: "Massage", location: "Thamel", city: "Kathmandu", engineProviderId: "nuad-org", intro: [],
+    services: [{ id: "old", name: "Old Massage", price: 900 }], serviceCategories: ["Old"], fromPrice: 900,
+  });
+  beforeEach(() => {
+    getProvider.mockResolvedValue(stored());
+    status.mockResolvedValue({ status: "live", phone: null });
+    applyLive.mockImplementation((p, live) => live && Object.assign(p, live));
+  });
+  const page = async () => {
+    const el = (await run()) as unknown as { props: { availability: unknown; children: unknown } };
+    return { availability: el.props.availability, html: JSON.stringify(el.props.children) };
+  };
+  const meta = async () => (await generateMetadata({ params: Promise.resolve({ slug: "nuad" }) } as unknown as Parameters<typeof generateMetadata>[0])).description;
+
+  it("no Book state, and no old service in the structured data or the search description", async () => {
+    loadLiveServices.mockResolvedValue(LIVE);
+    const { availability, html } = await page();
+    expect(availability).toEqual({ state: "no_services" });
+    expect(html).not.toContain("Old Massage");
+    getProvider.mockResolvedValue(stored());
+    expect(await meta()).toBe("Nuad is a massage in Thamel.");
+  });
+
+  it("a failed read is not that: the stored copy and booking stay, as before", async () => {
+    loadLiveServices.mockResolvedValue(null);
+    const { availability, html } = await page();
+    expect(availability).toEqual({ state: "live" });
+    expect(html).toContain("Old Massage");
+    getProvider.mockResolvedValue(stored());
+    expect(await meta()).toContain("It offers Old.");
   });
 });

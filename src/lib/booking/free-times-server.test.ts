@@ -106,7 +106,7 @@ function answer(name: string, args: Record<string, unknown>): unknown {
   const inDates = (date: string) => date >= String(args.p_start_date ?? args.p_start) && date <= String(args.p_end_date ?? args.p_end);
   switch (name) {
     case "organizations":
-      return [{ id: "o", name: "Studio", currency: "NPR", settings: { show_staff_selection: world.staffOn }, industries: { enable_rooms: true } }];
+      return [{ id: "o", name: "Studio", currency: "NPR", show_staff_selection: world.staffOn, industries: { enable_rooms: true } }];
     case "branches":
       return [branch];
     case "branch_working_hours":

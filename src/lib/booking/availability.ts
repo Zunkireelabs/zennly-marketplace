@@ -5,6 +5,7 @@ import type { StudioStatus } from "./studio-status";
  * the page as plain data (no secret, no bookX call from the browser). ZNLY-346.
  *
  *   live         Book buttons work as today
+ *   no_services  live, but bookX says nothing can be booked online (ZMKT-185): that sentence, no Book buttons or price
  *   not_live     bookX knows the studio but it isn't switched on: sentence + tap-to-call
  *   unavailable  we couldn't check: a softer sentence, no phone
  *   demo         no bookX link at all: a made-up listing, booking is off. ONLY this case: a
@@ -12,9 +13,12 @@ import type { StudioStatus } from "./studio-status";
  */
 export type BookingAvailability =
   | { state: "live" }
+  | { state: "no_services" }
   | { state: "not_live"; phone: string | null }
   | { state: "unavailable" }
   | { state: "demo" };
+
+export const NO_SERVICES = "No services can be booked online right now.";
 
 export function availabilityFor(engineProviderId: string | null | undefined, status: StudioStatus): BookingAvailability {
   if (!engineProviderId) return { state: "demo" };

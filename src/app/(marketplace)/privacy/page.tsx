@@ -7,6 +7,9 @@ export const metadata: Metadata = {
   alternates: { canonical: "/privacy" },
 };
 
+// The nav's search box lists live services: regenerate like the other cached pages.
+export const revalidate = 300;
+
 export default function PrivacyPage() {
   return (
     <LegalPage title="Privacy Policy" updated="24 November 2026">

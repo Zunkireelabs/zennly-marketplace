@@ -20,6 +20,12 @@ export type Service = {
   description: string;
 };
 
+// shortcut: a voucher is known by its name or category (bookX has no flag); use the flag once ZMKT-148 adds one.
+export const isVoucher = (s: Pick<Service, "name" | "category">) => /voucher/i.test(`${s.name} ${s.category}`);
+
+/** What search offers as a treatment: no vouchers, and nothing without a price (0 = none set). */
+export const isSearchable = (s: Service) => s.price > 0 && !isVoucher(s);
+
 export type Review = {
   author: string;
   when: string;
@@ -78,6 +84,8 @@ export type Provider = {
   branchHours?: { branch: string; hours: { day: string; open: string }[] }[];
   /** ZMKT-112: connected studios only, from book-spa: online cancelling closes this many hours before. Unset = off or unknown. */
   cancelCutoffHours?: number;
+  /** ZMKT-178: the same for rescheduling. Absent too when our RESCHEDULE_ENABLED switch is off. */
+  rescheduleCutoffHours?: number;
   nearby: { label: string; time: string }[];
   reviewSummary: string;
   reviews: Review[];

@@ -22,6 +22,7 @@ import {
   lastBookableDay,
   parseBookParams,
   resolveStaffChoice,
+  namedStaffId,
   ANY_STAFF,
   type StaffChoice,
   type BookParams,
@@ -88,6 +89,8 @@ type Flow = {
   minISO: string;
   maxISO: string;
   studioPhone: string | null;
+  /** ZMKT-178: hours before the start for online rescheduling; null when the studio or RESCHEDULE_ENABLED has it off. */
+  rescheduleCutoffHours: number | null;
   submitting: boolean;
   confirmError: string | null;
   outcomeUnknown: boolean;
@@ -143,10 +146,10 @@ function storeBooked(slug: string, summary: BookedSummary) {
 }
 
 /** `seed` (ZMKT-55): what the server already read for this live studio, so the steps start loaded. */
-export function BookFlow({ provider, seed = null, children }: { provider: Provider; seed?: EngineSeed | null; children: React.ReactNode }) {
+export function BookFlow({ provider, seed = null, rescheduleEnabled = false, children }: { provider: Provider; seed?: EngineSeed | null; rescheduleEnabled?: boolean; children: React.ReactNode }) {
   return (
     <Suspense fallback={null}>
-      <Keyed provider={provider} seed={seed}>
+      <Keyed provider={provider} seed={seed} rescheduleEnabled={rescheduleEnabled}>
         {children}
       </Keyed>
     </Suspense>
@@ -156,16 +159,16 @@ export function BookFlow({ provider, seed = null, children }: { provider: Provid
 // A different branch means different services, hours and availability, so everything branch-scoped
 // starts clean: the engine hook's data is simply thrown away with the key.
 // With a seed the fresh start costs no bookX call: org, branches and services come from it again.
-function Keyed({ provider, seed, children }: { provider: Provider; seed: EngineSeed | null; children: React.ReactNode }) {
+function Keyed({ provider, seed, rescheduleEnabled, children }: { provider: Provider; seed: EngineSeed | null; rescheduleEnabled: boolean; children: React.ReactNode }) {
   const sp = useSearchParams();
   return (
-    <Inner key={sp.get("branch") ?? ""} provider={provider} seed={seed}>
+    <Inner key={sp.get("branch") ?? ""} provider={provider} seed={seed} rescheduleEnabled={rescheduleEnabled}>
       {children}
     </Inner>
   );
 }
 
-function Inner({ provider, seed, children }: { provider: Provider; seed: EngineSeed | null; children: React.ReactNode }) {
+function Inner({ provider, seed, rescheduleEnabled, children }: { provider: Provider; seed: EngineSeed | null; rescheduleEnabled: boolean; children: React.ReactNode }) {
   const router = useRouter();
   const sp = useSearchParams();
   // ZMKT-83: the studio's max and which services are combos. Both arrive with the engine's reads, which
@@ -224,6 +227,7 @@ function Inner({ provider, seed, children }: { provider: Provider; seed: EngineS
       : hasProfessionalStep(staffOn, count, firstList?.map((t) => t.id))
     : staffOn && (!staffReady || staffList.length >= 2);
   const staffMember = staffChoice.kind === "kept" ? (staffList.find((t) => t.id === staffChoice.staffId) ?? null) : null;
+  const namedId = namedStaffId(staffOn, staffChoice);
 
   // The headcount of eligible staff is per service (as in the drawer). Only the no-staff-choice path needs
   // it: with a choice on, availability comes from the professionals themselves (unless nobody is eligible).
@@ -257,8 +261,8 @@ function Inner({ provider, seed, children }: { provider: Provider; seed: EngineS
     ratings: engine.enableStaffRatings,
     choice: staffChoice,
     member: staffMember,
-    // Nothing is said about "With:" until there is a choice (or nothing to choose from).
-    withLabel: !staffOn ? null : staffMember ? staffMember.name : staffChoice.kind === "none" && stepShown ? null : "Any professional",
+    // Nothing is said about "With:" until there is a choice (or nothing to choose from), or a chosen person's name is known.
+    withLabel: !staffOn ? null : staffMember ? staffMember.name : namedId || (staffChoice.kind === "none" && stepShown) ? null : "Any professional",
     redirect:
       !staffOn || !staffReady
         ? null
@@ -414,7 +418,7 @@ function Inner({ provider, seed, children }: { provider: Provider; seed: EngineS
               forSomeoneElse: forName !== null,
               specialRequests: c.notes || null,
               // A named professional only; "any" (or no choice) sends nothing and the studio assigns.
-              therapistIds: !multi && staffMember ? [staffMember.id] : null,
+              therapistIds: !multi && namedId ? [namedId] : null,
               // Same id on every retry of this attempt: the studio's system replays it rather than booking twice.
               clientRequestId: attemptRef.current.key(),
             }),
@@ -474,7 +478,7 @@ function Inner({ provider, seed, children }: { provider: Provider; seed: EngineS
         setOutcomeUnknown(true);
       }
     },
-    [user, rememberForLogin, openLogin, selectedBranch, service, params, provider.slug, router, staffMember, staff.withLabel, go, refreshAvailability, availabilityVersion, loadTherapists, multi, visit, refreshVisit]
+    [user, rememberForLogin, openLogin, selectedBranch, service, params, provider.slug, router, namedId, staff.withLabel, go, refreshAvailability, availabilityVersion, loadTherapists, multi, visit, refreshVisit]
   );
 
   const value: Flow = {
@@ -494,6 +498,7 @@ function Inner({ provider, seed, children }: { provider: Provider; seed: EngineS
     minISO,
     maxISO,
     studioPhone,
+    rescheduleCutoffHours: rescheduleEnabled ? (engine.rescheduleCutoffHours ?? null) : null,
     submitting,
     // Locked with nothing in flight = one send had no answer (or a saved try was picked up).
     confirmError: locked && !submitting ? noAnswerRetryMessage(studioPhone) : confirmError,

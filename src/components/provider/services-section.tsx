@@ -1,6 +1,7 @@
 "use client";
 
 import { formatDuration } from "@/lib/providers";
+import { NO_SERVICES } from "@/lib/booking/availability";
 import { AmenityIcon } from "./amenity-icons";
 import { useProviderUi } from "./provider-shell";
 import { Price } from "@/components/ui/price";
@@ -19,7 +20,11 @@ export function ServicesSection() {
     <section id="services" className="scroll-mt-20 pt-12">
       <h2 className="text-2xl font-semibold">Services</h2>
 
-      <CategoryTabs categories={provider.serviceCategories} />
+      {provider.services.length === 0 ? (
+        <p className="mt-4 rounded-[var(--radius-md)] bg-muted px-4 py-3 text-sm text-muted-foreground">{NO_SERVICES}</p>
+      ) : (
+        <CategoryTabs categories={provider.serviceCategories} />
+      )}
 
       <div className="mt-2 flex flex-col gap-6">
         {groups.map(({ name, rows }) => (

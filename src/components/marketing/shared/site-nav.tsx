@@ -116,7 +116,7 @@ export function SiteNav() {
                 Login
               </a>
               <a href="#try-free" className="v2-btn" {...trialAttr}>
-                Try a free demo
+                Book a demo
               </a>
             </div>
           </div>
@@ -207,7 +207,7 @@ export function SiteNav() {
           Login
         </a>
         <a href="#try-free" className="v2-btn" {...trialAttr}>
-          Try a free demo
+          Book a demo
         </a>
       </nav>
 

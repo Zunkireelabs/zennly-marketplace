@@ -118,6 +118,14 @@ jobs:
       - run: npm install
       - run: npx prisma migrate deploy
       - run: npm run prisma:seed
+      # ZMKT-91: bookX staging has no org "samis", only "samis-stage", and the seed above writes "samis" back every run.
+      - name: Point Sami's at bookX staging
+        run: |
+          n=$(psql "${DIRECT_URL%%\?*}" -v ON_ERROR_STOP=1 -qAt <<'SQL'
+          update providers set engine_provider_id = 'samis-stage' where slug = 'sami-s-brow-and-lashes' returning 1;
+          SQL
+          )
+          [ "$n" = 1 ] || { echo "::error::Expected to update 1 provider for Sami's, updated: ${n:-0}"; exit 1; }
       # ZMKT-91: read-only. Prints which bookX org each studio links to (slugs and ids only, no secrets).
       # Strip any ?query: Prisma URL params (pgbouncer, schema) are not valid for libpq. A failed print
       # must not block the deploy.
@@ -196,6 +204,7 @@ jobs:
             BOOK_SPA_MARKETPLACE_SECRET=$BOOK_SPA_MARKETPLACE_SECRET
             BOOK_SPA_SELF_SERVICE_SECRET=$BOOK_SPA_SELF_SERVICE_SECRET
             RESEND_API_KEY=$RESEND_API_KEY
+            RESCHEDULE_ENABLED=on
             ENVEOF
 
             trap 'docker logout ghcr.io >/dev/null 2>&1 || true' EXIT

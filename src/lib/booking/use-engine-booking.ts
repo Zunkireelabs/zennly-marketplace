@@ -91,6 +91,7 @@ export function useEngineBooking(
   const [maxServices, setMaxServices] = useState<number | null>(null);
   // ZMKT-110: from the same read. null = online cancelling is off, or not read (yet).
   const [cancelCutoffHours, setCancelCutoffHours] = useState<number | null>(null);
+  const [rescheduleCutoffHours, setRescheduleCutoffHours] = useState<number | null>(null);
   const [branches, setBranches] = useState<EngineBranch[]>(() => seed?.branches ?? []);
   const [branchesLoaded, setBranchesLoaded] = useState(seed !== null);
   const [selectedBranch, setSelectedBranch] = useState<EngineBranch | null>(() =>
@@ -192,6 +193,7 @@ export function useEngineBooking(
         if (cancelled) return;
         setMaxServices(v.maxServices);
         setCancelCutoffHours(v.cancelCutoffHours ?? null);
+        setRescheduleCutoffHours(v.rescheduleCutoffHours ?? null);
       },
       () => !cancelled && setMaxServices(1)
     );
@@ -349,6 +351,7 @@ export function useEngineBooking(
       active,
       maxServices,
       cancelCutoffHours,
+      rescheduleCutoffHours,
       enableRooms,
       orgLoaded,
       showStaffSelection,
@@ -386,6 +389,7 @@ export function useEngineBooking(
       active,
       maxServices,
       cancelCutoffHours,
+      rescheduleCutoffHours,
       enableRooms,
       orgLoaded,
       showStaffSelection,

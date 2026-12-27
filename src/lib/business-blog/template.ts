@@ -82,7 +82,7 @@ ${p.body}
           <a href="#try-free" class="article-sidebar-cta" data-trial-open>
             <h3 class="article-sidebar-cta__h3">${esc(p.sidebarCta.heading)}</h3>
             <p class="article-sidebar-cta__body">${esc(p.sidebarCta.text)}</p>
-            <span class="bottom-cta__banner-btn">Try a free demo &#8599;</span>
+            <span class="bottom-cta__banner-btn">Book a demo &#8599;</span>
           </a>
           <div>
             <p class="article-share__label">Share this article</p>
@@ -130,7 +130,7 @@ ${p.body}
     <div class="bottom-cta__card bottom-cta__card--banner reveal">
       <h2 class="bottom-cta__h2">${esc(p.bottomCta.heading)}</h2>
       <p class="bottom-cta__sub">${esc(p.bottomCta.text)}</p>
-      <a href="#try-free" class="bottom-cta__banner-btn" data-trial-open>Try a free demo &#8599;</a>
+      <a href="#try-free" class="bottom-cta__banner-btn" data-trial-open>Book a demo &#8599;</a>
     </div>
   </section>
 

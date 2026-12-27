@@ -140,8 +140,8 @@ export const FOOTER_SMALL_COLUMNS: FooterColumn[] = [
         "label": "About"
       },
       {
-        "href": "/case-study/",
-        "label": "Case study"
+        "href": "/case-studies/",
+        "label": "Case studies"
       },
       {
         "href": "/pricing/",
@@ -178,7 +178,7 @@ export const FOOTER_SMALL_COLUMNS: FooterColumn[] = [
       },
       {
         "href": "#try-free",
-        "label": "Try a free demo",
+        "label": "Book a demo",
         "trial": true
       }
     ]

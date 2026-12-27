@@ -1,6 +1,6 @@
 import "server-only";
 import type { Provider, Service } from "@/lib/providers";
-import { readCancelCutoff } from "./cancel-deadline";
+import { readCancelCutoff, readRescheduleCutoff } from "./cancel-deadline";
 import { branchBookability, weeklyHoursRows, type BranchHours, type WeeklyHoursRow } from "./engine-availability";
 import { cheapestPrice, readBookableService } from "./engine-price";
 import { servicesOfferedAtAnyBranch, type ServiceLink } from "./engine-service-scope";
@@ -101,11 +101,13 @@ export type LiveServices = {
   seed: EngineSeed | null;
   /** ZMKT-112: hours before the visit that online cancelling closes; null = off, or not read in time. */
   cancelCutoffHours: number | null;
+  /** ZMKT-178: as bookX has it. Show it only where RESCHEDULE_ENABLED is on too. */
+  rescheduleCutoffHours: number | null;
 };
 
 type BranchScope = NonNullable<Awaited<ReturnType<typeof fetchBranchScope>>>;
 
-/** The org-wide bookable list (rpc public_get_bookable_services), or null on any failure. */
+/** The org-wide bookable list (rpc public_get_bookable_services), or null on any failure. ZMKT-185: [] is an answer (nothing bookable). */
 async function fetchBookableServices(
   base: string,
   key: string,
@@ -122,7 +124,7 @@ async function fetchBookableServices(
       },
       TIMEOUT_MS
     );
-    if (!Array.isArray(data) || data.length === 0) return null;
+    if (!Array.isArray(data)) return null;
 
     const rows = data as Record<string, unknown>[];
     const services = rows.map((row) => {
@@ -161,6 +163,7 @@ async function readLiveServicesInputs(base: string, key: string, orgSlug: string
   // ZMKT-112: never awaited. Whatever has arrived when the other reads are done is the answer.
   // Scope off = no connected studio page to show it on.
   let cancelCutoffHours: number | null = null;
+  let rescheduleCutoffHours: number | null = null;
   if (scopeToBranches) {
     fetchJsonWithin(
       `${base}/rest/v1/rpc/public_get_online_booking_settings`,
@@ -173,6 +176,7 @@ async function readLiveServicesInputs(base: string, key: string, orgSlug: string
       TIMEOUT_MS
     ).then((data) => {
       cancelCutoffHours = readCancelCutoff(data);
+      rescheduleCutoffHours = readRescheduleCutoff(data);
     }, () => {});
   }
   const scopeP = scopeToBranches ? fetchBranchScope(base, key, orgSlug) : Promise.resolve(null);
@@ -180,20 +184,23 @@ async function readLiveServicesInputs(base: string, key: string, orgSlug: string
   scopeP.catch(() => {});
   const linksP = scopeToBranches
     ? servicesP.then((all) =>
-        all
-          ? restGet<ServiceLink[]>(
-              base,
-              key,
-              `branch_service_links?service_id=in.(${all.services.map((s) => s.id).join(",")})&select=service_id,branch_id`
-            )
-          : null
+        // Nothing to look up is an answer too: no links (ZMKT-185).
+        !all
+          ? null
+          : all.services.length === 0
+            ? []
+            : restGet<ServiceLink[]>(
+                base,
+                key,
+                `branch_service_links?service_id=in.(${all.services.map((s) => s.id).join(",")})&select=service_id,branch_id`
+              )
       )
     : Promise.resolve(null);
 
   const read = await servicesP;
   if (!read) return null;
   const [scope, links] = await Promise.all([scopeP, linksP]);
-  return { allServices: read.services, rows: read.rows, scope, links, cancelCutoffHours };
+  return { allServices: read.services, rows: read.rows, scope, links, cancelCutoffHours, rescheduleCutoffHours };
 }
 
 /** Pure: what the page shows, from the raw reads. */
@@ -202,14 +209,15 @@ function buildLiveServices(
   rows: Record<string, unknown>[],
   branchScope: BranchScope | null,
   links: ServiceLink[] | null,
-  cancelCutoffHours: number | null
+  cancelCutoffHours: number | null,
+  rescheduleCutoffHours: number | null
 ): LiveServices {
   const scope = branchScope?.perBranch ?? null;
   // Narrow to what the drawer would actually offer: services bookable at AT LEAST ONE branch
   // that can take online bookings (same narrowing rule as the drawer, shared module). The page
   // has no chosen branch, so it shows the union; the drawer narrows further once one is picked.
-  // If anything about branches can't be read, keep the org-wide list (never a blank page) and
-  // hide the hours block instead of guessing.
+  // If the branches or their links can't be read, keep the org-wide list (never a blank page) and
+  // hide the hours block instead of guessing. Both read and nothing offered: none are shown (ZMKT-185).
   // Only when the real-booking drawer is on; with the flag off the page behaves as it always did.
   let services = allServices;
   let branchHours: NonNullable<Provider["branchHours"]> | null = null;
@@ -220,7 +228,7 @@ function buildLiveServices(
       pool.map((b) => ({ id: b.branch.id, excludedCategories: b.branch.excluded_service_categories ?? [] })),
       links
     );
-    if (narrowed.length > 0) services = narrowed;
+    if (narrowed.length > 0 || links !== null) services = narrowed;
     if (scope.every((b) => b.hours)) {
       branchHours = scope.map((b) => ({ branch: b.branch.name, hours: weeklyHoursRows(b.hours as BranchHours) }));
     }
@@ -232,7 +240,7 @@ function buildLiveServices(
 
   const branchDetails = scope ? scope.map((b) => ({ branch: toEngineBranch(b.branch), hours: b.hours })) : null;
 
-  return { services, serviceCategories, fromPrice, branchHours, branchDetails, seed: buildSeed(rows, branchScope, links), cancelCutoffHours };
+  return { services, serviceCategories, fromPrice, branchHours, branchDetails, seed: buildSeed(rows, branchScope, links), cancelCutoffHours, rescheduleCutoffHours };
 }
 
 /**
@@ -272,7 +280,7 @@ async function readLiveServices(orgSlug: string, scopeToBranches: boolean): Prom
   try {
     const inputs = await readLiveServicesInputs(base, key, orgSlug, scopeToBranches);
     if (!inputs) return null;
-    return buildLiveServices(inputs.allServices, inputs.rows, inputs.scope, inputs.links, inputs.cancelCutoffHours);
+    return buildLiveServices(inputs.allServices, inputs.rows, inputs.scope, inputs.links, inputs.cancelCutoffHours, inputs.rescheduleCutoffHours);
   } catch {
     return null;
   }
@@ -363,4 +371,14 @@ export async function fetchLiveServices(
   }
   const value = await refresh(k, orgSlug, scopeToBranches);
   return value ? structuredClone(value) : null;
+}
+
+/**
+ * ZMKT-175: the copy in memory at any age, or null. Search runs on every page, cached ones included, so this
+ * must never start a bookX read: a no-store fetch, even one nobody awaits, makes Next render that page on every
+ * visit. The warm-up (warm-live-cache.ts) and the studio pages keep the copy fresh.
+ */
+export function peekLiveServices(orgSlug: string, options: { scopeToBranches?: boolean } = {}): LiveServices | null {
+  const hit = cache.get(cacheKey(orgSlug, !!options.scopeToBranches));
+  return hit ? structuredClone(hit.value) : null;
 }
