@@ -109,3 +109,29 @@ describe("search uses the live services in memory (ZMKT-175)", () => {
     expect(fetch).not.toHaveBeenCalled();
   });
 });
+
+describe("search in another script (ZMKT-195)", () => {
+  const names = async (what: string, where = "") => (await searchStudios({ where, what })).map((r) => r.name);
+
+  beforeEach(() => {
+    vi.stubGlobal("fetch", never());
+    getProviders.mockImplementation(async () => [
+      stored({ engineProviderId: undefined }),
+      stored({ slug: "np", name: "मसाज घर", engineProviderId: undefined }),
+      stored({ slug: "cafe", name: "Café Lotus", engineProviderId: undefined }),
+    ]);
+  });
+
+  it("a Nepali word finds only the studios whose text has it, never all of them", async () => {
+    expect(await names("मसाज")).toEqual(["मसाज घर"]);
+    expect(await names("योग")).toEqual([]);
+    expect(await names("", "पोखरा")).toEqual([]);
+    // Vowel signs are part of the word: मसज is not मसाज.
+    expect(await names("मसज")).toEqual([]);
+  });
+
+  it("Latin accents still don't matter, and emoji are still ignored", async () => {
+    for (const what of ["café", "cafe", "CAFÉ lotus"]) expect(await names(what)).toEqual(["Café Lotus"]);
+    expect(await names("lotus ❤️")).toEqual(["Café Lotus"]);
+  });
+});

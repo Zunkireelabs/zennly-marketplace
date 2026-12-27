@@ -5,6 +5,7 @@ import { useMemo } from "react";
 import type { SearchIndex } from "@/lib/home-rails";
 import { pillClass } from "@/components/ui/pill";
 import { useCurrency } from "@/lib/currency/use-currency";
+import { fold } from "@/lib/fold";
 import { compareByRating, hasRating } from "@/lib/rating";
 
 export type SearchItem = {
@@ -21,7 +22,7 @@ export type SearchItem = {
 
 export type SearchTab = "all" | "treatments" | "studios";
 
-const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9 ]/g, "");
+const norm = (s: string) => fold(s).replace(/[^\p{L}\p{M}\p{N} ]/gu, "");
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
 /**
@@ -121,16 +122,18 @@ export function useSearchResults(
   }, [index, rawQuery, tab, city, format]);
 }
 
-function Highlight({ text, query }: { text: string; query: string }) {
+export function Highlight({ text, query }: { text: string; query: string }) {
   const q = query.trim();
   if (!q) return <>{text}</>;
   const at = text.toLowerCase().indexOf(q.toLowerCase());
   if (at < 0) return <>{text}</>;
+  // Take the vowel signs that follow: cutting one off its letter draws a dotted circle.
+  const end = at + q.length + text.slice(at + q.length).match(/^\p{M}*/u)![0].length;
   return (
     <>
       {text.slice(0, at)}
-      <strong className="font-semibold">{text.slice(at, at + q.length)}</strong>
-      {text.slice(at + q.length)}
+      <strong className="font-semibold">{text.slice(at, end)}</strong>
+      {text.slice(end)}
     </>
   );
 }

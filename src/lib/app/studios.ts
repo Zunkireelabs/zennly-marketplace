@@ -19,7 +19,7 @@ import { destinationsOf } from "@/lib/home-rails";
 import { isVoucher, type Provider, type Service } from "@/lib/providers";
 import { getProvider, getProviders } from "@/lib/providers-data";
 import { compareByRating, hasRating } from "@/lib/rating";
-import { matches, placeText } from "@/lib/search";
+import { matches, norm, placeText } from "@/lib/search";
 import { studioSummary } from "@/lib/seo/studio-summary";
 import { studioBranches } from "@/lib/studio-branches";
 import { homeContent, type HomeTarget } from "./home-content";
@@ -200,7 +200,7 @@ export async function appSearch({ where, what, openNow: onlyOpen, treatment, bra
         if (!matches(searchText(p, services), what)) return null;
         const ofKind = kind ? services.filter((s) => isKind(kind, s)) : services;
         // With a treatment picked, a word the studio itself answers to needn't be in the service's name. Split as matches() does.
-        const words = kind ? what.toLowerCase().split(/[^a-z0-9]+/).filter((w) => !matches(searchText(p, []), w)).join(" ") : what;
+        const words = kind ? norm(what).split(" ").filter((w) => !matches(searchText(p, []), w)).join(" ") : what;
         // With no words typed and no treatment picked, no service "matched", unless every service was asked for (ZAPP-61).
         const matched = what.trim() || kind ? ofKind.filter((s) => matches(`${s.name} ${s.category}`, words)) : allServices ? services : [];
         if (kind && matched.length === 0) return null;

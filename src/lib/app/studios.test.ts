@@ -196,3 +196,25 @@ describe("services=all (ZAPP-61)", () => {
     }
   });
 });
+
+describe("search in another script (ZMKT-195)", () => {
+  const found = async (what: string, treatment?: string) => (await appSearch({ where: "", what, openNow: false, treatment })).studios.map((s) => s.slug);
+
+  it("a Nepali word nobody's text has finds nothing, with or without a treatment picked", async () => {
+    vi.mocked(loadLiveServices).mockImplementation(async () => ({ ...liveAnswer(), services: [service("Thai Massage", 500)] }));
+    expect(await found("", "massage")).toEqual(["real"]);
+    expect(await found("मसाज")).toEqual([]);
+    expect(await found("मसाज", "massage")).toEqual([]);
+    vi.stubEnv("APP_API_ENABLED", "on");
+    const route = await searchRoute(new NextRequest(`http://t/api/app/v1/search?what=${encodeURIComponent("मसाज")}&treatment=massage`));
+    expect(await route.json()).toMatchObject({ ok: true, data: { studios: [] } });
+  });
+
+  it("a Nepali service name is found, with a treatment picked too", async () => {
+    vi.mocked(loadLiveServices).mockImplementation(async () => ({ ...liveAnswer(), services: [service("Thai Massage मसाज", 500), service("Head Massage", 400)] }));
+    for (const treatment of [undefined, "massage"]) {
+      const [studio] = (await appSearch({ where: "", what: "मसाज", openNow: false, treatment })).studios;
+      expect(studio.services.map((s) => s.name)).toEqual(["Thai Massage मसाज"]);
+    }
+  });
+});
