@@ -16629,3 +16629,5 @@ body:has(.ab-dark) .v2-nav .v2-nav-inner{background:rgba(255,255,255,.94); borde
 .v2-bento-card, .v2-bx, .v2-compare, .v2-guide, .v2-hero-video, .v2-ind-card,
 .v2-ocpanel, .v2-ocpanel__visual, .v2-quote, .v2-quote__media, .v2-review, .v2-story,
 .ab-mosaic>*, .ab-collage img, .sq-wide__img, .pg-gallery img, .pz-st figure{border-radius:var(--card-radius) !important;}
+@media (max-width:600px){.pg-table-wrap .v2-compare{min-width:0;table-layout:fixed;font-size:13px}.pg-table-wrap .v2-compare th,.pg-table-wrap .v2-compare td{padding:12px 8px;overflow-wrap:break-word;font-size:13px}.pg-table-wrap .v2-compare thead th{font-size:10.5px;letter-spacing:.02em}}
+.bottom-cta__card--banner.reveal{opacity:1;transform:none}

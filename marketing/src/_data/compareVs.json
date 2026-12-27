@@ -58,5 +58,143 @@
       { "question": "Can I try Zennly before I decide?", "answer": "Yes. There is a 14-day free trial, with no card needed. Book a 20-minute demo to see it first." }
     ],
     "links": [["/solutions/fitness/", "Gym and fitness booking software"], ["/blog/gym-management-nepal/", "Gym management in Nepal"], ["/features/memberships/", "Membership management"]]
+  },
+  {
+    "slug": "zennly-vs-fresha",
+    "title": "Zennly vs Fresha: Prices for Nepal Salons | Zennly",
+    "metaDescription": "Zennly and Fresha side by side for salons and spas in Nepal: monthly prices, per-person costs, reminders and free trial.",
+    "h1": "Zennly vs Fresha, <em>compared.</em>",
+    "sub": "Prices and limits side by side, for salons and spas in Nepal.",
+    "leadTitle": "Fresha costs less for very small teams. Zennly has one branch price for unlimited staff.",
+    "lead": "Fresha is NPR 830 a month for one person and NPR 550 per team member. Zennly is NPR 999 per person up to 5, then NPR 5,999 a branch with unlimited staff on Growth, before VAT.",
+    "othersLabel": "Where each one fits",
+    "others": "If you work alone or in a small team, Fresha's monthly price is lower. With 11 or more people, Zennly Growth at NPR 5,999 costs less than 550 per person. Features that Fresha sells as add-ons can change that sum, so compare the plan you would really use.",
+    "note": "Fresha details are from its own pricing page. Prices and features change, so check with Fresha before you decide. Zennly is not affiliated with Fresha.",
+    "col": "Fresha",
+    "rows": [
+      [
+        "1 person, a month",
+        "NPR 830",
+        "NPR 999"
+      ],
+      [
+        "5 people, a month",
+        "NPR 2,750",
+        "NPR 4,995"
+      ],
+      [
+        "20 people, 1 branch, a month",
+        "NPR 11,000 before add-ons",
+        "NPR 5,999 (Growth)"
+      ],
+      [
+        "Team pricing",
+        "NPR 550 per team member",
+        "One price per branch, unlimited staff, from Growth"
+      ],
+      [
+        "Loyalty and insights",
+        "Paid add-ons",
+        "Memberships and all 15 reports are in Scale, NPR 14,999"
+      ],
+      [
+        "WhatsApp reminders",
+        "20 free a month per team member, then NPR 9 to 44 each",
+        "100 per person on Starter, 500 on Growth, 1,500 on Scale"
+      ],
+      [
+        "Marketplace",
+        "Their page describes a one-time fee for new marketplace clients",
+        "Listing included, no marketplace fees"
+      ],
+      [
+        "Free trial",
+        "7 days",
+        "14 days, no card"
+      ]
+    ],
+    "faq": [
+      {
+        "question": "Is Zennly cheaper than Fresha?",
+        "answer": "It depends on team size. Fresha's monthly price is lower for one to ten people. From 11 people in one branch, Zennly Growth at NPR 5,999 costs less than NPR 550 per person."
+      },
+      {
+        "question": "Does Fresha charge per team member?",
+        "answer": "Its pricing page lists the Team plan at NPR 550 per team member a month."
+      },
+      {
+        "question": "How long is each free trial?",
+        "answer": "Zennly offers 14 days with no card. Fresha's pricing page lists 7 days."
+      }
+    ]
+  },
+  {
+    "slug": "zennly-vs-chairlyo",
+    "title": "Zennly vs Chairlyo: Salon Software Prices | Zennly",
+    "metaDescription": "Zennly and Chairlyo side by side for salons and spas in Nepal: plan prices, staff limits, setup fees and reminders.",
+    "h1": "Zennly vs Chairlyo, <em>compared.</em>",
+    "sub": "Plans, prices and setup side by side.",
+    "leadTitle": "Both offer unlimited staff. The difference is where each plan starts and what setup costs.",
+    "lead": "Chairlyo lists Rs. 4,999, 8,999 and 14,999 a month per branch. Zennly starts at NPR 999 a person, with unlimited staff at NPR 5,999 a branch on Growth and NPR 14,999 on Scale, before VAT.",
+    "othersLabel": "Where each one fits",
+    "others": "For one to five people, Zennly Starter costs less than Chairlyo Basic. Chairlyo Basic includes unlimited staff, so a team of 6 or more that needs only basic features pays less there than on Zennly Growth. Chairlyo's WhatsApp add-on is unlimited, while Zennly plans include a monthly allowance.",
+    "note": "Chairlyo details are from its own pricing page. Prices and features change, so check with Chairlyo before you decide. Zennly is not affiliated with Chairlyo.",
+    "col": "Chairlyo",
+    "rows": [
+      [
+        "Entry plan",
+        "Basic, Rs. 4,999 a branch",
+        "Starter, NPR 999 a person, up to 5"
+      ],
+      [
+        "Commission and retail stock",
+        "From Pro, Rs. 8,999",
+        "From Growth, NPR 5,999"
+      ],
+      [
+        "Memberships",
+        "Premium, Rs. 14,999",
+        "Scale, NPR 14,999"
+      ],
+      [
+        "Staff",
+        "Unlimited on all plans",
+        "Up to 5 on Starter, unlimited on Growth and Scale"
+      ],
+      [
+        "WhatsApp",
+        "Rs. 1,800 a month add-on, unlimited",
+        "100 per person on Starter, 500 on Growth, 1,500 on Scale"
+      ],
+      [
+        "Setup and data import",
+        "Rs. 25,000 once, with 3 days of on-site training",
+        "Free on Growth and Scale. NPR 4,999 once on Starter, optional"
+      ],
+      [
+        "Paying yearly",
+        "10 months' price",
+        "10 months' price"
+      ],
+      [
+        "Free trial",
+        "14 days",
+        "14 days, no card"
+      ]
+    ],
+    "faq": [
+      {
+        "question": "Is Zennly cheaper than Chairlyo?",
+        "answer": "It depends on the plan you need. Zennly Starter is cheaper for one to five people, and Zennly Growth at NPR 5,999 is below Chairlyo Pro at Rs. 8,999. Chairlyo Basic at Rs. 4,999 is below Zennly Growth."
+      },
+      {
+        "question": "What does setup cost?",
+        "answer": "Chairlyo's pricing page lists Rs. 25,000 once for setup, data import and on-site training. Zennly setup and data migration is free on Growth and Scale."
+      },
+      {
+        "question": "How long is each free trial?",
+        "answer": "Both list 14 days."
+      }
+    ]
   }
 ]
