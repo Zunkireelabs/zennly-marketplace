@@ -420,8 +420,10 @@ export async function fetchEngineTieredServiceIds(orgSlug: string): Promise<Set<
 }
 
 /** bookX's own price for this person, asked now. null = couldn't be read. A server must use this, never the kept one below. */
-export async function readEnginePersonPrice(serviceId: string, therapistId: string): Promise<number | null> {
-  const res = await getEngineClient()?.rpc("service_price_for_therapist", { p_service_id: serviceId, p_therapist_id: therapistId });
+export async function readEnginePersonPrice(serviceId: string, therapistId: string, signal?: AbortSignal): Promise<number | null> {
+  const call = getEngineClient()?.rpc("service_price_for_therapist", { p_service_id: serviceId, p_therapist_id: therapistId });
+  // ZAPP-42: a signal closes the request and stops engineFetch's second try.
+  const res = await (signal ? call?.abortSignal(signal) : call);
   const value = res && !res.error && res.data !== null ? Number(res.data) : NaN;
   return Number.isFinite(value) ? value : null;
 }

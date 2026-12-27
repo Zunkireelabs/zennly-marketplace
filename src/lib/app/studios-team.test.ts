@@ -5,7 +5,15 @@ import type { Provider, Service } from "@/lib/providers";
 
 const rpc = vi.hoisted(() => vi.fn());
 vi.mock("server-only", () => ({}));
-vi.mock("@/lib/booking/engine-client", () => ({ getEngineClient: () => ({ rpc }) }));
+// The real client's answer is a builder that also takes an abort signal.
+vi.mock("@/lib/booking/engine-client", () => ({
+  getEngineClient: () => ({
+    rpc: (...args: unknown[]) => {
+      const answer: Promise<unknown> = rpc(...args);
+      return Object.assign(answer, { abortSignal: () => answer });
+    },
+  }),
+}));
 vi.mock("@/lib/providers-data", () => ({
   getProvider: vi.fn(async () => ({ slug: "real", engineProviderId: "real-org", services: [] }) as unknown as Provider),
   getProviders: vi.fn(),
