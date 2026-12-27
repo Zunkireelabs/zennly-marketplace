@@ -6,7 +6,7 @@ import { cheapestPrice, readBookableService } from "./engine-price";
 import { servicesOfferedAtAnyBranch, type ServiceLink } from "./engine-service-scope";
 import { BRANCH_SELECT, ORG_SELECT, toEngineBranch, toEngineOrg, toEngineService, type EngineBranch, type EngineSeed } from "./engine-shapes";
 import { fetchJsonWithin } from "./fetch-json";
-import { cacheNoteForAge, keepAlive, type CacheNote } from "./swr";
+import { cacheNoteForAge, keepAlive, MAX_STALE_MS, type CacheNote } from "./swr";
 
 /**
  * Live services + prices for an engine-connected provider, fetched server-side (`cache: "no-store"`
@@ -43,8 +43,9 @@ async function restGet<T>(base: string, key: string, path: string): Promise<T | 
 /**
  * What the studio page needs to agree with the drawer: per-branch hours, which branches can take
  * online bookings at all, and which services each branch offers. Reads exactly what the drawer
- * reads (branches, branch_working_hours, rooms, branch_service_links). Any failed read returns
- * null for that part, and the caller then hides it rather than guess.
+ * reads (branches, branch_working_hours, rooms, branch_service_links). A failed read leaves that
+ * part null, and the caller then hides it rather than guess. ZMKT-191: `complete` is false when a read
+ * failed; no organization or no branches is an answer (scope null, complete).
  */
 async function fetchBranchScope(base: string, key: string, orgSlug: string) {
   // ZMKT-55: the same columns the browser reads (engine-shapes.ts), so the booking pages can start from them.
@@ -53,8 +54,9 @@ async function fetchBranchScope(base: string, key: string, orgSlug: string) {
     key,
     `organizations?slug=eq.${encodeURIComponent(orgSlug)}&is_active=eq.true&select=${ORG_SELECT}&limit=1`
   );
-  const org = orgs?.[0];
-  if (!org) return null;
+  if (!Array.isArray(orgs)) return { complete: false, scope: null };
+  const org = orgs[0];
+  if (!org) return { complete: true, scope: null };
   const industry = Array.isArray(org.industries) ? org.industries[0] : org.industries;
   const enableRooms = industry?.enable_rooms !== false;
 
@@ -63,7 +65,8 @@ async function fetchBranchScope(base: string, key: string, orgSlug: string) {
     key,
     `branches?org_id=eq.${org.id}&is_active=eq.true&select=${BRANCH_SELECT},excluded_service_categories&order=name`
   );
-  if (!branches || branches.length === 0) return null;
+  if (!Array.isArray(branches)) return { complete: false, scope: null };
+  if (branches.length === 0) return { complete: true, scope: null };
 
   const ids = branches.map((b) => b.id).join(",");
   const [hourRows, roomRows] = await Promise.all([
@@ -87,7 +90,7 @@ async function fetchBranchScope(base: string, key: string, orgSlug: string) {
     const bookability = branchBookability({ hours, roomCount, enableRooms });
     return { branch: b, hours, roomCount, bookability, bookable: bookability.bookable };
   });
-  return { org: org as Record<string, unknown>, perBranch };
+  return { complete: !!hourRows && !!roomRows, scope: { org: org as Record<string, unknown>, perBranch } };
 }
 
 export type LiveServices = {
@@ -105,7 +108,7 @@ export type LiveServices = {
   rescheduleCutoffHours: number | null;
 };
 
-type BranchScope = NonNullable<Awaited<ReturnType<typeof fetchBranchScope>>>;
+type BranchScope = NonNullable<Awaited<ReturnType<typeof fetchBranchScope>>["scope"]>;
 
 /** The org-wide bookable list (rpc public_get_bookable_services), or null on any failure. ZMKT-185: [] is an answer (nothing bookable). */
 async function fetchBookableServices(
@@ -164,6 +167,7 @@ async function readLiveServicesInputs(base: string, key: string, orgSlug: string
   // Scope off = no connected studio page to show it on.
   let cancelCutoffHours: number | null = null;
   let rescheduleCutoffHours: number | null = null;
+  let settingsAnswered = false;
   if (scopeToBranches) {
     fetchJsonWithin(
       `${base}/rest/v1/rpc/public_get_online_booking_settings`,
@@ -175,11 +179,12 @@ async function readLiveServicesInputs(base: string, key: string, orgSlug: string
       },
       TIMEOUT_MS
     ).then((data) => {
+      settingsAnswered = data !== null;
       cancelCutoffHours = readCancelCutoff(data);
       rescheduleCutoffHours = readRescheduleCutoff(data);
     }, () => {});
   }
-  const scopeP = scopeToBranches ? fetchBranchScope(base, key, orgSlug) : Promise.resolve(null);
+  const scopeP = scopeToBranches ? fetchBranchScope(base, key, orgSlug) : Promise.resolve({ complete: true, scope: null });
   // We may return before awaiting it (rpc failed); a later throw must not go unhandled.
   scopeP.catch(() => {});
   const linksP = scopeToBranches
@@ -199,8 +204,9 @@ async function readLiveServicesInputs(base: string, key: string, orgSlug: string
 
   const read = await servicesP;
   if (!read) return null;
-  const [scope, links] = await Promise.all([scopeP, linksP]);
-  return { allServices: read.services, rows: read.rows, scope, links, cancelCutoffHours, rescheduleCutoffHours };
+  const [{ complete: scopeComplete, scope }, links] = await Promise.all([scopeP, linksP]);
+  const complete = scopeComplete && (!scopeToBranches || links !== null);
+  return { allServices: read.services, rows: read.rows, scope, links, cancelCutoffHours, rescheduleCutoffHours, complete, settingsAnswered };
 }
 
 /** Pure: what the page shows, from the raw reads. */
@@ -273,14 +279,17 @@ function branchInfoFor(perBranch: BranchScope["perBranch"]): EngineSeed["branchI
   );
 }
 
-async function readLiveServices(orgSlug: string, scopeToBranches: boolean): Promise<LiveServices | null> {
+type LiveRead = { value: LiveServices; complete: boolean; settingsAnswered: boolean };
+
+async function readLiveServices(orgSlug: string, scopeToBranches: boolean): Promise<LiveRead | null> {
   const base = process.env.NEXT_PUBLIC_BOOK_SPA_ENGINE_URL;
   const key = process.env.NEXT_PUBLIC_BOOK_SPA_ENGINE_ANON_KEY;
   if (!base || !key) return null;
   try {
     const inputs = await readLiveServicesInputs(base, key, orgSlug, scopeToBranches);
     if (!inputs) return null;
-    return buildLiveServices(inputs.allServices, inputs.rows, inputs.scope, inputs.links, inputs.cancelCutoffHours, inputs.rescheduleCutoffHours);
+    const value = buildLiveServices(inputs.allServices, inputs.rows, inputs.scope, inputs.links, inputs.cancelCutoffHours, inputs.rescheduleCutoffHours);
+    return { value, complete: inputs.complete, settingsAnswered: inputs.settingsAnswered };
   } catch {
     return null;
   }
@@ -297,6 +306,10 @@ async function readLiveServices(orgSlug: string, scopeToBranches: boolean): Prom
  * bookX (in Seoul, 1–2s) for a copy that young. Older, or nothing cached: wait for a fresh read.
  * A refresh that fails (null or throws) leaves the good copy alone. Concurrent reads of one key
  * share one bookX call. A price change in bookX shows on the next view after the refresh lands.
+ *
+ * ZMKT-191: a half-finished read (`complete` false) never replaces a complete copy still young enough
+ * to serve. With none, it is kept with `at: 0`: the next fetch is a "miss", search can still peek it.
+ * A settings read that didn't answer keeps the hours of one that did in the last 5 minutes (`settingsAt`).
  */
 const MAX_CACHED = 200;
 // On globalThis, not module scope: the warm-up (instrumentation.ts) is bundled apart from the
@@ -304,7 +317,7 @@ const MAX_CACHED = 200;
 const store = ((globalThis as { __zmktLiveServices?: unknown }).__zmktLiveServices ??= {
   cache: new Map(),
   inFlight: new Map(),
-}) as { cache: Map<string, { at: number; value: LiveServices }>; inFlight: Map<string, Promise<LiveServices | null>> };
+}) as { cache: Map<string, { at: number; settingsAt: number; value: LiveServices }>; inFlight: Map<string, Promise<LiveServices | null>> };
 const { cache, inFlight } = store;
 
 const cacheKey = (orgSlug: string, scopeToBranches: boolean) => `${orgSlug}|${scopeToBranches ? "scoped" : "all"}`;
@@ -321,11 +334,28 @@ function refresh(k: string, orgSlug: string, scopeToBranches: boolean): Promise<
   if (running) return running;
   const p = (async () => {
     try {
-      const value = await readLiveServices(orgSlug, scopeToBranches);
-      if (value) {
-        if (cache.size >= MAX_CACHED) cache.clear();
-        cache.set(k, { at: Date.now(), value });
+      const read = await readLiveServices(orgSlug, scopeToBranches);
+      if (!read) return null;
+      const { value, complete, settingsAnswered } = read;
+      const now = Date.now();
+      const old = cache.get(k);
+      // A half-finished copy has `at: 0`, so anything not a "miss" here is a complete one.
+      if (!complete && old && cacheNoteForAge(now - old.at) !== "miss") {
+        if (settingsAnswered) {
+          const { cancelCutoffHours, rescheduleCutoffHours } = value;
+          old.value = { ...old.value, cancelCutoffHours, rescheduleCutoffHours };
+          old.settingsAt = now;
+        }
+        return old.value;
       }
+      let settingsAt = settingsAnswered ? now : 0;
+      if (!settingsAnswered && old && now - old.settingsAt < MAX_STALE_MS) {
+        value.cancelCutoffHours = old.value.cancelCutoffHours;
+        value.rescheduleCutoffHours = old.value.rescheduleCutoffHours;
+        settingsAt = old.settingsAt;
+      }
+      if (cache.size >= MAX_CACHED) cache.clear();
+      cache.set(k, { at: complete ? now : 0, settingsAt, value });
       return value;
     } catch {
       return null;

@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
 
-import { fetchLiveServices, liveServicesCacheState, refreshLiveServices, resetLiveServicesCache } from "./engine-live-services";
+import { fetchLiveServices, liveServicesCacheState, peekLiveServices, refreshLiveServices, resetLiveServicesCache } from "./engine-live-services";
 import { RPC_ROWS, SCENARIOS, restPath, scenarioFetch } from "./engine-live-services.fixtures";
 
 const FULL = SCENARIOS["scope on: full studio"].replies;
@@ -391,5 +391,101 @@ describe("the studio's cancel setting (ZMKT-112)", () => {
     vi.stubGlobal("fetch", m);
     await fetchLiveServices("spa");
     expect(m.mock.calls.map((c) => restPath(String(c[0])))).toEqual(["rpc/public_get_bookable_services"]);
+  });
+});
+
+describe("a half-finished read never replaces a complete copy (ZMKT-191)", () => {
+  const SCOPED = { scopeToBranches: true };
+  const SETTINGS = "rpc/public_get_online_booking_settings";
+  const RPC = "rpc/public_get_bookable_services";
+  const on = { customer_cancel: { enabled: true, cutoff_hours: 12 }, customer_reschedule: { enabled: true, cutoff_hours: 6 } };
+  const off = { customer_cancel: { enabled: false }, customer_reschedule: { enabled: false } };
+  const GOOD = { ...FULL, [SETTINGS]: on };
+  const PARTS = ["organizations", "branches", "branch_working_hours", "rooms", "branch_service_links"];
+
+  /** One refresh against these replies; a delayed read past 2.5s is a timeout. */
+  async function warm(replies: Record<string, unknown>, delays: Record<string, number> = {}) {
+    const m = vi.fn(scenarioFetch(replies, delays));
+    vi.stubGlobal("fetch", m);
+    const p = refreshLiveServices("spa", SCOPED);
+    await vi.advanceTimersByTimeAsync(2_600);
+    await p;
+    return m;
+  }
+  const read = () => fetchLiveServices("spa", SCOPED);
+  async function prime() {
+    await warm(GOOD);
+    const good = (await read())!;
+    expect(good.seed).not.toBeNull();
+    expect(good.cancelCutoffHours).toBe(12);
+    return good;
+  }
+
+  describe.each(PARTS)("%s", (part) => {
+    it.each([
+      ["fails", { ...GOOD, [part]: null }, {}],
+      ["times out", GOOD, { [part]: 9_000 }],
+    ] as const)("%s → the complete copy stays", async (_n, replies, delays) => {
+      const good = await prime();
+      vi.advanceTimersByTime(61_000);
+      await warm(replies, delays); // the warm-up path
+      expect(await read()).toEqual(good);
+    });
+
+    it("fails with no copy: used for this request, asked again on the next, still there for search", async () => {
+      const m = vi.fn(scenarioFetch({ ...GOOD, [part]: null }));
+      vi.stubGlobal("fetch", m);
+      expect((await read())!.services.length).toBeGreaterThan(0);
+      expect(liveServicesCacheState("spa", SCOPED)).toBe("miss");
+      expect(peekLiveServices("spa", SCOPED)).not.toBeNull();
+      const before = m.mock.calls.length;
+      await read();
+      expect(m.mock.calls.length).toBeGreaterThan(before);
+    });
+  });
+
+  it("over 5 minutes old, the complete copy gives way to the half-finished read", async () => {
+    await prime();
+    vi.advanceTimersByTime(5 * 60_000);
+    vi.stubGlobal("fetch", vi.fn(scenarioFetch({ ...GOOD, rooms: null })));
+    expect((await read())!.seed!.branchInfo).toBeNull();
+  });
+
+  it.each([
+    ["no services", { [RPC]: [] }],
+    ["no links", { branch_service_links: [] }],
+    ["no branches", { branches: [] }],
+    ["no organization", { organizations: [] }],
+  ])("%s is an answer: it replaces the copy and is cached", async (_n, change) => {
+    const good = await prime();
+    vi.advanceTimersByTime(61_000);
+    await warm({ ...GOOD, ...change });
+    expect(liveServicesCacheState("spa", SCOPED)).toBe("hit");
+    expect(await read()).not.toEqual(good);
+  });
+
+  it.each([
+    ["slow", on, { [SETTINGS]: 2_000, organizations: 100 }],
+    ["HTTP 500", null, {}],
+  ] as const)("settings %s: the cancel and reschedule hours are kept, for 5 minutes only", async (_n, reply, delays) => {
+    await prime();
+    for (let minute = 1; minute <= 4; minute++) {
+      vi.advanceTimersByTime(55_000);
+      await warm({ ...GOOD, [SETTINGS]: reply }, delays);
+      expect((await read())!).toMatchObject({ cancelCutoffHours: 12, rescheduleCutoffHours: 6 });
+    }
+    vi.advanceTimersByTime(90_000);
+    await warm({ ...GOOD, [SETTINGS]: reply }, delays);
+    expect((await read())!).toMatchObject({ cancelCutoffHours: null, rescheduleCutoffHours: null });
+  });
+
+  it.each([
+    ["a complete read", {}],
+    ["a half-finished one", { rooms: null }],
+  ])("a real off clears the hours, from %s", async (_n, change) => {
+    await prime();
+    vi.advanceTimersByTime(61_000);
+    await warm({ ...GOOD, ...change, [SETTINGS]: off });
+    expect((await read())!).toMatchObject({ cancelCutoffHours: null, rescheduleCutoffHours: null });
   });
 });
