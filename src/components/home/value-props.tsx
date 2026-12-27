@@ -10,7 +10,7 @@ export function ValueProps() {
   const reduceMotion = useReducedMotion();
 
   return (
-    <section className="mx-auto max-w-7xl px-6 pt-16">
+    <section className="mx-auto max-w-7xl px-6 py-16">
       <div className="relative">
       <motion.div
         initial={reduceMotion ? false : { opacity: 0, y: 10 }}

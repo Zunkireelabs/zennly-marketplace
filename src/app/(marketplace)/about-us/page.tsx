@@ -167,7 +167,24 @@ export default async function AboutPage() {
         </section>
 
         
-{/* SEOAI:INTERNALLINKS:START */}<section className="not-prose zb-w" suppressHydrationWarning dangerouslySetInnerHTML={{ __html: " <h2 class=\"zb-h2row\">More guides</h2> <div class=\"zb-grid\"><a href=\"https://zennly.io/demo/\" class=\"zb-card\">  <div class=\"zb-card__body\"> <h3>Book a Free 20-Minute Demo</h3> <p>Book a 20-minute Zennly demo and see booking, staff, payroll, payments and daily close run for your spa, salon, gym or clinic, from one branch to many.</p> </div> </a></div> " }} />{/* SEOAI:INTERNALLINKS:END */}
+{/* SEOAI:INTERNALLINKS:START */}<section className="mx-auto max-w-4xl px-5 pt-10">
+          <h2 className="text-2xl font-semibold">More guides</h2>
+          <Link
+            href="/businesses/demo"
+            className="group mt-6 flex items-center justify-between gap-4 rounded-[var(--radius-lg)] border border-border bg-card p-5 transition-colors duration-150 hover:bg-muted"
+          >
+            <div>
+              <h3 className="font-semibold">Book a Free 20-Minute Demo</h3>
+              <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+                Book a 20-minute Zennly demo and see booking, staff, payroll, payments and daily close run for your spa,
+                salon, gym or clinic, from one branch to many.
+              </p>
+            </div>
+            <span aria-hidden="true" className="text-muted-foreground transition-transform duration-150 group-hover:translate-x-1">
+              →
+            </span>
+          </Link>
+        </section>{/* SEOAI:INTERNALLINKS:END */}
 <section className="mx-auto max-w-4xl px-5 pb-20 pt-10">
           <div className="rounded-[var(--radius-lg)] border border-border bg-muted p-6 sm:p-8">
             <h2 className="text-xl font-semibold">Run a spa, salon or gym?</h2>
