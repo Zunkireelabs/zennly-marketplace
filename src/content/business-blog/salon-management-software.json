@@ -3,7 +3,7 @@
   "h1": "Salon management software for multi-branch salons: what it is and what a day on it looks like",
   "description": "What salon management software is and which features salons with several branches need: one calendar, staff transfers, discount approval, daily close.",
   "published": "2026-10-04",
-  "updated": "2026-12-24",
+  "updated": "2026-12-28",
   "category": "Salons",
   "categoryAnchor": "salons",
   "readTime": "6 min read",
@@ -94,6 +94,10 @@
     {
       "url": "/businesses/solutions/barbershop",
       "label": "Barbershop booking software"
+    },
+    {
+      "url": "/blog/salon-appointment-app-nepal/",
+      "label": "online booking"
     }
   ],
   "keepReading": [
