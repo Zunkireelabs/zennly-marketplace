@@ -61,6 +61,12 @@ describe("the call limit on the app's public reads", () => {
     expect((await six[0]("1.1.1.1")).status).toBe(200);
   });
 
+  it("is still refusing just before the minute is up", async () => {
+    await fill("7.7.7.7");
+    vi.advanceTimersByTime(59_999);
+    expect((await six[0]("7.7.7.7")).status).toBe(429);
+  });
+
   it("counts the last entry, so a made-up first one dodges nothing", async () => {
     await fill("9.9.9.9, 3.3.3.3");
     expect((await six[0]("8.8.8.8, 3.3.3.3")).status).toBe(429);
