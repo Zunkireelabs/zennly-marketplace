@@ -1,0 +1,446 @@
+[
+ {
+  "group": "Plain words",
+  "search": "massage",
+  "expect": "service",
+  "service": "massage",
+  "mustNotInclude": "facial|wax|keratin|manicure"
+ },
+ {
+  "group": "Plain words",
+  "search": "facial",
+  "expect": "service",
+  "service": "facial",
+  "mustNotInclude": "massage|wax|pedicure|reflexology"
+ },
+ {
+  "group": "Plain words",
+  "search": "haircut",
+  "expect": "service",
+  "service": "hair cut",
+  "mustNotInclude": "color|keratin|massage|wax"
+ },
+ {
+  "group": "Plain words",
+  "search": "manicure",
+  "expect": "service",
+  "service": "manicure",
+  "mustNotInclude": "massage|hair|facial"
+ },
+ {
+  "group": "Plain words",
+  "search": "pedicure",
+  "expect": "service",
+  "service": "pedicure"
+ },
+ {
+  "group": "Plain words",
+  "search": "waxing",
+  "expect": "service",
+  "service": "wax",
+  "mustNotInclude": "massage|facial|keratin"
+ },
+ {
+  "group": "Plain words",
+  "search": "threading",
+  "expect": "service",
+  "service": "threading",
+  "mustNotInclude": "massage|lash ext|keratin"
+ },
+ {
+  "group": "Plain words",
+  "search": "eyebrow threading",
+  "expect": "service",
+  "service": "threading.*brow"
+ },
+ {
+  "group": "Plain words",
+  "search": "lash extensions",
+  "expect": "service",
+  "service": "lash ext"
+ },
+ {
+  "group": "Plain words",
+  "search": "gel nails",
+  "expect": "service",
+  "service": "gel"
+ },
+ {
+  "group": "Plain words",
+  "search": "body scrub",
+  "expect": "service",
+  "service": "scrub"
+ },
+ {
+  "group": "Plain words",
+  "search": "hair colour",
+  "expect": "service",
+  "service": "color"
+ },
+ {
+  "group": "Plain words",
+  "search": "keratin",
+  "expect": "service",
+  "service": "keratin"
+ },
+ {
+  "group": "Plain words",
+  "search": "jacuzzi",
+  "expect": "service",
+  "service": "jacuzzi"
+ },
+ {
+  "group": "Plain words",
+  "search": "foot massage",
+  "expect": "service",
+  "service": "foot refl"
+ },
+ {
+  "group": "Typos and spelling",
+  "search": "masage",
+  "expect": "service",
+  "service": "massage",
+  "mustNotInclude": "facial|wax|keratin|manicure"
+ },
+ {
+  "group": "Typos and spelling",
+  "search": "massge",
+  "expect": "service",
+  "service": "massage"
+ },
+ {
+  "group": "Typos and spelling",
+  "search": "messages",
+  "expect": "service",
+  "service": "massage"
+ },
+ {
+  "group": "Typos and spelling",
+  "search": "facail",
+  "expect": "service",
+  "service": "facial"
+ },
+ {
+  "group": "Typos and spelling",
+  "search": "pedicur",
+  "expect": "service",
+  "service": "pedicure"
+ },
+ {
+  "group": "Typos and spelling",
+  "search": "manicur",
+  "expect": "service",
+  "service": "manicure"
+ },
+ {
+  "group": "Typos and spelling",
+  "search": "manicuer",
+  "expect": "service",
+  "service": "manicure"
+ },
+ {
+  "group": "Typos and spelling",
+  "search": "eye brow",
+  "expect": "service",
+  "service": "brow"
+ },
+ {
+  "group": "Typos and spelling",
+  "search": "hair cut",
+  "expect": "service",
+  "service": "hair cut"
+ },
+ {
+  "group": "Typos and spelling",
+  "search": "eyelashes",
+  "expect": "service",
+  "service": "lash"
+ },
+ {
+  "group": "Typos and spelling",
+  "search": "kerotin",
+  "expect": "service",
+  "service": "keratin"
+ },
+ {
+  "group": "Typos and spelling",
+  "search": "threding",
+  "expect": "service",
+  "service": "threading"
+ },
+ {
+  "group": "Typos and spelling",
+  "search": "bodyscrub",
+  "expect": "service",
+  "service": "scrub"
+ },
+ {
+  "group": "Typos and spelling",
+  "search": "waxxing",
+  "expect": "service",
+  "service": "wax"
+ },
+ {
+  "group": "Everyday words",
+  "search": "back pain",
+  "expect": "service",
+  "service": "back|deep tissue|massage"
+ },
+ {
+  "group": "Everyday words",
+  "search": "relax",
+  "expect": "service",
+  "service": "massage|spa|aroma"
+ },
+ {
+  "group": "Everyday words",
+  "search": "stress relief",
+  "expect": "service",
+  "service": "massage|aroma"
+ },
+ {
+  "group": "Everyday words",
+  "search": "acne",
+  "expect": "service",
+  "service": "acne"
+ },
+ {
+  "group": "Everyday words",
+  "search": "pimples",
+  "expect": "service",
+  "service": "acne|pimple"
+ },
+ {
+  "group": "Everyday words",
+  "search": "hair fall",
+  "expect": "service",
+  "service": "hair fall"
+ },
+ {
+  "group": "Everyday words",
+  "search": "dandruff",
+  "expect": "service",
+  "service": "dandruff"
+ },
+ {
+  "group": "Everyday words",
+  "search": "glowing skin",
+  "expect": "service",
+  "service": "glow|bright|lustre"
+ },
+ {
+  "group": "Everyday words",
+  "search": "nail art",
+  "expect": "service",
+  "service": "nail"
+ },
+ {
+  "group": "Everyday words",
+  "search": "bridal",
+  "expect": "service",
+  "service": "happily|bridal|package"
+ },
+ {
+  "group": "Everyday words",
+  "search": "couple spa",
+  "expect": "service",
+  "service": "couple"
+ },
+ {
+  "group": "Everyday words",
+  "search": "eyebrows",
+  "expect": "service",
+  "service": "brow"
+ },
+ {
+  "group": "Everyday words",
+  "search": "beard",
+  "expect": "service",
+  "service": "beard",
+  "mustNotInclude": "massage|wax|women"
+ },
+ {
+  "group": "Nepali",
+  "search": "मसाज",
+  "expect": "service",
+  "service": "massage"
+ },
+ {
+  "group": "Nepali",
+  "search": "malis",
+  "expect": "service",
+  "service": "massage"
+ },
+ {
+  "group": "Nepali",
+  "search": "kapal katne",
+  "expect": "service",
+  "service": "hair cut"
+ },
+ {
+  "group": "Nepali",
+  "search": "nangko",
+  "expect": "service",
+  "service": "nail"
+ },
+ {
+  "group": "Nepali",
+  "search": "aankhi bhau",
+  "expect": "service",
+  "service": "brow"
+ },
+ {
+  "group": "Nepali",
+  "search": "मालिस",
+  "expect": "service",
+  "service": "massage"
+ },
+ {
+  "group": "Studios",
+  "search": "nuad",
+  "expect": "studio",
+  "studio": "nuad-thai-spa"
+ },
+ {
+  "group": "Studios",
+  "search": "samis",
+  "expect": "studio",
+  "studio": "sami-s-brow-and-lashes"
+ },
+ {
+  "group": "Studios",
+  "search": "sami's",
+  "expect": "studio",
+  "studio": "sami-s-brow-and-lashes"
+ },
+ {
+  "group": "Studios",
+  "search": "nuad spa",
+  "expect": "studio",
+  "studio": "nuad-thai-spa"
+ },
+ {
+  "group": "Studios",
+  "search": "naud thai",
+  "expect": "studio",
+  "studio": "nuad-thai-spa"
+ },
+ {
+  "group": "With a place",
+  "search": "massage lazimpat",
+  "expect": "service",
+  "service": "massage",
+  "place": "Lazimpat"
+ },
+ {
+  "group": "With a place",
+  "search": "facial thamel",
+  "expect": "service",
+  "service": "facial",
+  "place": "Thamel"
+ },
+ {
+  "group": "With a place",
+  "search": "spa in lalitpur",
+  "expect": "service",
+  "service": ".",
+  "place": "Lalitpur"
+ },
+ {
+  "group": "With a place",
+  "search": "lazimpat",
+  "expect": "service",
+  "service": ".",
+  "place": "Lazimpat"
+ },
+ {
+  "group": "Should find nothing",
+  "search": "pizza",
+  "expect": "nothing"
+ },
+ {
+  "group": "Should find nothing",
+  "search": "dentist",
+  "expect": "nothing"
+ },
+ {
+  "group": "Should find nothing",
+  "search": "car wash",
+  "expect": "nothing"
+ },
+ {
+  "group": "Must not match",
+  "search": "mail",
+  "expect": "nothing"
+ },
+ {
+  "group": "Must not match",
+  "search": "snail",
+  "expect": "nothing"
+ },
+ {
+  "group": "Must not match",
+  "search": "read",
+  "expect": "nothing"
+ },
+ {
+  "group": "Must not match",
+  "search": "chain",
+  "expect": "nothing"
+ },
+ {
+  "group": "Must not match",
+  "search": "taxi",
+  "expect": "nothing"
+ },
+ {
+  "group": "Must not match",
+  "search": "pedal",
+  "expect": "nothing"
+ },
+ {
+  "group": "Must not match",
+  "search": "manual",
+  "expect": "nothing"
+ },
+ {
+  "group": "Must not match",
+  "search": "hotel",
+  "expect": "nothing"
+ },
+ {
+  "group": "Must not match",
+  "search": "doctor",
+  "expect": "nothing"
+ },
+ {
+  "group": "Must not match",
+  "search": "gym",
+  "expect": "nothing"
+ },
+ {
+  "group": "Must not match",
+  "search": "bus ticket",
+  "expect": "nothing"
+ },
+ {
+  "group": "Must not match",
+  "search": "wallet",
+  "expect": "nothing"
+ },
+ {
+  "group": "Must not match",
+  "search": "fish",
+  "expect": "nothing"
+ },
+ {
+  "group": "Must not match",
+  "search": "lamp",
+  "expect": "nothing"
+ },
+ {
+  "group": "Must not match",
+  "search": "rice",
+  "expect": "nothing"
+ }
+]
