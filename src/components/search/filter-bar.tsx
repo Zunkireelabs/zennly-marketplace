@@ -192,7 +192,7 @@ export function FilterBar({
   // then is better than truncating. A horizontal scroller would be the usual answer but this
   // container anchors the dropdowns; `overflow-x` would clip them.
   const chip = (on: boolean) =>
-    `${pillClass({ selected: on, floating })} max-sm:gap-1 max-sm:px-2 max-sm:py-3 max-sm:text-xs`;
+    `${pillClass({ selected: on, floating })} min-h-11 max-sm:gap-1 max-sm:px-2 max-sm:py-3 max-sm:text-xs`;
 
   const popover = "absolute left-0 top-full z-30 mt-2 rounded-[var(--radius-lg)] bg-card p-4 shadow-[var(--shadow-floating)] ring-1 ring-border";
   const heading = "mb-2 text-xs font-medium text-foreground";

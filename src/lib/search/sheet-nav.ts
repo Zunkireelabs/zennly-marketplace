@@ -2,6 +2,7 @@ export type Sheet = null | "location" | "form";
 
 export type SheetAction =
   | "openPill"
+  | "openFilled"
   | "chevron"
   | "pickCity"
   | "pickService"
@@ -25,6 +26,8 @@ export type SheetAction =
  */
 export function nextSheet(sheet: Sheet, action: SheetAction): Sheet {
   if (sheet === null && action === "openPill") return "location";
+  // ZMKT-200: the results page's box opens on the filled-in form.
+  if (sheet === null && action === "openFilled") return "form";
   if (sheet === "location" && (action === "chevron" || action === "pickCity" || action === "pickService")) {
     return "form";
   }

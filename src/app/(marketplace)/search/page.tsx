@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import "maplibre-gl/dist/maplibre-gl.css";
-import { SiteNav } from "@/components/layout/site-nav";
+import { Nav } from "@/components/layout/nav";
+import { SearchBar } from "@/components/search/search-bar";
 import { SearchExperience } from "@/components/search/search-experience";
+import { getHomeRails } from "@/lib/home-rails";
 import { searchStudios } from "@/lib/search";
 
 export const metadata: Metadata = {
@@ -25,12 +27,18 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
     time: one(sp.time).slice(0, 20),
   };
   const view = one(sp.view) === "map" ? "map" : "list";
-  const { results } = await searchStudios(query);
+  // The nav and the phone's search box share one read, so the search data is sent once.
+  const [found, { destinations, searchIndex }] = await Promise.all([searchStudios(query), getHomeRails()]);
 
   return (
     <div className="relative flex h-dvh flex-col bg-background">
-      <SiteNav />
-      <SearchExperience results={results} query={query} initialView={view} />
+      <Nav variant="solid" search={{ destinations, searchIndex }} />
+      <SearchExperience
+        {...found}
+        query={query}
+        initialView={view}
+        phoneSearch={<SearchBar key={Object.values(query).join("|")} variant="compact" initial={query} destinations={destinations} searchIndex={searchIndex} />}
+      />
     </div>
   );
 }

@@ -22,8 +22,11 @@ import { compareByRating, hasRating } from "@/lib/rating";
 import { engineStudio, matches, placeText } from "@/lib/search";
 import { isIn, understand } from "@/lib/search-engine";
 import { studioSummary } from "@/lib/seo/studio-summary";
-import { studioBranches } from "@/lib/studio-branches";
+import { groupByLength, option, price, withoutLength } from "@/lib/service-groups";
+import { listedBranch } from "@/lib/studio-branches";
 import { homeContent, type HomeTarget } from "./home-content";
+
+export { groupByLength };
 
 /** The oldest app version these routes still serve. Raise it to make older apps ask for an update. */
 export const MIN_APP_VERSION = "1.0.0";
@@ -51,30 +54,6 @@ export async function appStudios(): Promise<AppStudio[]> {
 }
 
 const bookable = (live: LiveServices) => live.services.filter((s) => !isVoucher(s));
-
-/** 0 in bookX means no price is set. */
-const price = (value: number) => (value > 0 ? value : null);
-
-const option = (s: Service) => ({ id: s.id, name: s.name, minutes: s.durations[0], price: price(s.price), description: s.description });
-
-/** A length written in a name: "60 min", "(90 mins)", "- 1 hour". */
-const LENGTH = /[([]?\s*\b\d+(?:\.\d+)?\s*(?:minutes?|mins?|hours?|hrs?)\b\.?\s*[)\]]?/gi;
-
-const withoutLength = (name: string) =>
-  name.replace(LENGTH, " ").replace(/\s+/g, " ").replace(/^[\s\-–—|,:]+|[\s\-–—|,:]+$/g, "") || name;
-
-/** One entry per category and name once the length is taken out. Names that differ in any other way stay apart. */
-export function groupByLength(services: Service[]) {
-  const groups = new Map<string, { name: string; category: string; options: ReturnType<typeof option>[] }>();
-  for (const s of services) {
-    const name = withoutLength(s.name);
-    const key = JSON.stringify([s.category, name]);
-    const group = groups.get(key) ?? { name, category: s.category, options: [] };
-    group.options.push(option(s));
-    groups.set(key, group);
-  }
-  return Array.from(groups.values(), (g) => ({ ...g, options: g.options.sort((a, b) => a.minutes - b.minutes) }));
-}
 
 /** Open at this moment in Nepal. null = the hours or the closed days aren't known. */
 export function openNow(hours: BranchHours | null, closedRanges: ClosedRange[] | null, now = new Date()): boolean | null {
@@ -286,9 +265,7 @@ async function liveStudio(slug: string) {
 
 /** ZAPP-15: a branch's map pin, matched by bookX id; a studio with one branch on both sides needs no id. Never guessed. */
 export function branchPosition(slug: string, branchId: string, branchCount: number) {
-  const listed = studioBranches[slug] ?? [];
-  const only = branchCount === 1 && listed.length === 1 && !listed[0].id ? listed[0] : undefined;
-  const pin = listed.find((b) => b.id === branchId) ?? only;
+  const pin = listedBranch(slug, branchId, branchCount);
   return { lat: pin?.lat ?? null, lng: pin?.lng ?? null };
 }
 
