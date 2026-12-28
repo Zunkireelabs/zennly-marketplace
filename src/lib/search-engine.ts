@@ -48,13 +48,67 @@ const joinings = (words: string[]): string[][] =>
     ? [words]
     : joinings(words.slice(1)).flatMap((rest) => [[words[0], ...rest], [words[0] + rest[0], ...rest.slice(1)]]);
 
+/** ZMKT-201: one key for the ways a Nepali word gets written in English letters ("maalish" and "malis"). */
+const sound = (w: string) =>
+  w
+    .replace(/ee/g, "i")
+    .replace(/oo/g, "u")
+    .replace(/ph/g, "f")
+    .replace(/([a-z])\1+/g, "$1")
+    .replace(/([bcdgjkpst])h+/g, "$1")
+    .replace(/w/g, "v")
+    .replace(/z/g, "j")
+    .replace(/ey$/, "e");
+
+/** A sound -> the one spelling used for it. Only Nepali words and verbs are in here, so English stays as typed. */
+const spelling = new Map<string, string>();
+const spell = (from: string, to: string) => spelling.has(sound(from)) || spelling.set(sound(from), to);
+for (const phrase of data.treatments.flatMap((t) => t.romanNepali)) {
+  for (const word of [...split(phrase), joined(phrase)]) if (!data.joining.includes(word)) spell(word, word);
+}
+/** Every ending of a verb stem, in the stem's own script, reads as `as`. */
+const conjugate = (stem: string, as: string) => {
+  for (const end of /^[a-z]/.test(stem) ? data.verbEndings.roman : data.verbEndings.nepali) spell(stem + end, as);
+};
+const plainVerb = (stem: string) => stem + (/^[a-z]/.test(stem) ? "ne" : "ने");
+for (const stem of data.verbStems.everyday) conjugate(stem, plainVerb(stem));
+for (const [as, stems] of Object.entries(data.verbStems.meaning)) for (const stem of stems) conjugate(stem, as);
+for (const word of data.everydayOther) spell(word, word);
+for (const word of data.words.flatMap((m) => m.ne)) spell(word, word);
+
+const joining = new Set(data.joining.flatMap(split));
+const everydayVerbs = new Set([...data.verbStems.everyday.map(plainVerb), ...data.everydayOther].flatMap(split));
+
+/** Without "ko" and the like, unless nothing else was typed. */
+const dropJoining = (words: string[], keep: Set<string>) => {
+  const kept = words.filter((w) => !joining.has(w) || keep.has(w));
+  return kept.length ? kept : words;
+};
+const respell = (words: string[], keep: Set<string>) => words.map((w) => (keep.has(w) ? w : (spelling.get(sound(w)) ?? w)));
+const phraseKey = (phrase: string) => respell(dropJoining(split(phrase), new Set()), new Set()).join("");
+
 const treatments = data.treatments.map((t) => ({
   label: t.label,
   // The pattern's top-level choices, in the file's order: the first ones are the closest, and are listed first.
   match: t.match.split(/\|(?![^()]*\))/).map((part) => new RegExp(part, "i")),
   words: [t.label, ...t.en, ...t.romanNepali, ...t.nepali],
-  terms: new Set([t.label, ...t.en, ...t.romanNepali, ...t.nepali].map(joined)),
+  terms: new Set([t.label, ...t.en, ...t.romanNepali, ...t.nepali].map(phraseKey)),
 }));
+/** ZMKT-201: single words, read when the whole phrase isn't listed. `describes`: says nothing without a body part or treatment. */
+const meanings = data.words.map((m) => ({
+  match: [new RegExp(m.match, "i")],
+  words: [...m.ne, ...m.en],
+  terms: new Set([...m.ne, ...m.en].map(phraseKey)),
+  describes: !!m.describes,
+}));
+const verbs = new Set([...data.verbStems.everyday.map(plainVerb), ...Object.keys(data.verbStems.meaning)]);
+const extras = new Set(data.extras.map(phraseKey));
+const notNames = new Set(data.notNames.map(sound));
+/** Words from the lists and the places: what "ko" and the like may be written onto. */
+const listedWords = new Set(
+  [...data.treatments.flatMap((t) => [...t.en, ...t.romanNepali, ...t.nepali]), ...data.words.flatMap((m) => [...m.ne, ...m.en]),
+    ...data.places.flatMap((p) => [p.name, p.nepali])].flatMap(split)
+);
 const exactOnly = new Set(data.exactOnly.flatMap(split));
 
 /** Words people add that say nothing about the treatment. */
@@ -87,12 +141,45 @@ function distance(a: string, b: string): number {
   return d[a.length][b.length];
 }
 
-/** A word that fits nothing as typed becomes the closest known word of 5+ letters, if close enough. */
-function correct(words: string[], hay: string[], known: string[]): string[] {
+/** "khuttako" is "khutta": "ko", "lai" or "ma" written onto a word we know. A word that starts a known one stays. */
+function unattach(word: string, single: string[], keep: Set<string>) {
+  if (keep.has(word) || spelling.has(sound(word)) || starts(single, word)) return word;
+  for (const end of data.attached) {
+    const stem = word.slice(0, -end.length);
+    // Short name words ("per", "for") would turn "perma" into them.
+    const known = listedWords.has(stem) || spelling.has(sound(stem)) || (stem.length > 3 && keep.has(stem));
+    if (word.endsWith(end) && stem.length >= (/^[a-z]/.test(stem) ? 3 : 2) && known) return stem;
+  }
+  return word;
+}
+
+/** Is it clear which body part and what to do with it, without the describing words? */
+const clear = (words: string[]) =>
+  words.some((w) => meanings.some((m) => !m.describes && m.terms.has(w))) &&
+  words.some((w) => [...treatments, ...meanings.filter((m) => m.describes)].some((t) => t.terms.has(w)));
+
+/** Drops "garne" and the like, last first, until what is left is a listed phrase ("kapal banaune" keeps its verb). */
+function dropVerbs(words: string[], keep: Set<string>) {
+  const rest = [...words];
+  const listed = () => treatments.some((t) => t.terms.has(rest.join("")));
+  for (let i = rest.length - 1; i >= 0 && !listed(); i--) if (everydayVerbs.has(rest[i]) && !keep.has(rest[i])) rest.splice(i, 1);
+  return rest;
+}
+
+/** One edit away, keeping the first letter (or swapping the first two). */
+const nearName = (word: string, name: string) =>
+  (word[0] === name[0] || (word[0] === name[1] && word[1] === name[0])) && distance(word, name) === 1;
+
+/** A doubled letter or a y for the last i: "sammy" is "sami". */
+const loose = (w: string) => w.replace(/(.)\1+/g, "$1").replace(/y$/, "i");
+
+/** A word that fits nothing as typed becomes the closest known word of 5+ letters, if close enough;
+ *  failing that, a 4-letter word from a studio's name one edit away. */
+function correct(words: string[], hay: string[], known: string[], shortNames: string[]): string[] {
   const fits = (w: string) => starts(hay, w) || exactOnly.has(w);
   return words.map((word, i) => {
     const pairFits = (a?: string, b?: string) => !!a && !!b && fits(a + b);
-    if (word.length < 4 || fits(word) || pairFits(words[i - 1], word) || pairFits(word, words[i + 1])) return word;
+    if (word.length < 4 || notNames.has(sound(word)) || everydayVerbs.has(word) || fits(word) || pairFits(words[i - 1], word) || pairFits(word, words[i + 1])) return word;
     let best = word;
     let bestDistance = (word.length <= 6 ? 1 : 2) + 1;
     for (const target of known) {
@@ -100,6 +187,7 @@ function correct(words: string[], hay: string[], known: string[]): string[] {
       const d = distance(word, target);
       if (d < bestDistance) [best, bestDistance] = [target, d];
     }
+    if (best === word) best = shortNames.find((name) => loose(word) === loose(name) || (word.length <= 5 && nearName(word, name))) ?? word;
     return best;
   });
 }
@@ -137,9 +225,11 @@ function rank<T extends EngineStudio<S>, S extends EngineService>(studios: reado
   const ways = joinings(words);
   const named = treatments.filter((t) => t.terms.has(whole));
   /** Where the pattern of a treatment that lists this word matches the service; -1 when none does. */
-  const choiceFor = (list: typeof treatments, text: string) =>
+  const choiceFor = (list: readonly { match: RegExp[] }[], text: string) =>
     Math.min(...list.map((t) => t.match.findIndex((r) => r.test(text))).filter((i) => i >= 0));
-  const listing = (word: string) => treatments.filter((t) => t.terms.has(word));
+  // A listed phrase wins: single-word meanings only when it isn't one.
+  const listing = (word: string) => [...treatments, ...(named.length ? [] : meanings)].filter((t) => t.terms.has(word));
+  const describing = (word: string) => meanings.some((m) => m.describes && m.terms.has(word));
   const found: (Match<T, S> & { tier: number })[] = [];
 
   for (const studio of studios) {
@@ -172,7 +262,7 @@ function rank<T extends EngineStudio<S>, S extends EngineService>(studios: reado
         /** Every word is in the service's or studio's text, or is a treatment word that fits it; at least one is about the service. */
         const byWord = () =>
           ways
-            .filter((way) => way.some((w) => starts(own, w) || choiceFor(listing(w), text) < Infinity))
+            .filter((way) => way.some((w) => starts(own, w) || (!describing(w) && choiceFor(listing(w), text) < Infinity)))
             .map((way) => way.map((w) => (literal(w) ? 0 : choiceFor(listing(w), text))))
             .map((choices) => Math.max(...choices))
             .reduce((best, c) => Math.min(best, c), Infinity);
@@ -210,29 +300,45 @@ export function understand<S extends EngineService, T extends EngineStudio<S>>(
   // shortcut: joinings double per word, so only the first 8 words count; raise if real searches run longer.
   const all = split(latinDigits(query)).slice(0, 8);
   const names = studios.flatMap((s) => [s.name, ...s.services.map((x) => x.name)]).flatMap(tails);
-  const typed = dropIgnored(all, names);
-  // Only a blank search means everything: symbols, or only ignored words, find nothing.
-  if (!typed.length && query.trim()) {
-    return { matches: [], elsewhere: [], label: null, area: null, changed: false };
-  }
-
+  // Words that are in a name as they stand are never respelled or skipped.
+  const nameWords = new Set(studios.flatMap((s) => [s.name, ...s.services.map((x) => x.name)]).flatMap(split));
   const places = [
     ...data.places.map((p) => ({ name: p.name, city: p.city, spellings: [joined(p.name), joined(p.nepali)] })),
     ...studios.flatMap((s) => s.areas ?? []).map((name) => ({ name, spellings: [joined(name)] })),
   ];
   const texts = [
     ...studios.flatMap((s) => [s.name, ...(s.modalities ?? []), ...s.services.flatMap((x) => [x.name, x.category])]),
-    ...treatments.flatMap((t) => t.words),
+    ...[...treatments, ...meanings].flatMap((t) => t.words),
     ...places.flatMap((p) => [p.name, ...data.places.filter((d) => d.name === p.name).map((d) => d.nepali)]),
   ];
   const hay = texts.flatMap(tails);
-  const known = [...new Set(texts.flatMap(split))].filter((w) => w.length >= 5 && !exactOnly.has(w));
+  // Single words, not `hay`: there "khutta ko nang" would make "khuttako" look known.
+  const single = texts.flatMap(split);
+  const apart = dropIgnored(all, names).map((w) => unattach(w, single, nameWords));
+  const typed = respell(dropJoining(apart, nameWords), nameWords);
+  // Only a blank search means everything: symbols, or only ignored words, find nothing.
+  if (!typed.length && query.trim()) {
+    return { matches: [], elsewhere: [], label: null, area: null, changed: false };
+  }
 
-  const words = correct(typed, hay, known);
+  const known = [...new Set(single)].filter((w) => w.length >= 5 && !exactOnly.has(w) && !verbs.has(w));
+
+  // "Sami's" is the 4-letter name "sami".
+  const shortNames = studios.flatMap((s) => split(s.name.replace(/['’]s\b/g, ""))).filter((w) => w.length === 4);
+  const words = correct(typed, hay, known, shortNames);
   const changed = words.join(" ") !== typed.join(" ");
-  const { areas, rest } = takePlaces(words, places);
-  const { matches, treatment } = rank<T, S>(studios, rest, areas);
-  const elsewhere = areas.length && !matches.length ? rank<T, S>(studios, rest, []).matches : [];
+  const { areas, rest: unplaced } = takePlaces(words, places);
+  const rest = dropVerbs(unplaced, nameWords);
+  // Verbs alone say nothing about the treatment.
+  if (unplaced.length && !rest.length) return { matches: [], elsewhere: [], label: null, area: areas[0] ?? null, changed };
+  let searched = rest;
+  let { matches, treatment } = rank<T, S>(studios, searched, areas);
+  const plain = rest.filter((w) => !extras.has(w));
+  if (!matches.length && plain.length < rest.length && clear(plain)) {
+    searched = plain;
+    ({ matches, treatment } = rank<T, S>(studios, searched, areas));
+  }
+  const elsewhere = areas.length && !matches.length ? rank<T, S>(studios, searched, []).matches : [];
 
-  return { matches, elsewhere, label: treatment ?? (rest.join(" ") || null), area: areas[0] ?? null, changed };
+  return { matches, elsewhere, label: treatment ?? (searched.join(" ") || null), area: areas[0] ?? null, changed };
 }
