@@ -59,32 +59,31 @@ describe("flag off (NEXT_PUBLIC_ENGINE_BOOKING unset): nothing changes", () => {
   });
 });
 
-describe("startBooking with the flag off keeps today's handoff behaviour", () => {
+describe("startBooking", () => {
   const provider = (over: Record<string, unknown>) =>
-    ({ slug: "nuad", name: "Nuad", bookingUrl: "https://app.zennly.io/nuad", engineProviderId: "nuad", ...over }) as never;
+    ({ slug: "nuad", name: "Nuad", engineProviderId: "nuad", ...over }) as never;
 
-  it("flag off + connected + booking link → hands off to the link in the SAME tab, not the drawer", async () => {
+  it("flag off + connected → blocked with a clear sentence, and no navigation (ZMKT-106)", async () => {
     vi.stubEnv("NEXT_PUBLIC_ENGINE_BOOKING", "");
     const open = vi.fn();
     const assign = vi.fn();
     vi.stubGlobal("window", { open, location: { assign } });
     const { startBooking } = await import("./start-booking");
-    const result = startBooking({ provider: provider({}), selection: { serviceIds: [] } });
-    expect(result.kind).toBe("external");
-    // Anish's 8dbfee5: the hand-off navigates this tab (location.assign) and never opens a new one.
-    expect(assign).toHaveBeenCalledTimes(1);
-    expect(String(assign.mock.calls[0][0])).toContain("app.zennly.io/nuad");
+    // The old link is passed on purpose: even a stale one must never be followed.
+    const result = startBooking({ provider: provider({ bookingUrl: "https://app.zennly.io/nuad" }), selection: { serviceIds: [] } });
+    expect(result).toEqual({ kind: "blocked", reason: "Online booking isn't available right now" });
+    expect(assign).not.toHaveBeenCalled();
     expect(open).not.toHaveBeenCalled();
   });
 
-  it("flag off + unconnected + no link → the in-page demo drawer, as before", async () => {
+  it("flag off + unconnected → the in-page demo drawer, as before", async () => {
     vi.stubEnv("NEXT_PUBLIC_ENGINE_BOOKING", "");
     const { startBooking } = await import("./start-booking");
-    const result = startBooking({ provider: provider({ bookingUrl: undefined, engineProviderId: undefined }), selection: { serviceIds: [] } });
+    const result = startBooking({ provider: provider({ engineProviderId: undefined }), selection: { serviceIds: [] } });
     expect(result.kind).toBe("drawer");
   });
 
-  it("flag ON + connected → the studio's booking pages in the same tab (no drawer, no hand-off)", async () => {
+  it("flag ON + connected → the studio's booking pages in the same tab (no drawer)", async () => {
     vi.stubEnv("NEXT_PUBLIC_ENGINE_BOOKING", "on");
     const assign = vi.fn();
     const open = vi.fn();
@@ -116,7 +115,7 @@ describe("startBooking with the flag off keeps today's handoff behaviour", () =>
   it("flag ON + UNCONNECTED → the demo drawer, unchanged", async () => {
     vi.stubEnv("NEXT_PUBLIC_ENGINE_BOOKING", "on");
     const { startBooking } = await import("./start-booking");
-    const result = startBooking({ provider: provider({ bookingUrl: undefined, engineProviderId: undefined }), selection: { serviceIds: ["x"] } });
+    const result = startBooking({ provider: provider({ engineProviderId: undefined }), selection: { serviceIds: ["x"] } });
     expect(result.kind).toBe("drawer");
   });
 });

@@ -48,12 +48,14 @@ const run = () =>
 
 let log: ReturnType<typeof vi.spyOn>;
 beforeEach(() => {
+  vi.stubEnv("NEXT_PUBLIC_ENGINE_BOOKING", "on");
   vi.useFakeTimers();
   applyLive.mockReset();
   getProvider.mockReset().mockResolvedValue({ slug: "nuad", name: "Nuad", city: "Kathmandu", engineProviderId: "nuad-org" });
   log = vi.spyOn(console, "log").mockImplementation(() => {});
 });
 afterEach(() => {
+  vi.unstubAllEnvs();
   vi.useRealTimers();
   log.mockRestore();
 });
@@ -120,5 +122,11 @@ describe("bookX says the studio has no services (ZMKT-185)", () => {
     expect(html).toContain("Old Massage");
     getProvider.mockResolvedValue(stored());
     expect(await meta()).toContain("It offers Old.");
+  });
+
+  it("ZMKT-106: online booking switched off shows the booking-off state, not Book buttons", async () => {
+    vi.stubEnv("NEXT_PUBLIC_ENGINE_BOOKING", "");
+    loadLiveServices.mockResolvedValue(null);
+    expect((await page()).availability).toEqual({ state: "unavailable" });
   });
 });

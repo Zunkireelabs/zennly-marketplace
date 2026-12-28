@@ -111,7 +111,6 @@ export function ProviderShell({ provider, availability, children }: { provider: 
         toast.error(result.reason);
         return;
       }
-      if (result.kind === "external") return;
       // A connected studio: continue on its booking pages, same tab (ZNLY-338). The drawer below
       // is now only the demo path for studios with no live booking system.
       if (result.kind === "page") {

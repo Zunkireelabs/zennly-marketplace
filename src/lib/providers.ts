@@ -93,9 +93,7 @@ export type Provider = {
   /** Map position; unset studios list normally but get no pin. */
   lat?: number;
   lng?: number;
-  /** The studio's engine booking page, once connected (Phase 3). Unset: Book opens the demo drawer. */
-  bookingUrl?: string;
-  /** book-spa org slug, once connected. Drives the real-booking drawer (NEXT_PUBLIC_ENGINE_BOOKING). */
+  /** book-spa org slug, once connected. Unset: a demo listing. */
   engineProviderId?: string;
   /** ZMKT-58: set (from the live read) when a connected studio has exactly one active branch, so
    *  Book goes straight to Services for it. Unset: Book opens the Location step, as before. */

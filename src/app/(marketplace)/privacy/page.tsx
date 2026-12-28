@@ -56,8 +56,7 @@ export default function PrivacyPage() {
           <li>
             <strong>Bookings.</strong> When you book at a studio connected to our booking system, we send that system
             your name, email, phone number, the service, date and time, and any special request you type. It creates
-            the appointment and shares it with the studio. For some studios you are instead sent to our booking site
-            (app.zennly.io) to finish. Booking records are kept by the booking system and the studio.
+            the appointment and shares it with the studio. Booking records are kept by the booking system and the studio.
           </li>
           <li>
             <strong>Referrals.</strong> If you use &ldquo;Refer a friend&rdquo;, we make you a personal invite code. If
