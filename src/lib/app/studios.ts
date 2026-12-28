@@ -19,7 +19,8 @@ import { destinationsOf } from "@/lib/home-rails";
 import { isVoucher, type Provider, type Service } from "@/lib/providers";
 import { getProvider, getProviders } from "@/lib/providers-data";
 import { compareByRating, hasRating } from "@/lib/rating";
-import { matches, norm, placeText } from "@/lib/search";
+import { engineStudio, matches, placeText } from "@/lib/search";
+import { isIn, understand } from "@/lib/search-engine";
 import { studioSummary } from "@/lib/seo/studio-summary";
 import { studioBranches } from "@/lib/studio-branches";
 import { homeContent, type HomeTarget } from "./home-content";
@@ -143,10 +144,6 @@ function card({ provider: p, live }: AppStudio) {
   };
 }
 
-/** What search's "what" is matched against. */
-const searchText = (p: Provider, services: Service[]) =>
-  [p.name, p.modality, ...p.modalities, ...services.flatMap((s) => [s.category, s.name])].join(" ");
-
 export async function appHome() {
   const studios = await appStudios();
   const real = new Set(studios.map((s) => s.provider.slug));
@@ -158,8 +155,10 @@ export async function appHome() {
   );
   const shown = collections.filter((c) => c.studios.length > 0);
   // A search counts as empty only when bookX has answered for every studio.
+  const searched = studios.map(({ provider, live }) => engineStudio(provider, live, live ? bookable(live) : []));
+  const unanswered = studios.some((s) => !s.live);
   const exists = (to: HomeTarget) => {
-    if (to.type === "search") return studios.some(({ provider, live }) => !live || matches(searchText(provider, bookable(live)), to.what));
+    if (to.type === "search") return unanswered || understand(to.what, searched).matches.length > 0;
     if (to.type === "studio") return real.has(to.slug);
     if (to.type === "collection") return shown.some((c) => c.slug === to.slug);
     return true;
@@ -190,50 +189,73 @@ type SearchInput = { where: string; what: string; openNow: boolean; treatment?: 
 export async function appSearch({ where, what, openNow: onlyOpen, treatment, branches: withBranches, allServices }: SearchInput) {
   let incomplete = false;
   const kind = serviceKinds.find((k) => k.slug === treatment);
-  const found = await Promise.all(
-    (await appStudios())
-      .filter(({ provider }) => matches(placeText(provider), where))
-      .map(async (studio) => {
-        const { provider: p, live } = studio;
-        const services = live ? bookable(live) : [];
-        if (!live) incomplete = true;
-        if (!matches(searchText(p, services), what)) return null;
-        const ofKind = kind ? services.filter((s) => isKind(kind, s)) : services;
-        // With a treatment picked, a word the studio itself answers to needn't be in the service's name. Split as matches() does.
-        const words = kind ? norm(what).split(" ").filter((w) => !matches(searchText(p, []), w)).join(" ") : what;
-        // With no words typed and no treatment picked, no service "matched", unless every service was asked for (ZAPP-61).
-        const matched = what.trim() || kind ? ofKind.filter((s) => matches(`${s.name} ${s.category}`, words)) : allServices ? services : [];
-        if (kind && matched.length === 0) return null;
-        let branches: (Awaited<ReturnType<typeof branchAnswer>> & { closesAt: string | null })[] | undefined;
-        if (withBranches) {
-          const { seed, branchDetails: details } = live ?? {};
-          // Without both, which branches there are or what each offers isn't known.
-          if (!seed || !details) incomplete = true;
-          branches = await Promise.all(
-            (seed && details ? details : []).map(async (d) => {
-              const branch = await branchAnswer(p.slug, d, details!.length, seed!, services);
-              return { ...branch, closesAt: branch.openNow && d.hours ? closingTime(d.hours) : null };
-            }),
-          );
-        }
-        if (onlyOpen) {
-          // Branches already asked about aren't asked twice.
-          const open = branches?.length
-            ? branches.map((b) => b.openNow)
-            : await Promise.all((live?.branchDetails ?? []).map((d) => branchOpenNow(d.branch.id, d.hours)));
-          if (!open.includes(true)) {
-            if (!live?.branchDetails || open.includes(null)) incomplete = true;
-            return null;
-          }
-        }
-        return {
-          ...card(studio),
-          services: matched.map((s) => ({ ...option(s), category: s.category, title: withoutLength(s.name), treatments: kindsOf(s) })),
-          ...(branches && { branches }),
-        };
-      }),
-  );
-  return { studios: found.filter((s) => s !== null), incomplete };
+  const studios = (await appStudios()).map(({ provider, live }) => {
+    const all = live ? bookable(live) : [];
+    // A picked treatment narrows what the engine reads, so `elsewhere` is right with it too.
+    return { ...engineStudio(provider, live, kind ? all.filter((s) => isKind(kind, s)) : all), all };
+  });
+  type Searched = (typeof studios)[number];
+  // Over all the studios, so which words are known doesn't depend on Where.
+  const found = what.trim() ? understand<Service, Searched>(what, kind ? studios.filter((s) => s.services.length > 0) : studios) : null;
+  const area = found?.area ?? null;
+  // A place typed among the words wins over Where.
+  const inWhere = (s: Searched) => area !== null || matches(placeText(s.provider), where);
+  if (studios.some((s) => !s.live && inWhere(s))) incomplete = true;
+
+  async function answer(studio: Searched, services: Service[], only: string | null) {
+    const { provider: p, live } = studio;
+    const there = only === null ? null : new Set(studio.branches.filter((b) => isIn(b.place, only)).map((b) => b.id));
+    const listed = (live?.branchDetails ?? []).filter((d) => !there || there.has(d.branch.id));
+    let branches: (Awaited<ReturnType<typeof branchAnswer>> & { closesAt: string | null })[] | undefined;
+    if (withBranches) {
+      const { seed, branchDetails: details } = live ?? {};
+      // Without both, which branches there are or what each offers isn't known.
+      if (!seed || !details) incomplete = true;
+      branches = await Promise.all(
+        (seed ? listed : []).map(async (d) => {
+          const branch = await branchAnswer(p.slug, d, details!.length, seed!, studio.all);
+          return { ...branch, closesAt: branch.openNow && d.hours ? closingTime(d.hours) : null };
+        }),
+      );
+    }
+    if (onlyOpen) {
+      // Branches already asked about aren't asked twice.
+      const open = branches?.length
+        ? branches.map((b) => b.openNow)
+        : await Promise.all(listed.map((d) => branchOpenNow(d.branch.id, d.hours)));
+      if (!open.includes(true)) {
+        if (!live?.branchDetails || open.includes(null)) incomplete = true;
+        return null;
+      }
+    }
+    return {
+      ...card(studio),
+      services: services.map((s) => ({ ...option(s), category: s.category, title: withoutLength(s.name), treatments: kindsOf(s) })),
+      ...(branches && { branches }),
+    };
+  }
+
+  // Found by name or kind of studio only = no service singled out, so all of them.
+  const worded = (m: { studio: Searched; services: Service[] }) => ({
+    studio: m.studio,
+    services: m.services.length ? m.services : m.studio.services,
+  });
+  // With no words typed and no treatment picked, no service "matched", unless every service was asked for (ZAPP-61).
+  const matched = found
+    ? found.matches.map(worded).filter((m) => inWhere(m.studio))
+    : studios
+        .filter((s) => inWhere(s) && (!kind || s.services.length > 0))
+        .map((s) => ({ studio: s, services: kind || allServices ? s.services : [] }));
+  const list = async (items: typeof matched, only: string | null) =>
+    (await Promise.all(items.map((m) => answer(m.studio, m.services, only)))).filter((s) => s !== null);
+  const [here, elsewhere] = await Promise.all([list(matched, area), list((found?.elsewhere ?? []).map(worded), null)]);
+
+  return {
+    studios: here,
+    elsewhere,
+    understood: found && { what: found.label, area, changed: found.changed },
+    incomplete,
+  };
 }
 
 /** A studio the app may show, with bookX's answer about it. Anything that can't be read is UNAVAILABLE. */

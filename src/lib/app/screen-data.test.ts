@@ -332,7 +332,7 @@ describe("branches on search", () => {
     expect(result.incomplete).toBe(true);
     expect(result.studios[0]).toMatchObject({ fromPrice: null, live: false, services: [], branches: [] });
     // Which treatments it offers isn't known either.
-    expect(await search({ treatment: "massage" })).toEqual({ studios: [], incomplete: true });
+    expect(await search({ treatment: "massage" })).toMatchObject({ studios: [], elsewhere: [], incomplete: true });
     expect((await appHome()).treatments.map((t) => t.slug)).toEqual(serviceKinds.map((k) => k.slug));
   });
 });
@@ -374,7 +374,7 @@ describe("words and a treatment together", () => {
   });
 
   it("a word only another treatment's service has: not returned, and no branch is read", async () => {
-    expect(await search({ what: "himalayan", treatment: "massage", branches: true, openNow: true })).toEqual({ studios: [], incomplete: false });
+    expect(await search({ what: "himalayan", treatment: "massage", branches: true, openNow: true })).toMatchObject({ studios: [], elsewhere: [], incomplete: false });
     expect(fake.closed).not.toHaveBeenCalled();
   });
 
@@ -388,15 +388,15 @@ describe("words and a treatment together", () => {
     expect(await names({ what, treatment: "massage" })).toEqual([["Foot Massage"]]);
   });
 
-  it("no treatment: as before, with no services for a studio's name", async () => {
-    expect(await names({ what: "nuad" })).toEqual([[]]);
-    expect(await names({ what: "nuad foot" })).toEqual([[]]);
+  it("no treatment: all services for a studio's name, the named one when there is one", async () => {
+    expect(await names({ what: "nuad" })).toEqual([["Thai Massage", "Foot Massage", "Himalayan Salt Scrub"]]);
+    expect(await names({ what: "nuad foot" })).toEqual([["Foot Massage"]]);
     expect(await names({ what: "himalayan" })).toEqual([["Himalayan Salt Scrub"]]);
     expect(await names({})).toEqual([[]]);
   });
 
   it("bookX unread: said to be incomplete", async () => {
     fake.live.mockResolvedValue(null);
-    expect(await search({ what: "nuad", treatment: "massage" })).toEqual({ studios: [], incomplete: true });
+    expect(await search({ what: "nuad", treatment: "massage" })).toMatchObject({ studios: [], elsewhere: [], incomplete: true });
   });
 });

@@ -145,7 +145,7 @@ function rank<T extends EngineStudio<S>, S extends EngineService>(studios: reado
   for (const studio of studios) {
     let services: readonly S[] = studio.services;
     if (areas.length) {
-      const there = studio.branches.filter((b) => areas.every((a) => starts(tails(b.place), joined(a))));
+      const there = studio.branches.filter((b) => areas.every((a) => isIn(b.place, a)));
       if (!there.length) continue;
       services = there.some((b) => !b.services) ? studio.services : [...new Set(there.flatMap((b) => b.services ?? []))];
     }
@@ -190,6 +190,9 @@ function rank<T extends EngineStudio<S>, S extends EngineService>(studios: reado
   found.sort((a, b) => a.tier - b.tier || compareByRating(a.studio, b.studio));
   return { matches: found.map(({ studio, services }) => ({ studio, services })), treatment: named[0]?.label };
 }
+
+/** Is this branch's address and area text in that place? */
+export const isIn = (place: string, area: string) => starts(tails(place), joined(area));
 
 export function understand<S extends EngineService, T extends EngineStudio<S>>(
   query: string,

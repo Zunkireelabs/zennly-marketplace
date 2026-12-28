@@ -29,7 +29,7 @@ const stored = (over: Record<string, unknown> = {}) => ({
   ...over,
 });
 const suggested = async () => Object.fromEntries((await getHomeRails()).searchIndex.treatments.map((t) => [t.name, t.fromPrice]));
-const found = async (what: string) => (await searchStudios({ where: "", what })).map((r) => r.fromPrice);
+const found = async (what: string) => (await searchStudios({ where: "", what })).results.map((r) => r.fromPrice);
 const STORED = { "Thai Massage - 60min": 1700, "Retired Scrub": 900 };
 
 beforeEach(() => {
@@ -79,7 +79,8 @@ describe("search uses the live services in memory (ZMKT-175)", () => {
       }),
     ]);
     expect(await suggested()).toEqual(STORED);
-    expect(await found("yoga")).toEqual([900]);
+    // ZMKT-198: a category with no service in it is not something the engine can offer.
+    expect(await found("yoga")).toEqual([]);
     expect(await found("voucher")).toEqual([]);
     expect(fetch).not.toHaveBeenCalled();
   });
@@ -111,23 +112,23 @@ describe("search uses the live services in memory (ZMKT-175)", () => {
 });
 
 describe("search in another script (ZMKT-195)", () => {
-  const names = async (what: string, where = "") => (await searchStudios({ where, what })).map((r) => r.name);
+  const names = async (what: string, where = "") => (await searchStudios({ where, what })).results.map((r) => r.name);
 
   beforeEach(() => {
     vi.stubGlobal("fetch", never());
     getProviders.mockImplementation(async () => [
       stored({ engineProviderId: undefined }),
-      stored({ slug: "np", name: "मसाज घर", engineProviderId: undefined }),
+      stored({ slug: "np", name: "किताब घर", engineProviderId: undefined }),
       stored({ slug: "cafe", name: "Café Lotus", engineProviderId: undefined }),
     ]);
   });
 
   it("a Nepali word finds only the studios whose text has it, never all of them", async () => {
-    expect(await names("मसाज")).toEqual(["मसाज घर"]);
+    expect(await names("किताब")).toEqual(["किताब घर"]);
     expect(await names("योग")).toEqual([]);
     expect(await names("", "पोखरा")).toEqual([]);
-    // Vowel signs are part of the word: मसज is not मसाज.
-    expect(await names("मसज")).toEqual([]);
+    // Vowel signs are part of the word: घरो is not घर.
+    expect(await names("घरो")).toEqual([]);
   });
 
   it("Latin accents still don't matter, and emoji are still ignored", async () => {

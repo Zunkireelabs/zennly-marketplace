@@ -97,7 +97,7 @@ describe("bookX doesn't answer", () => {
     const home = await appHome();
     expect(home.studios[0]).toMatchObject({ fromPrice: null, live: false });
     expect(JSON.stringify(home)).not.toContain("999");
-    expect(await appSearch({ where: "", what: "stored", openNow: false })).toEqual({ studios: [], incomplete: true });
+    expect(await appSearch({ where: "", what: "stored", openNow: false })).toMatchObject({ studios: [], elsewhere: [], incomplete: true });
     const byName = await appSearch({ where: "lazimpat", what: "real", openNow: false });
     expect(byName).toMatchObject({ incomplete: true, studios: [{ slug: "real", fromPrice: null, services: [] }] });
     expect(await appStudio("real")).toMatchObject({ status: 503, code: "UNAVAILABLE" });
@@ -145,7 +145,7 @@ it("a studio with nothing to book is an answer, not a failure: no price, no serv
   const home = await appHome();
   expect(home.studios[0]).toMatchObject({ fromPrice: null, live: true });
   expect(home.treatments).toEqual([]);
-  expect(await appSearch({ where: "", what: "salt scrub", openNow: false })).toEqual({ studios: [], incomplete: false });
+  expect(await appSearch({ where: "", what: "salt scrub", openNow: false })).toMatchObject({ studios: [], elsewhere: [], incomplete: false });
   expect((await appSearch({ where: "", what: "real", openNow: false })).studios).toMatchObject([{ slug: "real", fromPrice: null, services: [] }]);
 });
 
@@ -203,18 +203,18 @@ describe("search in another script (ZMKT-195)", () => {
   it("a Nepali word nobody's text has finds nothing, with or without a treatment picked", async () => {
     vi.mocked(loadLiveServices).mockImplementation(async () => ({ ...liveAnswer(), services: [service("Thai Massage", 500)] }));
     expect(await found("", "massage")).toEqual(["real"]);
-    expect(await found("मसाज")).toEqual([]);
-    expect(await found("मसाज", "massage")).toEqual([]);
+    expect(await found("किताब")).toEqual([]);
+    expect(await found("किताब", "massage")).toEqual([]);
     vi.stubEnv("APP_API_ENABLED", "on");
-    const route = await searchRoute(new NextRequest(`http://t/api/app/v1/search?what=${encodeURIComponent("मसाज")}&treatment=massage`));
+    const route = await searchRoute(new NextRequest(`http://t/api/app/v1/search?what=${encodeURIComponent("किताब")}&treatment=massage`));
     expect(await route.json()).toMatchObject({ ok: true, data: { studios: [] } });
   });
 
   it("a Nepali service name is found, with a treatment picked too", async () => {
-    vi.mocked(loadLiveServices).mockImplementation(async () => ({ ...liveAnswer(), services: [service("Thai Massage मसाज", 500), service("Head Massage", 400)] }));
+    vi.mocked(loadLiveServices).mockImplementation(async () => ({ ...liveAnswer(), services: [service("Thai Massage किताब", 500), service("Head Massage", 400)] }));
     for (const treatment of [undefined, "massage"]) {
-      const [studio] = (await appSearch({ where: "", what: "मसाज", openNow: false, treatment })).studios;
-      expect(studio.services.map((s) => s.name)).toEqual(["Thai Massage मसाज"]);
+      const [studio] = (await appSearch({ where: "", what: "किताब", openNow: false, treatment })).studios;
+      expect(studio.services.map((s) => s.name)).toEqual(["Thai Massage किताब"]);
     }
   });
 });
