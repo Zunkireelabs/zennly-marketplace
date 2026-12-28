@@ -23,6 +23,9 @@ export type LookupResult = {
    * route.ts leaves it false, which is also `emptyResult`'s default.
    */
   reachable: boolean;
+  /** Whether every lookup behind this returned its bookings list, so a booking missing from it is really missing.
+   * False when any one email's lookup failed or the studio has the lookup switched off (both can leave `reachable` true). */
+  complete: boolean;
   bookings: LookupRow[];
   membership: LookupRow | null;
   packages: LookupRow[];
@@ -384,6 +387,8 @@ export function mergeLookupResults(results: LookupResult[], context?: { orgSlug?
   // first in the list.
   const reachable = results.some((r) => r.reachable);
 
+  const complete = results.length > 0 && results.every((r) => r.complete);
+
   const bookingsByKey = new Map<string, LookupRow>();
   const packagesByKey = new Map<string, LookupRow>();
   const vouchersByKey = new Map<string, LookupRow>();
@@ -426,6 +431,7 @@ export function mergeLookupResults(results: LookupResult[], context?: { orgSlug?
   return {
     found,
     reachable,
+    complete,
     bookings,
     packages: [...packagesByKey.values()],
     vouchers: [...vouchersByKey.values()],
