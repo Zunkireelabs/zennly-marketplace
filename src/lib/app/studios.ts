@@ -202,6 +202,14 @@ export async function appSearch({ where, what, openNow: onlyOpen, treatment, bra
   const inWhere = (s: Searched) => area !== null || matches(placeText(s.provider), where);
   if (studios.some((s) => !s.live && inWhere(s))) incomplete = true;
 
+  /** The studio's services at the branches in that place; all of them when that isn't known or no place is typed. */
+  function offeredIn(studio: Searched, only: string | null) {
+    const there = only === null ? [] : studio.branches.filter((b) => isIn(b.place, only));
+    if (!there.length || there.some((b) => !b.services)) return studio.services;
+    const offered = new Set(there.flatMap((b) => b.services ?? []));
+    return studio.services.filter((s) => offered.has(s));
+  }
+
   async function answer(studio: Searched, services: Service[], only: string | null) {
     const { provider: p, live } = studio;
     const there = only === null ? null : new Set(studio.branches.filter((b) => isIn(b.place, only)).map((b) => b.id));
@@ -236,19 +244,24 @@ export async function appSearch({ where, what, openNow: onlyOpen, treatment, bra
   }
 
   // Found by name or kind of studio only = no service singled out, so all of them.
-  const worded = (m: { studio: Searched; services: Service[] }) => ({
+  const worded = (m: { studio: Searched; services: Service[] }, only: string | null) => ({
     studio: m.studio,
-    services: m.services.length ? m.services : m.studio.services,
+    services: m.services.length ? m.services : offeredIn(m.studio, only),
   });
   // With no words typed and no treatment picked, no service "matched", unless every service was asked for (ZAPP-61).
   const matched = found
-    ? found.matches.map(worded).filter((m) => inWhere(m.studio))
+    ? found.matches.map((m) => worded(m, area)).filter((m) => inWhere(m.studio))
     : studios
         .filter((s) => inWhere(s) && (!kind || s.services.length > 0))
         .map((s) => ({ studio: s, services: kind || allServices ? s.services : [] }));
+  // Named, but with none of the picked treatment there: not listed there, shown as elsewhere.
+  const there = kind ? matched.filter((m) => m.services.length > 0) : matched;
+  const away = there.length
+    ? (found?.elsewhere ?? []).map((m) => worded(m, null))
+    : [...matched.map((m) => ({ studio: m.studio, services: m.studio.services })), ...(found?.elsewhere ?? []).map((m) => worded(m, null))];
   const list = async (items: typeof matched, only: string | null) =>
     (await Promise.all(items.map((m) => answer(m.studio, m.services, only)))).filter((s) => s !== null);
-  const [here, elsewhere] = await Promise.all([list(matched, area), list((found?.elsewhere ?? []).map(worded), null)]);
+  const [here, elsewhere] = await Promise.all([list(there, area), list(away, null)]);
 
   return {
     studios: here,
