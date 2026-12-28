@@ -1,0 +1,704 @@
+{
+ "status": "Seen by Sadin 27 Dec 2026: \"i guess it fine\", no word changed. chaya not answered, kept for both. Improve from searches that find nothing (ZMKT-147)",
+ "rule": "The typo rule may use treatment labels, service words, studios, areas, and only list words of 5 letters or more. Shorter and loose words match only as typed. Typos and joined or split spellings do not belong in this list.",
+ "exactOnly": [
+  "date",
+  "deal",
+  "offer",
+  "combo",
+  "clean up",
+  "cleanup",
+  "oth",
+  "stress",
+  "bob",
+  "trim"
+ ],
+ "treatments": [
+  {
+   "slug": "massage",
+   "label": "Massage",
+   "match": "massage|reflexology|deep tissue|pain release|relax body|energise|de-stress|head/back|compress",
+   "en": [
+    "body massage",
+    "relax",
+    "relaxation",
+    "stress relief",
+    "stress",
+    "spa massage"
+   ],
+   "romanNepali": [
+    "malis",
+    "maalis",
+    "malish",
+    "jiu malis"
+   ],
+   "nepali": [
+    "मालिस",
+    "मसाज"
+   ]
+  },
+  {
+   "slug": "thai-massage",
+   "label": "Thai massage",
+   "match": "traditional massage|thai de-stress",
+   "en": [
+    "traditional massage",
+    "nuad thai massage"
+   ],
+   "romanNepali": [
+    "thai malis"
+   ],
+   "nepali": [
+    "थाई मसाज"
+   ]
+  },
+  {
+   "slug": "oil-massage",
+   "label": "Hot oil massage",
+   "match": "hot oil",
+   "en": [
+    "oil massage",
+    "aroma massage"
+   ],
+   "romanNepali": [
+    "tel malis",
+    "tel lagaune"
+   ],
+   "nepali": [
+    "तेल मालिस"
+   ]
+  },
+  {
+   "slug": "deep-tissue",
+   "label": "Deep tissue and pain relief",
+   "match": "deep tissue|pain release|head/back",
+   "en": [
+    "back pain",
+    "neck pain",
+    "shoulder pain",
+    "body pain",
+    "muscle pain",
+    "pain relief",
+    "sore back",
+    "sports massage"
+   ],
+   "romanNepali": [
+    "dhad dukheko",
+    "dhad dukhyo",
+    "jiu dukheko",
+    "kandha dukheko"
+   ],
+   "nepali": [
+    "ढाड दुखेको",
+    "जिउ दुखेको"
+   ]
+  },
+  {
+   "slug": "foot-massage",
+   "label": "Foot massage",
+   "match": "foot reflexology|foot massage",
+   "en": [
+    "foot massage",
+    "reflexology",
+    "feet massage",
+    "tired feet"
+   ],
+   "romanNepali": [
+    "khutta malis",
+    "goda malis"
+   ],
+   "nepali": [
+    "खुट्टा मालिस"
+   ]
+  },
+  {
+   "slug": "head-massage",
+   "label": "Head massage",
+   "match": "head massage|head/back",
+   "en": [
+    "head massage",
+    "headache",
+    "champi"
+   ],
+   "romanNepali": [
+    "tauko malis",
+    "tauko dukheko"
+   ],
+   "nepali": [
+    "टाउको मालिस"
+   ]
+  },
+  {
+   "slug": "pregnancy-massage",
+   "label": "Pregnancy massage",
+   "match": "pregnancy",
+   "en": [
+    "prenatal massage",
+    "pregnant"
+   ],
+   "romanNepali": [
+    "garbhawati malis"
+   ],
+   "nepali": [
+    "गर्भवती"
+   ]
+  },
+  {
+   "slug": "body-scrub",
+   "label": "Body scrub",
+   "match": "scrub",
+   "en": [
+    "exfoliation",
+    "body polish"
+   ],
+   "romanNepali": [
+    "scrub garne"
+   ],
+   "nepali": [
+    "स्क्रब"
+   ]
+  },
+  {
+   "slug": "sauna-steam",
+   "label": "Sauna and steam",
+   "match": "\\bsauna\\b|\\bsteam\\b",
+   "en": [
+    "sauna bath",
+    "steam bath"
+   ],
+   "romanNepali": [
+    "baaf"
+   ],
+   "nepali": [
+    "साउना",
+    "स्टिम",
+    "बाफ"
+   ]
+  },
+  {
+   "slug": "jacuzzi",
+   "label": "Jacuzzi",
+   "match": "jacuzzi",
+   "en": [
+    "hot tub"
+   ],
+   "romanNepali": [],
+   "nepali": [
+    "ज्याकुजी"
+   ]
+  },
+  {
+   "slug": "couple",
+   "label": "For couples",
+   "match": "couple|jacuzzi \\(2|2 person",
+   "en": [
+    "couple spa",
+    "couples massage",
+    "date",
+    "anniversary"
+   ],
+   "romanNepali": [
+    "jodi"
+   ],
+   "nepali": [
+    "जोडी"
+   ]
+  },
+  {
+   "slug": "bridal",
+   "label": "Bridal",
+   "match": "wedding|happily|goldsheen",
+   "en": [
+    "bridal",
+    "bride",
+    "marriage",
+    "wedding glow"
+   ],
+   "romanNepali": [
+    "dulahi",
+    "behuli",
+    "bihe"
+   ],
+   "nepali": [
+    "दुलही",
+    "बेहुली",
+    "बिहे"
+   ]
+  },
+  {
+   "slug": "facial",
+   "label": "Facial",
+   "match": "facial",
+   "en": [
+    "skin care",
+    "skincare",
+    "face treatment",
+    "clean up",
+    "cleanup",
+    "face cleaning"
+   ],
+   "romanNepali": [
+    "anuhar safa",
+    "facial garne"
+   ],
+   "nepali": [
+    "फेसियल",
+    "अनुहार"
+   ]
+  },
+  {
+   "slug": "acne",
+   "label": "Acne and pimples",
+   "match": "acne",
+   "en": [
+    "pimples",
+    "pimple",
+    "oily skin",
+    "open pores"
+   ],
+   "romanNepali": [
+    "dandifor",
+    "pimple hataune"
+   ],
+   "nepali": [
+    "डन्डीफोर"
+   ]
+  },
+  {
+   "slug": "glow",
+   "label": "Glow and brightening",
+   "match": "glow|bright|lustre|dull",
+   "en": [
+    "glowing skin",
+    "dull skin",
+    "gold facial"
+   ],
+   "romanNepali": [
+    "chamkilo anuhar"
+   ],
+   "nepali": [
+    "चम्किलो अनुहार"
+   ]
+  },
+  {
+   "slug": "pigmentation",
+   "label": "Pigmentation and spots",
+   "match": "pigment",
+   "en": [
+    "dark spots",
+    "melasma",
+    "dark patches"
+   ],
+   "romanNepali": [
+    "chaya",
+    "daag"
+   ],
+   "nepali": [
+    "दाग"
+   ]
+  },
+  {
+   "slug": "anti-ageing",
+   "label": "Anti-ageing",
+   "match": "ageing|retinol",
+   "en": [
+    "anti aging",
+    "wrinkles",
+    "fine lines"
+   ],
+   "romanNepali": [
+    "chauri"
+   ],
+   "nepali": [
+    "चाउरी"
+   ]
+  },
+  {
+   "slug": "tan",
+   "label": "Tan removal",
+   "match": "d tan",
+   "en": [
+    "detan",
+    "tan removal",
+    "sun tan"
+   ],
+   "romanNepali": [],
+   "nepali": []
+  },
+  {
+   "slug": "haircut",
+   "label": "Haircut",
+   "match": "\\bcut\\b|hair trim",
+   "en": [
+    "haircut",
+    "hair cutting",
+    "trim",
+    "bob",
+    "fringe"
+   ],
+   "romanNepali": [
+    "kapal katne",
+    "kesh katne"
+   ],
+   "nepali": [
+    "कपाल काट्ने"
+   ]
+  },
+  {
+   "slug": "kids-haircut",
+   "label": "Kids' haircut",
+   "match": "for kids",
+   "en": [
+    "kids haircut",
+    "baby haircut",
+    "children haircut"
+   ],
+   "romanNepali": [
+    "bachha ko kapal katne"
+   ],
+   "nepali": [
+    "बच्चाको कपाल काट्ने"
+   ]
+  },
+  {
+   "slug": "hair-colour",
+   "label": "Hair colour",
+   "match": "hair color|global (color|highlight)|highlight|balayage|ombre|root touchup",
+   "en": [
+    "hair colour",
+    "hair color",
+    "hair dye",
+    "grey hair",
+    "highlights"
+   ],
+   "romanNepali": [
+    "kapal rang",
+    "kapal kalo garne"
+   ],
+   "nepali": [
+    "कपाल रङ"
+   ]
+  },
+  {
+   "slug": "keratin",
+   "label": "Keratin and smoothening",
+   "match": "keratin|smoothening|straighten|nanoplastia",
+   "en": [
+    "hair straightening",
+    "rebonding",
+    "frizzy hair",
+    "smooth hair"
+   ],
+   "romanNepali": [
+    "kapal sidha"
+   ],
+   "nepali": [
+    "कपाल सिधा",
+    "केराटिन"
+   ]
+  },
+  {
+   "slug": "hair-spa",
+   "label": "Hair spa and repair",
+   "match": "hair spa|hair bond|plex|maavi|l.oreal",
+   "en": [
+    "hair treatment",
+    "damaged hair",
+    "dry hair",
+    "hair repair"
+   ],
+   "romanNepali": [],
+   "nepali": [
+    "हेयर स्पा"
+   ]
+  },
+  {
+   "slug": "hair-fall",
+   "label": "Hair fall",
+   "match": "hair fall",
+   "en": [
+    "hair loss",
+    "hairfall"
+   ],
+   "romanNepali": [
+    "kapal jharne"
+   ],
+   "nepali": [
+    "कपाल झर्ने"
+   ]
+  },
+  {
+   "slug": "dandruff",
+   "label": "Dandruff",
+   "match": "dandruff",
+   "en": [
+    "itchy scalp"
+   ],
+   "romanNepali": [
+    "chaya"
+   ],
+   "nepali": [
+    "चाया"
+   ]
+  },
+  {
+   "slug": "blow-dry",
+   "label": "Blow dry and styling",
+   "match": "blow ?dry|hair set|up style|curl|hair wash",
+   "en": [
+    "blowdry",
+    "hair styling",
+    "hairstyle",
+    "hairdo",
+    "party hair"
+   ],
+   "romanNepali": [
+    "kapal banaune"
+   ],
+   "nepali": [
+    "कपाल बनाउने"
+   ]
+  },
+  {
+   "slug": "beard",
+   "label": "Beard",
+   "match": "beard",
+   "en": [
+    "shave",
+    "shaving",
+    "beard trim"
+   ],
+   "romanNepali": [
+    "dari",
+    "darhi",
+    "dari katne"
+   ],
+   "nepali": [
+    "दाह्री"
+   ]
+  },
+  {
+   "slug": "nails",
+   "label": "Nails",
+   "match": "\\bnails?\\b|\\bgel (x|polish|overlay|extension)|soft gel|manicure|pedicure|feet extension",
+   "en": [
+    "nail art",
+    "nail polish",
+    "nail extension",
+    "gel polish",
+    "fake nails"
+   ],
+   "romanNepali": [
+    "nang",
+    "nangko"
+   ],
+   "nepali": [
+    "नङ"
+   ]
+  },
+  {
+   "slug": "manicure",
+   "label": "Manicure",
+   "match": "manicure",
+   "en": [
+    "mani",
+    "hand care"
+   ],
+   "romanNepali": [
+    "haat ko nang"
+   ],
+   "nepali": [
+    "म्यानिक्योर"
+   ]
+  },
+  {
+   "slug": "pedicure",
+   "label": "Pedicure",
+   "match": "pedicure",
+   "en": [
+    "pedi",
+    "foot care"
+   ],
+   "romanNepali": [
+    "khutta ko nang"
+   ],
+   "nepali": [
+    "पेडिक्योर"
+   ]
+  },
+  {
+   "slug": "waxing",
+   "label": "Waxing",
+   "match": "wax",
+   "en": [
+    "wax",
+    "hair removal",
+    "body hair",
+    "body wax"
+   ],
+   "romanNepali": [
+    "raun hataune",
+    "wax garne"
+   ],
+   "nepali": [
+    "रौं हटाउने",
+    "वाक्स"
+   ]
+  },
+  {
+   "slug": "bikini-wax",
+   "label": "Bikini and Brazilian wax",
+   "match": "bikini",
+   "en": [
+    "bikini wax",
+    "brazilian"
+   ],
+   "romanNepali": [],
+   "nepali": []
+  },
+  {
+   "slug": "threading",
+   "label": "Threading",
+   "match": "threading",
+   "en": [
+    "upper lip threading",
+    "face threading"
+   ],
+   "romanNepali": [
+    "dhago",
+    "thread garne"
+   ],
+   "nepali": [
+    "थ्रेडिङ"
+   ]
+  },
+  {
+   "slug": "brows",
+   "label": "Brows",
+   "match": "brow",
+   "en": [
+    "eyebrow",
+    "eyebrows",
+    "brow shaping",
+    "hd brows",
+    "brow lamination"
+   ],
+   "romanNepali": [
+    "aankhi bhau",
+    "akhi bhaun",
+    "bhau banaune"
+   ],
+   "nepali": [
+    "आँखीभौं",
+    "भौं"
+   ]
+  },
+  {
+   "slug": "permanent-brows",
+   "label": "Permanent brows",
+   "match": "nano brows|combo brows|shading|cosmetic brow",
+   "en": [
+    "microblading",
+    "brow tattoo",
+    "permanent eyebrow"
+   ],
+   "romanNepali": [
+    "sthai bhau"
+   ],
+   "nepali": []
+  },
+  {
+   "slug": "lashes",
+   "label": "Lashes",
+   "match": "lash",
+   "en": [
+    "eyelash",
+    "eyelashes",
+    "lash extensions",
+    "lash lift"
+   ],
+   "romanNepali": [
+    "parela",
+    "aankha ko parela"
+   ],
+   "nepali": [
+    "परेला"
+   ]
+  },
+  {
+   "slug": "lips",
+   "label": "Lip blush",
+   "match": "lip blush",
+   "en": [
+    "lip tattoo",
+    "lip colour",
+    "permanent lips",
+    "pink lips"
+   ],
+   "romanNepali": [
+    "oth"
+   ],
+   "nepali": [
+    "ओठ"
+   ]
+  },
+  {
+   "slug": "packages",
+   "label": "Packages",
+   "match": "package",
+   "en": [
+    "combo",
+    "spa day",
+    "full day spa",
+    "deal",
+    "offer"
+   ],
+   "romanNepali": [],
+   "nepali": [
+    "प्याकेज"
+   ]
+  },
+  {
+   "slug": "trekking",
+   "label": "After a trek",
+   "match": "trekking",
+   "en": [
+    "trek recovery",
+    "after trekking",
+    "hiking recovery"
+   ],
+   "romanNepali": [
+    "trek pachi"
+   ],
+   "nepali": []
+  }
+ ],
+ "places": [
+  {
+   "name": "Kathmandu",
+   "city": true,
+   "nepali": "काठमाडौं"
+  },
+  {
+   "name": "Lalitpur",
+   "city": true,
+   "nepali": "ललितपुर"
+  },
+  {
+   "name": "Lazimpat",
+   "nepali": "लाजिम्पाट"
+  },
+  {
+   "name": "Thamel",
+   "nepali": "ठमेल"
+  },
+  {
+   "name": "Sanepa",
+   "nepali": "सानेपा"
+  },
+  {
+   "name": "Bhaisepati",
+   "nepali": "भैंसेपाटी"
+  }
+ ]
+}

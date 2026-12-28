@@ -1,6 +1,6 @@
 import "server-only";
 import { withLiveInMemory } from "./booking/load-provider";
-import { fold } from "./fold";
+import { norm } from "./fold";
 import { getProviders } from "./providers-data";
 import { isSearchable, type Provider } from "./providers";
 import { compareByRating } from "./rating";
@@ -33,8 +33,7 @@ export type SearchResult = {
   lng?: number;
 };
 
-/** Words of any script, one space apart. \p{M} keeps vowel signs (the ा in मसाज). */
-export const norm = (s: string) => fold(s).replace(/[^\p{L}\p{M}\p{N}]+/gu, " ").trim();
+export { norm };
 
 /** Every word the person typed must appear somewhere in the haystack. */
 export const matches = (haystack: string, needle: string) => {
