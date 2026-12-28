@@ -15,5 +15,5 @@ const input = z.object({
 export async function GET(request: NextRequest, { params }: { params: Promise<{ slug: string }> }) {
   const q = request.nextUrl.searchParams;
   const raw = { slug: (await params).slug, branch: q.get("branch"), services: q.getAll("service") };
-  return appRead("team", input, raw, (v) => appTeam(v.slug, v.branch, v.services));
+  return appRead(request.headers, "team", input, raw, (v) => appTeam(v.slug, v.branch, v.services));
 }

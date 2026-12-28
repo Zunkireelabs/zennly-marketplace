@@ -17,7 +17,7 @@ const input = z.object({
 
 /** ZAPP-11: studios matching where and what, over bookX's live services. */
 export function GET(request: NextRequest) {
-  return appRead("search", input, Object.fromEntries(request.nextUrl.searchParams), async (q) => ({
+  return appRead(request.headers, "search", input, Object.fromEntries(request.nextUrl.searchParams), async (q) => ({
     ok: true,
     data: await appSearch({ ...q, openNow: q.openNow === "true", branches: q.branches === "true", allServices: q.services === "all" }),
   }));
