@@ -18,7 +18,7 @@ const row = (over: LookupRow = {}): LookupRow => ({
   branch: { id: "b1", phone: "9800000000" },
   ...over,
 });
-const result = (bookings: LookupRow[]): LookupResult => ({ found: true, reachable: true, bookings, membership: null, packages: [], vouchers: [], totalVisits: 0, referralEarnings: 0 });
+const result = (bookings: LookupRow[]): LookupResult => ({ found: true, reachable: true, complete: true, bookings, membership: null, packages: [], vouchers: [], totalVisits: 0, referralEarnings: 0 });
 const NOW = new Date("2099-12-10T00:00:00Z");
 const visitOf = (bookings: LookupRow[]) => splitAppointments([{ slug: "sami", bookings }], NOW).upcoming[0];
 

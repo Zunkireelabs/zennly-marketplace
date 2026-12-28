@@ -72,3 +72,60 @@ describe("studio-history lookup log", () => {
     expect(out[0]).toContain("reachable=1/2");
   });
 });
+
+describe("studio-history: complete (ZAPP-74)", () => {
+  const shapes = [
+    ["studio", { providerSlug: "samis" }],
+    ["list", { providerSlugs: ["samis"] }],
+  ] as const;
+  const ask = async (shape: (typeof shapes)[number][0], body: unknown) => {
+    const { data } = await (await call(body)).json();
+    return shape === "list" ? data.samis : data;
+  };
+  const answer = (reply: (email: string) => Response) => vi.stubGlobal("fetch", async (_url: string, init: RequestInit) => reply(JSON.parse(String(init.body)).email));
+  const found = () => json({ found: true, bookings: [BOOKING] });
+  const nothing = { found: false, complete: false, bookings: [], membership: null, packages: [], vouchers: [], totalVisits: 0, referralEarnings: 0 };
+
+  describe.each(shapes)("%s shape", (shape, body) => {
+    it("one of two lookups fails: reachable, not complete, the rest as before", async () => {
+      expect(await ask(shape, body)).toEqual({ found: true, reachable: true, complete: false, bookings: [BOOKING], membership: null, packages: [], vouchers: [], totalVisits: 1, referralEarnings: 0 });
+    });
+
+    it("both answer: reachable and complete", async () => {
+      answer(found);
+      expect(await ask(shape, body)).toMatchObject({ reachable: true, complete: true });
+    });
+
+    it("neither answers: neither", async () => {
+      answer(() => json({}, 500));
+      expect(await ask(shape, body)).toEqual({ ...nothing, reachable: false });
+    });
+
+    it("lookup switched off at the studio: reachable, not complete", async () => {
+      answer(() => json({ error_code: "ORG_NOT_ENABLED" }, 404));
+      expect(await ask(shape, body)).toEqual({ ...nothing, reachable: true });
+    });
+
+    it("an unreadable reply: not complete", async () => {
+      answer(() => new Response("<html>"));
+      expect(await ask(shape, body)).toEqual({ ...nothing, reachable: false });
+    });
+
+    it("no verified email: not complete", async () => {
+      getSessionUser.mockResolvedValue({ id: "user-1" });
+      factorFind.mockResolvedValue([]);
+      expect(await ask(shape, body)).toEqual({ ...nothing, reachable: false });
+    });
+
+    it("studio not connected: not complete", async () => {
+      providerFind.mockResolvedValue(null);
+      providerFindMany.mockResolvedValue([]);
+      expect(await ask(shape, body)).toEqual({ ...nothing, reachable: false });
+    });
+
+    it("lookup not set up: not complete", async () => {
+      vi.stubEnv("BOOK_SPA_MARKETPLACE_SECRET", "");
+      expect(await ask(shape, body)).toEqual({ ...nothing, reachable: false });
+    });
+  });
+});

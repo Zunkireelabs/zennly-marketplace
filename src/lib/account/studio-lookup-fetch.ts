@@ -7,6 +7,7 @@ import type { LookupResult, LookupRow } from "./studio-lookup";
 export const emptyResult: LookupResult = {
   found: false,
   reachable: false,
+  complete: false,
   bookings: [],
   membership: null,
   packages: [],
@@ -52,6 +53,7 @@ export async function lookupOne(orgSlug: string, email: string, functionsUrl: st
     return {
       found: Boolean(data.found),
       reachable: true,
+      complete: Array.isArray(data.bookings),
       // staff_label is the studio's word for its staff ("Therapist", "Stylist"...). It is sent once
       // for the whole reply; stamping it on each booking carries it through the merge and into
       // the page without a new field on every type.

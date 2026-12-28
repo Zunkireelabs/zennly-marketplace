@@ -22,6 +22,7 @@ function result(partial: Partial<LookupResult>): LookupResult {
   return {
     found: true,
     reachable: true,
+    complete: true,
     bookings: [],
     packages: [],
     vouchers: [],
@@ -210,6 +211,12 @@ describe("mergeLookupResults", () => {
     const merged = mergeLookupResults([a, b]);
     expect(merged.reachable).toBe(false);
   });
+
+  it("complete only when there was a lookup and every one is complete (ZAPP-74)", () => {
+    expect(mergeLookupResults([result({}), result({})]).complete).toBe(true);
+    expect(mergeLookupResults([result({}), result({ complete: false })]).complete).toBe(false);
+    expect(mergeLookupResults([]).complete).toBe(false);
+  });
 });
 
 /** Helper: the labels present on a details list, in order — asserting on labels rather than the
@@ -366,7 +373,7 @@ describe("plain formatting", () => {
 });
 
 describe("mergeLookupResults: self_service (ZMKT-110)", () => {
-  const result = (bookings: LookupRow[]): LookupResult => ({ found: true, reachable: true, bookings, membership: null, packages: [], vouchers: [], totalVisits: 0, referralEarnings: 0 });
+  const result = (bookings: LookupRow[]): LookupResult => ({ found: true, reachable: true, complete: true, bookings, membership: null, packages: [], vouchers: [], totalVisits: 0, referralEarnings: 0 });
   const owner = { booking_number: "BK-1", self_service: { can_cancel: true, reason: null } };
   const lateOwner = { booking_number: "BK-1", self_service: { can_cancel: false, reason: "TOO_LATE" } };
   const other = { booking_number: "BK-1", self_service: { can_cancel: false, reason: "NOT_MARKETPLACE" } };
@@ -388,7 +395,7 @@ describe("mergeLookupResults: self_service (ZMKT-110)", () => {
 });
 
 describe("mergeLookupResults: reschedule fields (ZMKT-123)", () => {
-  const result = (bookings: LookupRow[]): LookupResult => ({ found: true, reachable: true, bookings, membership: null, packages: [], vouchers: [], totalVisits: 0, referralEarnings: 0 });
+  const result = (bookings: LookupRow[]): LookupResult => ({ found: true, reachable: true, complete: true, bookings, membership: null, packages: [], vouchers: [], totalVisits: 0, referralEarnings: 0 });
   const owner = {
     booking_number: "BK-2",
     previous_booking_number: "BK-1",
