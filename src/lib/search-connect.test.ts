@@ -188,10 +188,31 @@ describe("AC5: the app's answer", () => {
   it("keeps every field and adds only understood and elsewhere", async () => {
     const a = await app("massage", { branches: true });
     expect(Object.keys(a).sort()).toEqual(["elsewhere", "incomplete", "studios", "understood"]);
-    expect(Object.keys(a.studios[0]).sort()).toEqual(["areas", "branches", "city", "fromPrice", "image", "isNew", "lat", "live", "lng", "location",
+    expect(Object.keys(a.studios[0]).sort()).toEqual(["areas", "branchCount", "branches", "city", "fromPrice", "image", "isNew", "lat", "live", "lng", "location",
       "modalities", "modality", "name", "rating", "region", "reviewCount", "services", "slug"]);
     expect(Object.keys(a.studios[0].services[0]).sort()).toEqual(["category", "description", "id", "minutes", "name", "price", "title", "treatments"]);
     expect(await app("")).toMatchObject({ understood: null, elsewhere: [] });
+  });
+});
+
+describe("ZMKT-202: branchCount", () => {
+  const counts = (list: { slug: string; branches?: unknown[]; branchCount?: number }[]) => list.map((s) => [s.slug, s.branches?.length, s.branchCount]);
+
+  it("is the studio's full number, with and without a typed area, in studios and elsewhere", async () => {
+    expect(counts((await app("massage", { branches: true })).studios)).toEqual([["nuad-thai-spa", 3, 3]]);
+    expect(counts((await app("massage thamel", { branches: true })).studios)).toEqual([["nuad-thai-spa", 1, 3]]);
+    // Thamel does no facial, so the studio comes back under elsewhere.
+    fake.live.mockImplementation((org: string) =>
+      live(org, offers[org], org === "nuad" ? { [id("Thamel")]: [...new Set(offers.nuad.filter((s) => /facial/i.test(`${s.name} ${s.category}`)).map((s) => s.category))] } : {}));
+    expect(counts((await app("facial thamel", { branches: true })).elsewhere)).toEqual([["nuad-thai-spa", 3, 3]]);
+  });
+  it("is left out without branches=true, or when the branches aren't known", async () => {
+    expect((await app("massage thamel")).studios[0]).not.toHaveProperty("branchCount");
+    fake.live.mockImplementation((org: string) => ({ ...live(org), branchDetails: null }));
+    const unread = await app("massage", { branches: true });
+    expect(unread.studios[0]).not.toHaveProperty("branchCount");
+    fake.live.mockReturnValue(null);
+    expect((await app("nuad", { branches: true })).studios[0]).not.toHaveProperty("branchCount");
   });
 });
 

@@ -219,6 +219,8 @@ export async function appSearch({ where, what, openNow: onlyOpen, treatment, bra
       ...card(studio),
       services: services.map((s) => ({ ...option(s), category: s.category, title: withoutLength(s.name), treatments: kindsOf(s) })),
       ...(branches && { branches }),
+      // ZMKT-202: the studio's full number, so the app knows there are more than the area's `branches`.
+      ...(withBranches && live?.branchDetails && { branchCount: live.branchDetails.length }),
     };
   }
 
