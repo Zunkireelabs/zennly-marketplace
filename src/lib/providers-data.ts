@@ -8,29 +8,6 @@ import { showDemoStudios, visibleProviders } from "./booking/demo-studios";
 import { compareByRating } from "./rating";
 
 /**
- * Where book-spa's customer booking flow lives. Production is app.zennly.io (absolute,
- * cross-origin); whatever this resolves to must also be allowed by allowedBookingHosts() in
- * src/lib/booking/start-booking.ts, which refuses any host not listed there.
- */
-export function bookingEngineOrigin(): string | null {
-  // No default on purpose: a missing value must read as "booking unavailable", never fall back to
-  // book-spa's dev deployment (dev-app.zennly.io talks to the STAGING Supabase, so a booking made
-  // there never reaches the studio). Prod sets this to https://app.zennly.io (build-time var).
-  return process.env.NEXT_PUBLIC_BOOKING_ENGINE_ORIGIN || null;
-}
-
-/**
- * Once next.config.ts's /book/* rewrite is actually proxying to book-spa (same env var drives
- * both, single source of truth), the booking link can be a same-origin relative path instead of
- * an absolute cross-origin URL — this is what keeps "Book now" on localhost:3001's own origin
- * rather than visibly jumping to book-spa's port. BOOKING_ENGINE_PROXY_TARGET is server-only
- * and this file is server-only, so no NEXT_PUBLIC_ duplicate of it is needed here.
- */
-function bookingProxyEnabled(): boolean {
-  return Boolean(process.env.BOOKING_ENGINE_PROXY_TARGET);
-}
-
-/**
  * Server-side provider reads. Source of truth is the `providers` table (prisma/schema.prisma).
  * Until DATABASE_URL is set, falls back to the placeholder generator so local dev keeps working.
  */
@@ -73,16 +50,6 @@ function toProvider(r: ProviderRow): Provider {
     fromPrice: r.fromPrice,
     lat: r.lat ?? undefined,
     lng: r.lng ?? undefined,
-    // Stage 1 handoff (docs/booking-integration-plan.md): engineProviderId is the book-spa org
-    // slug. Connected providers get a real booking link; everyone else keeps bookingUrl
-    // undefined, which startBooking() reads as "open the demo drawer instead."
-    bookingUrl: r.engineProviderId
-      ? bookingProxyEnabled()
-        ? `/book/${r.engineProviderId}`
-        : bookingEngineOrigin()
-          ? `${bookingEngineOrigin()}/${r.engineProviderId}`
-          : undefined
-      : undefined,
     engineProviderId: r.engineProviderId ?? undefined,
   };
 }

@@ -1,5 +1,5 @@
 import type { BookingAvailability } from "@/lib/booking/availability";
-import { NO_SERVICES, telHref } from "@/lib/booking/availability";
+import { BOOKING_UNAVAILABLE, NO_SERVICES, telHref } from "@/lib/booking/availability";
 import { BoxSnow } from "@/components/festive/scenes";
 
 /**
@@ -34,7 +34,7 @@ export function bookingOffMessage(a: Exclude<BookingAvailability, { state: "live
     case "not_live":
       return { title: "Online booking isn't available yet", sub: a.phone ? "You can still call the studio to book." : undefined };
     case "unavailable":
-      return { title: "Online booking isn't available right now", sub: "Please try again in a little while." };
+      return { title: BOOKING_UNAVAILABLE, sub: "Please try again in a little while." };
     case "demo":
       return { title: "This is a demo listing", sub: "It isn't a real studio, so booking is turned off." };
   }

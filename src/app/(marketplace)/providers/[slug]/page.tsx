@@ -32,6 +32,7 @@ import { branchFacts } from "@/lib/booking/branch-facts";
 import { fetchLiveServices } from "@/lib/booking/engine-live-services";
 import { SantaPeek, StudioReindeer } from "@/components/festive/scenes";
 import { Snow } from "@/components/festive/snow";
+import { engineBookingEnabled } from "@/lib/booking/engine-flag";
 import { BookingGifts } from "@/components/festive/decorations";
 import { StudioBranchLinks, StudioGuides } from "@/components/provider/studio-guides";
 
@@ -96,6 +97,8 @@ async function renderProviderPage(slug: string, timing: ReturnType<typeof startT
     const read = await live;
     applyLive(provider, read);
     if (read?.services.length === 0) availability = { state: "no_services" };
+    // ZMKT-106: with online booking switched off there is nowhere to send a Book button.
+    else if (!engineBookingEnabled()) availability = { state: "unavailable" };
   }
   // A home-page branch card links here with ?branch=<slug>: every Book button then opens that outlet's booking.
   const branches = studioBranches[slug] ?? [];

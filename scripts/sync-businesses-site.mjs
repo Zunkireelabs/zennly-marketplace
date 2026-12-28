@@ -139,6 +139,7 @@ function rewriteUrl(url) {
   if (zennlyAbsolute) {
     const [, origin, rest] = zennlyAbsolute;
     const relative = rest || "/";
+    if (relative.startsWith("/go/")) return url; // the marketplace's own booking links, not a marketing page
     const prefixedRelative =
       relative === PREFIX || relative.startsWith(`${PREFIX}/`) ? relative : `${PREFIX}${relative}`;
     return `${origin}${stripTrailingSlash(prefixedRelative)}`;

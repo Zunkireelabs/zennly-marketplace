@@ -19,6 +19,7 @@ export type BookingAvailability =
   | { state: "demo" };
 
 export const NO_SERVICES = "No services can be booked online right now.";
+export const BOOKING_UNAVAILABLE = "Online booking isn't available right now";
 
 export function availabilityFor(engineProviderId: string | null | undefined, status: StudioStatus): BookingAvailability {
   if (!engineProviderId) return { state: "demo" };

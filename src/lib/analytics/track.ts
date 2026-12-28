@@ -12,7 +12,6 @@ export type TrackEvent =
   | "studio_saved"
   | "studio_unsaved"
   | "book_clicked"
-  | "handoff_started"
   | "login_started"
   | "login_completed";
 
