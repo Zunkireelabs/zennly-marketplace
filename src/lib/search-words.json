@@ -13,6 +13,49 @@
   "bob",
   "trim"
  ],
+ "joining": ["ko", "ka", "ki", "ma", "lai", "malai", "को", "का", "की", "मा", "लाई", "मलाई"],
+ "attached": ["ko", "lai", "ma", "को", "लाई", "मा"],
+ "verbStems": {
+  "everyday": ["gar", "garau", "banau", "lagau", "hatau", "milau", "mil", "par", "sak", "chah", "chai", "pai", "hun", "din", "khoj", "gari", "garai", "milai", "lagai", "banai", "hatai", "गर्", "गराउ", "बनाउ", "लगाउ", "हटाउ", "मिलाउ", "मिल्", "पर्", "सक्"],
+  "meaning": {"katne": ["kat", "katau"], "jharne": ["jhar"], "rangaune": ["rangau"], "काट्ने": ["काट्", "कटाउ"], "झर्ने": ["झर्"], "रंगाउने": ["रंगाउ", "रङ्गाउ", "रङाउ"]}
+ },
+ "verbEndings": {
+  "roman": ["ne", "nu", "na", "ni", "nus", "nuhos", "cha", "chu", "xa", "yo", "iyo", "eko", "era", "la", "ine", "ncha", "incha", "inxa", "us", "idinu", "idinus", "dinu", "dinus", "nuparyo", "nuparne", "nuparcha"],
+  "nepali": ["ने", "नु", "न", "नुस्", "नुहोस्", "छ", "यो", "नुपर्यो", "नुपर्ने", "नुपर्छ"]
+ },
+ "everydayOther": ["cha", "hune", "hola", "thiyo", "chahiye", "dinus", "dinu", "gari", "garai", "banai", "lagai", "milai", "hatai", "छ", "हुने", "हुन्छ", "थियो", "चाहियो", "चाहिन्छ", "चाहिने", "पाइन्छ", "पाइने", "सकिन्छ", "दिनुस्", "दिनुहोस्", "खोजेको"],
+ "extras": ["safa", "ramro", "sasto", "mitho", "dami", "सफा", "राम्रो", "सस्तो"],
+ "notNames": ["dami", "sani", "sano", "sati", "sathi", "kami", "mami", "samay", "samma", "sabai", "thau", "thaun", "thulo", "ramro", "sasto", "mitho", "naya", "aaja", "bholi", "hijo", "kati", "kaha", "kata", "timi", "tapai", "hajur", "euta", "duita", "alik", "dherai", "pani", "lagi", "sanga", "najik", "chito", "bihana", "beluka"],
+ "words": [
+  {"ne": ["khutta", "goda", "paitala", "खुट्टा"], "en": ["foot", "feet", "leg", "legs"], "match": "\\bfoot\\b|\\bfeet\\b|pedicure|\\bpedi\\b|\\blegs?\\b|gel polish"},
+  {"ne": ["haat", "hath", "pakhura", "हात"], "en": ["hand", "hands", "arm", "arms"], "match": "\\bhands?\\b|manicure|\\bmani\\b|\\barms?\\b|gel polish"},
+  {"ne": ["tauko", "टाउको"], "en": ["head"], "match": "\\bhead"},
+  {"ne": ["ghati", "gardan"], "en": ["neck"], "match": "\\bneck\\b"},
+  {"ne": ["kandha", "kum"], "en": ["shoulder", "shoulders"], "match": "\\bshoulder"},
+  {"ne": ["dhad", "pithyu", "kamar", "ढाड"], "en": ["back"], "match": "\\bback\\b|deep tissue|pain release"},
+  {"ne": ["jiu", "jeu", "sharir", "जिउ"], "en": ["body"], "match": "\\bbody\\b|massage|scrub"},
+  {"ne": ["kapal", "kesh", "कपाल"], "en": ["hair"], "match": "^(?!.*(beard|wax)).*(hair|\\bcut\\b)"},
+  {"ne": ["anuhar", "mukh", "अनुहार"], "en": ["face"], "match": "facial|\\bface\\b"},
+  {"ne": ["aankha", "aankhi", "akhi"], "en": ["eye", "eyes"], "match": "\\beye|lash|brow"},
+  {"ne": ["bhau", "bhaun", "भौं"], "en": ["brow", "brows"], "match": "brow"},
+  {"ne": ["parela", "परेला"], "en": ["lash", "lashes"], "match": "lash"},
+  {"ne": ["oth", "ओठ"], "en": ["lip", "lips"], "match": "\\blips?\\b"},
+  {"ne": ["nang", "नङ"], "en": ["nail", "nails"], "match": "\\bnails?\\b|manicure|pedicure|gel polish"},
+  {"ne": ["kakhi"], "en": ["underarm", "underarms"], "match": "under ?arm"},
+  {"ne": ["chhati"], "en": ["chest"], "match": "\\bchest\\b"},
+  {"ne": ["dukheko", "dukhyo", "dukhne", "dukhcha", "dukhai", "दुखेको"], "en": ["pain", "ache", "sore"], "match": "massage|reflexology|deep tissue|pain|head/back|compress", "describes": true},
+  {"ne": ["safa", "सफा"], "en": ["clean", "cleaning"], "match": "facial|clean|wash|scrub", "describes": true},
+  {"ne": ["rang", "rangaune", "रङ", "रंग", "रङ्ग", "रंगाउने"], "en": ["colour", "color"], "match": "colou?r|highlight|balayage|ombre|root|tint|gel polish|lip blush", "describes": true},
+  {"ne": ["lamo", "लामो"], "en": ["long"], "match": "extension", "describes": true},
+  {"ne": ["upachar", "ilaj"], "en": ["treatment"], "match": "treatment|spa|therapy|facial", "describes": true},
+  {"ne": ["garbhawati", "garbhavati"], "en": ["pregnant", "pregnancy", "prenatal"], "match": "pregnancy|prenatal", "describes": true},
+  {"ne": ["sidha", "सिधा"], "en": ["straight"], "match": "straighten|keratin|smoothening|nanoplastia", "describes": true},
+  {"ne": ["chamak", "chamkilo"], "en": ["glow", "bright"], "match": "glow|bright|lustre", "describes": true},
+  {"ne": ["raun", "bhutla", "रौं"], "en": [], "match": "wax|threading", "describes": true},
+  {"ne": ["katne", "काट्ने"], "en": ["cut", "cutting"], "match": "\\bcut\\b|trim", "describes": true},
+  {"ne": ["bachha", "baccha", "nani", "बच्चा"], "en": ["kid", "kids", "child"], "match": "\\bkids?\\b", "describes": true},
+  {"ne": ["tel", "तेल"], "en": ["oil"], "match": "\\boil\\b", "describes": true}
+ ],
  "treatments": [
   {
    "slug": "massage",
