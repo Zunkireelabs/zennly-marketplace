@@ -1,12 +1,14 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { refusePublicRead } from "@/lib/app/respond";
 import { readDayTimes } from "@/lib/booking/free-times-server";
 import { noStore, ok } from "@/lib/supabase/api";
 
 const fail = (code: string, status: number) => NextResponse.json({ ok: false, code }, { status, headers: noStore });
 
-/** ZAPP-10: the free times of one day, for the app. Public studio data: no sign-in. Off unless APP_API_ENABLED is "on". */
+/** ZAPP-10: the free times of one day, for the app. Public studio data: no sign-in. */
 export async function GET(request: NextRequest, { params }: { params: Promise<{ slug: string }> }) {
-  if (process.env.APP_API_ENABLED !== "on") return fail("APP_API_OFF", 403);
+  const refused = refusePublicRead(request.headers);
+  if (refused) return refused;
   const { slug } = await params;
   const q = request.nextUrl.searchParams;
   try {
