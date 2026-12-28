@@ -1,0 +1,101 @@
+{
+  "title": "Discount Approvals and Daily Close Across Branches with Zennly | Zennly",
+  "h1": "Discount Approvals and Daily Close Across Branches with Zennly",
+  "description": "Running several outlets? See how Zennly handles discount approvals, role limits and a daily close for each branch, so the owner trusts the numbers.",
+  "published": "2026-12-28",
+  "updated": "2026-12-28",
+  "category": "Operations",
+  "categoryAnchor": "operations",
+  "readTime": "5 min read",
+  "subtitle": "Yes. Zennly records each payment by method against its booking, requires a manager's approval for discounts above a staff member's limit, and locks each branch's day once it reconciles.",
+  "excerpt": "Running several outlets? See how Zennly handles discount approvals, role limits and a daily close for each branch, so the owner trusts the numbers.",
+  "image": "/businesses/assets/images/feat-idx-campaigns.jpg",
+  "imageAlt": "A fifty percent off sale sign on a shop counter surrounded by smaller sale cards",
+  "sidebarCta": {
+    "heading": "Festival season coming?",
+    "text": "See staff rosters, booking limits and deposits in Zennly."
+  },
+  "bottomCta": {
+    "heading": "Get the festival weeks under control",
+    "text": "Book a 20-minute demo and see rosters, booking limits and payment tracking in Zennly."
+  },
+  "body": "<p><strong>Yes. Zennly records each payment by method against its booking, requires a manager's approval for discounts above a staff member's limit, and locks each branch's day once it reconciles.</strong></p>\n<h2>The short answer, and why the question comes up</h2>\n<p>Yes, there is. If you run more than one outlet, you already know the two places money slips away: discounts nobody signed off, and a day's takings that never quite got checked. On a single site you can glance at the drawer and the diary and catch most of it. Add a second branch and the owner can't be in two places, so the controls have to live in the software instead of in your head.</p>\n<p>Zennly is built for exactly this. Payments are recorded by method against each booking, a discount above a staff member's limit waits for a manager's approval, and the day is locked once the numbers agree. That holds whether you have one location or several, and each branch runs its own close. Nuad Thai Spa in Kathmandu closes four branches this way. Below is how the discount side and the close side actually work, and why they belong in the same system.</p>\n<h2>Discounts that get approved, not discovered later</h2>\n<p>Discounts leak when anyone can type any amount and the lower price is all that shows up. A friend gets a bit knocked off here, a regular has a bill rounded down there. Each one feels harmless on the day. By month end the cash is lower than the sales suggest and no one can say why, because nothing was ever recorded as a discount, only as a smaller number.</p>\n<p>The fix is a limit staff cannot pass, an approval for anything above it, and a report the owner can read. In Zennly that runs through <a href=\"https://zennly.io/businesses/blog/staff-giving-unauthorised-discounts-approval-control-nepal\">discount control with approvals</a>, tied to role-based access so each person sees and does only what their role allows. You decide the most each role may give: a receptionist one figure, a manager a higher one, the owner anything. Anything above the limit needs a yes. Every discount is logged with who gave it and the reason, and the report breaks it down by staff member, so patterns show up before they become a salary's worth of lost margin. An owner sitting away from a branch can still see all of it. The goal isn't to ban discounts, it's to make every one of them deliberate.</p>\n<h2>A daily close that ties the day shut, one branch at a time</h2>\n<p>The daily close is the end-of-day check that every booking, service and payment for the day agrees. It's the moment the question &quot;does the cash match the work?&quot; gets an answer before anyone goes home. Done on paper it's slow, and on several branches it's the kind of job that gets skipped on a busy evening, which is exactly when you most want it done.</p>\n<p>Zennly's <a href=\"https://zennly.io/businesses/daily-close-checklist\">daily close checklist</a> walks through the whole thing: give every booking a final status, add walk-ins as records, match each payment to its booking by method, count the cash against what was recorded, review discounts, refunds, voids and edits, and check memberships, packages and vouchers were redeemed and paid for correctly. Then you note who worked and who covered another branch, explain any variance while it's still fresh, and lock the day. Once a day is locked, later edits leave a trace. On a multi-branch business each branch closes separately, so one outlet's unexplained drawer never muddies another's figures. The practical difference is that Zennly records steps one to eleven as the day happens, so the close becomes a quick confirmation instead of a reconstruction.</p>\n<h2>How it compares, and why it fits a multi-outlet operation</h2>\n<p>Plenty of booking tools handle a calendar well. Booksy and Fresha are strong at the client-facing booking a single location needs, and Zenoti is built for large enterprise chains with the price and setup to match. Where a growing group of outlets in Nepal gets stuck is the middle: a system that treats discount approval, role limits and a per-branch daily close as first-class features rather than add-ons, at a price a two or three branch business can carry. That's the gap Zennly is aimed at.</p>\n<p>The parts work together on purpose. Role-based access decides who can give a discount; the discount report shows what they gave; the daily close catches anything that still doesn't tie out; and because each payment already sits against its booking, completed work feeds commission and reports without asking each therapist what they did. If you're weighing options, the honest test is to <a href=\"https://zennly.io/businesses/blog/salon-management-software-features-that-actually-matter\">list the five things that went wrong last month</a> and ask any vendor to show you how their product handles those five, especially across <a href=\"https://zennly.io/businesses/blog/multi-location-booking-software\">more than one location</a>.</p>\n<h2>Try it on your own branches</h2>\n<p>Zennly starts at NPR 999 a month per person, or NPR 5,999 a month per branch with unlimited staff. Prices exclude VAT, and there's a 14-day free trial with no card needed. The useful way to judge discount control and the daily close is to run them against your real services, your real staff and your real discount habits, not a demo account.</p>\n<p>Book a free 20-minute demo and bring last month's messiest close. We'll set up your roles and discount limits, walk one branch through a close, and show you the report an owner reads from another location. If it fits, you can add your other outlets on the same setup and keep the trial running while you check the numbers for yourself.</p>\n<h2>About This Post</h2>\n<p>By the Zennly Team</p>",
+  "faq": [
+    {
+      "question": "Can one system handle discount approvals across several outlets?",
+      "answer": "Yes. Zennly has discount control with approvals tied to role-based access, so each person can give only up to their limit and anything above waits for a manager. Reports show who gave what at every branch."
+    },
+    {
+      "question": "How does the daily close work across multiple branches?",
+      "answer": "Each branch closes separately in Zennly. Payments are matched to bookings by method, discounts and edits are reviewed, variances get explained, and the day is locked so later edits leave a trace."
+    },
+    {
+      "question": "Does the owner have to be on site to control discounts?",
+      "answer": "No. Because every discount is recorded with the person who gave it and the reason, an owner away from a branch can read the discount report and see where money went."
+    },
+    {
+      "question": "How much does Zennly cost?",
+      "answer": "Zennly starts at NPR 999 a month per person, or NPR 5,999 a month per branch with unlimited staff. Prices exclude VAT. There is a 14-day free trial, with no card needed."
+    },
+    {
+      "question": "Will the same setup grow with a second outlet?",
+      "answer": "Yes. Zennly works for one salon or spa and for several branches, so you will not have to change systems when you open another outlet."
+    }
+  ],
+  "related": [
+    {
+      "url": "/businesses/blog/waiting-list-management-spa-salon-nepal",
+      "label": "Waiting lists: filling a slot when someone cancels"
+    },
+    {
+      "url": "/businesses/blog/bridal-makeup-artist-booking-nepal",
+      "label": "Bridal makeup booking: wedding-season dates and deposits"
+    },
+    {
+      "url": "/businesses/blog/walk-in-queue-management-salon-barbershop-nepal",
+      "label": "Walk-in queue management: cutting the wait"
+    },
+    {
+      "url": "/businesses/blog/therapist-absent-branch-short-staffed-nepal",
+      "label": "When a therapist is absent and the branch is short-staffed"
+    },
+    {
+      "url": "/businesses/blog/customers-stopped-coming-back-win-back-salon-spa-nepal",
+      "label": "Winning back customers who stopped coming"
+    },
+    {
+      "url": "/businesses/features/campaigns",
+      "label": "Dated promotions that show in online booking"
+    },
+    {
+      "url": "/businesses/solutions/salon",
+      "label": "Salon and beauty parlour booking software"
+    }
+  ],
+  "keepReading": [
+    {
+      "url": "/businesses/blog/bridal-makeup-artist-booking-nepal",
+      "image": "/businesses/assets/images/solution-hero-bridal-makeup.jpg",
+      "tag": "Bridal & Makeup",
+      "title": "Bridal makeup booking in Nepal: managing wedding-season dates and deposits",
+      "readTime": "5 min read",
+      "tone": 1
+    },
+    {
+      "url": "/businesses/blog/waiting-list-management-spa-salon-nepal",
+      "image": "/businesses/assets/images/calendar-zero-double-bookings.png",
+      "tag": "Operations",
+      "title": "Waiting list management for a spa or salon in Nepal",
+      "readTime": "5 min read",
+      "tone": 3
+    },
+    {
+      "url": "/businesses/blog/salon-spa-sms-email-campaign-customer-outreach-nepal",
+      "image": "/businesses/assets/images/feat-idx-campaigns.jpg",
+      "tag": "Growth",
+      "title": "Salon and spa campaigns and customer outreach",
+      "readTime": "5 min read",
+      "tone": 5
+    }
+  ]
+}

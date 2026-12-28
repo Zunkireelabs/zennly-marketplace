@@ -81,6 +81,21 @@ export default async function AreaServicePage({ params }: Props) {
         ))}
       </ul>
       {list.length > shown.length && <p className="mt-3 text-sm text-muted-foreground">{list.length - shown.length} more on the studio page.</p>}
+      <h2 className="mt-10 text-2xl">{kind.label} by studio in {area.name}</h2>
+      <ul className="mt-4 divide-y divide-border rounded-[var(--radius-lg)] border border-border">
+        {[...new Map(list.map((s) => [s.studio.slug, s.studio])).values()].map((studio) => {
+          const own = list.filter((s) => s.studio.slug === studio.slug);
+          return (
+            <li key={studio.slug} className="flex items-baseline justify-between gap-4 px-5 py-3">
+              <span>
+                <Link href={`/providers/${studio.slug}`} className="underline-offset-2 hover:underline">{studio.name}</Link>
+                <span className="block text-xs text-muted-foreground">{own.length} {kind.label.toLowerCase()} service{own.length === 1 ? "" : "s"}</span>
+              </span>
+              <span className="shrink-0 font-semibold tabular-nums">{priceSpread(own.map((s) => s.price))}</span>
+            </li>
+          );
+        })}
+      </ul>
     </AreaLayout>
   );
 }
