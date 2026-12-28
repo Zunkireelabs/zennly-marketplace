@@ -41,17 +41,22 @@ const MAP_POINTS: Record<string, [number, number]> = {Portland:[10.76,16.95],Aus
  * inner page, so a change here shows up everywhere.
  * - `hero`: the larger card that floats over the hero's lower edge.
  * - `nav`: the compact single row that sits inside the nav; dropdown panels anchor to the nav.
+ * - `compact`: only the phone pill, opening the same search screen (the results page, ZMKT-200).
  */
 export function SearchBar({
   destinations,
   searchIndex,
   variant = "hero",
+  initial,
 }: {
   destinations: Destination[];
   searchIndex: SearchIndex;
-  variant?: "hero" | "nav";
+  variant?: "hero" | "nav" | "compact";
+  /** What the fields start with. Read once: remount with a `key` when it changes. */
+  initial?: { where: string; what: string; date: string; time: string };
 }) {
   const nav = variant === "nav";
+  const compact = variant === "compact";
   // Nav: tighter fields keep the box at 56px, so it sits 16px from the top and bottom of the
   // 88px nav row (nav.tsx). The hero keeps its original spacing: its -mt offsets below were
   // measured against that height.
@@ -69,12 +74,12 @@ export function SearchBar({
   // Hero only: once the bar docks to the top of the viewport (sticky top-3), lift it with a deeper shadow.
   const [stuck, setStuck] = useState(false);
   useEffect(() => {
-    if (nav) return;
+    if (nav || compact) return;
     const onScroll = () => setStuck((formRef.current?.getBoundingClientRect().top ?? 999) <= 14);
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
-  }, [nav]);
+  }, [nav, compact]);
   const [pillTick, setPillTick] = useState(0);
   // Mobile full-screen search (location picker, then the stacked form). `sheet` is the only new
   // piece of state this adds — the overlay itself is presentational and reads/writes the same
@@ -195,12 +200,12 @@ export function SearchBar({
     }
   }, [sheet]);
 
-  const [where, setWhere] = useState("");
+  const [where, setWhere] = useState(initial?.where ?? "");
   // Which search field is open: its panel shows and the field expands.
   const [active, setActive] = useState<"where" | "what" | "when" | null>(null);
   const panelOpen = active === "where";
   const setPanelOpen = (open: boolean) => setActive(open ? "where" : null);
-  const [what, setWhat] = useState("");
+  const [what, setWhat] = useState(initial?.what ?? "");
   const [tab, setTab] = useState<SearchTab>("all");
   const [activeKey, setActiveKey] = useState<string | null>(null);
   const keyboardMoved = useRef(false);
@@ -295,8 +300,8 @@ export function SearchBar({
       pick(item);
     }
   };
-  const [date, setDate] = useState("");
-  const [time, setTime] = useState("");
+  const [date, setDate] = useState(initial?.date ?? "");
+  const [time, setTime] = useState(initial?.time ?? "");
   const query = where.trim().toLowerCase();
   const matches = destinations.filter((d) => `${d.city} ${d.region}`.toLowerCase().includes(query));
   // Same filter, applied to the sheet's own query instead of `where` — the desktop dropdown and
@@ -359,12 +364,12 @@ export function SearchBar({
             e.preventDefault();
             go();
           }}
-          initial={reduceMotion || nav ? false : { opacity: 0, y: 12 }}
+          initial={reduceMotion || nav || compact ? false : { opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.3, ease: EASE_STANDARD, delay: reduceMotion ? 0 : 0.08 }}
-          className={nav ? "mx-6 hidden h-14 min-w-0 max-w-3xl flex-1 items-center gap-0 rounded-[var(--radius-lg)] bg-card p-1 shadow-[var(--shadow-floating)] ring-1 ring-border md:flex" : `relative mx-auto -mt-8 w-full max-w-3xl bg-card transition-shadow duration-200 sm:-mt-[34px] sm:rounded-[var(--radius-lg)] sm:p-2 ${expanded ? "rounded-[var(--radius-lg)] p-3" : "rounded-[var(--radius-full)] p-1.5"} ${stuck ? "shadow-[0_1px_2px_rgba(35,33,29,0.10),0_4px_8px_rgba(35,33,29,0.12),0_8px_16px_-4px_rgba(35,33,29,0.14),0_0_0_1px_rgba(35,33,29,0.07)]" : "shadow-[var(--shadow-floating)]"}`}
+          className={nav ? "mx-6 hidden h-14 min-w-0 max-w-3xl flex-1 items-center gap-0 rounded-[var(--radius-lg)] bg-card p-1 shadow-[var(--shadow-floating)] ring-1 ring-border md:flex" : compact ? "w-full rounded-[var(--radius-full)] bg-card shadow-[var(--shadow-floating)] ring-1 ring-border" : `relative mx-auto -mt-8 w-full max-w-3xl bg-card transition-shadow duration-200 sm:-mt-[34px] sm:rounded-[var(--radius-lg)] sm:p-2 ${expanded ? "rounded-[var(--radius-lg)] p-3" : "rounded-[var(--radius-full)] p-1.5"} ${stuck ? "shadow-[0_1px_2px_rgba(35,33,29,0.10),0_4px_8px_rgba(35,33,29,0.12),0_8px_16px_-4px_rgba(35,33,29,0.14),0_0_0_1px_rgba(35,33,29,0.07)]" : "shadow-[var(--shadow-floating)]"}`}
         >
-          {!nav && <SearchSnow />}
+          {!nav && !compact && <SearchSnow />}
           {/* The collapsed pill. `sm:hidden` rather than conditional rendering, so the three
               fields below stay mounted at every width — unmounting them would drop whatever the
               visitor had typed each time the bar collapsed. */}
@@ -379,8 +384,8 @@ export function SearchBar({
               // reader. Only set when there's no real summary to announce; the summary case keeps
               // its existing (already stable) name, read straight from the visible text.
               aria-label={summary ? undefined : "Search treatments or studios"}
-              onClick={() => dispatchSheet("openPill")}
-              className={`w-full items-center gap-3 px-4 py-4 text-left sm:hidden ${sheet ? "hidden" : "flex"}`}
+              onClick={() => dispatchSheet(compact && summary ? "openFilled" : "openPill")}
+              className={`w-full items-center gap-3 px-4 text-left sm:hidden ${compact ? "min-h-12 [&>svg]:order-first" : "py-4"} ${sheet ? "hidden" : "flex"}`}
             >
               {summary ? (
                 <span className="min-w-0 flex-1 truncate text-sm text-foreground">{summary}</span>
@@ -413,6 +418,7 @@ export function SearchBar({
             </button>
           )}
 
+          {!compact && (
           <div
             id="hero-search-fields"
             className={`w-full min-w-0 flex-1 flex-col gap-2 sm:flex sm:flex-row sm:items-center sm:gap-0 ${nav || expanded ? "flex" : "hidden"}`}
@@ -493,6 +499,7 @@ export function SearchBar({
             Search
           </button>
           </div>
+          )}
 
           {active === "when" && (
             <div className="absolute left-1/2 top-full z-30 mt-2 w-[min(60rem,calc(100vw-2rem))] -translate-x-1/2 overflow-hidden rounded-[var(--radius-lg)] bg-card shadow-[var(--shadow-floating)]">

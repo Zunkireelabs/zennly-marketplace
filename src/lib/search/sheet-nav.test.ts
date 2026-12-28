@@ -6,6 +6,10 @@ describe("nextSheet", () => {
     expect(nextSheet(null, "openPill")).toBe("location");
   });
 
+  it("opens the form when the box already holds a search", () => {
+    expect(nextSheet(null, "openFilled")).toBe("form");
+  });
+
   it("advances from the location picker to the form on chevron", () => {
     expect(nextSheet("location", "chevron")).toBe("form");
   });

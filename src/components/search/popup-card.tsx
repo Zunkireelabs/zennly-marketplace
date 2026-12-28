@@ -28,7 +28,7 @@ export function PopupCard({
   return (
     <div className={cn("absolute left-1/2 z-20 w-64 -translate-x-1/2 cursor-default", below ? "top-full pt-3" : "bottom-full pb-3")}>
       <div className="relative overflow-hidden rounded-[var(--radius-md)] bg-card text-left shadow-[var(--shadow-floating)]">
-        <Link href={`/providers/${studio.slug}`} className="block">
+        <Link href={`/providers/${studio.slug}${studio.branch ? `?branch=${studio.branch}` : ""}`} className="block">
           <span className="relative block h-32 w-full bg-muted">
             <Image src={studio.image} alt="" fill sizes="256px" className="object-cover" />
           </span>

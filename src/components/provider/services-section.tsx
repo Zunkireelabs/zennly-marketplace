@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect } from "react";
 import { formatDuration } from "@/lib/providers";
 import { NO_SERVICES } from "@/lib/booking/availability";
 import { AmenityIcon } from "./amenity-icons";
@@ -15,6 +16,11 @@ export function ServicesSection() {
     name,
     rows: provider.services.filter((s) => s.category === name),
   }));
+
+  // The page streams in behind its loading screen, so a link to #services is jumped to here (ZMKT-200).
+  useEffect(() => {
+    if (window.location.hash === "#services") document.getElementById("services")?.scrollIntoView();
+  }, []);
 
   return (
     <section id="services" className="scroll-mt-20 pt-12">

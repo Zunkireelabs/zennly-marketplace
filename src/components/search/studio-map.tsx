@@ -13,13 +13,16 @@ const US_CENTER: [number, number] = [-98, 39];
 
 export type MapBounds = { north: number; south: number; east: number; west: number };
 
-type Pin = SearchResult & { lat: number; lng: number };
+/** `away`: outside the searched place (ZMKT-200), drawn dashed. */
+type Studio = SearchResult & { away?: boolean };
+type Pin = Studio & { lat: number; lng: number };
 
 const HOME_SVG =
   '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg>';
 const PIN =
   "flex size-9 cursor-pointer items-center justify-center rounded-full border-2 shadow-md transition-transform duration-150 hover:scale-110";
 const PIN_IDLE = "border-card bg-primary text-primary-foreground";
+const PIN_AWAY = "border-dashed border-primary bg-card text-primary";
 const PIN_ACTIVE = "border-card bg-foreground text-background scale-125";
 
 export function StudioMap({
@@ -31,7 +34,7 @@ export function StudioMap({
   onSelect,
   onMoveEnd,
 }: {
-  studios: SearchResult[];
+  studios: Studio[];
   /** Changes when the studio set changes; the map refits to the pins. */
   fitKey: string;
   /** False while an area filter is on, so the map does not jump away from the area. */
@@ -49,7 +52,7 @@ export function StudioMap({
   // Each pin's card host, refreshed whenever the pins are re-laid.
   const [hosts, setHosts] = useState<Map<string, { host: HTMLElement; below: boolean }>>(new Map());
   const mapRef = useRef<maplibregl.Map | null>(null);
-  const markers = useRef(new Map<string, { marker: maplibregl.Marker; el: HTMLElement; host: HTMLElement; slugs: string[] }>());
+  const markers = useRef(new Map<string, { marker: maplibregl.Marker; el: HTMLElement; host: HTMLElement; slugs: string[]; away?: boolean }>());
   // Latest props for the long-lived map handlers.
   const live = useRef({ studios, activeSlug, hoverSlug, onSelect, onMoveEnd, fit });
 
@@ -59,9 +62,9 @@ export function StudioMap({
 
   const paint = () => {
     const { activeSlug: a, hoverSlug: h } = live.current;
-    markers.current.forEach(({ el, slugs }) => {
+    markers.current.forEach(({ el, slugs, away }) => {
       const on = slugs[0] === a || slugs[0] === h;
-      el.className = `${PIN} ${on ? PIN_ACTIVE : PIN_IDLE}`;
+      el.className = `${PIN} ${on ? PIN_ACTIVE : away ? PIN_AWAY : PIN_IDLE}`;
       if (el.parentElement) el.parentElement.style.zIndex = on ? "10" : "";
     });
   };
@@ -88,7 +91,7 @@ export function StudioMap({
       wrap.className = "hover:z-20";
       wrap.appendChild(el);
       el.innerHTML = HOME_SVG;
-      el.setAttribute("aria-label", `${s.name}, ${s.modality}`);
+      el.setAttribute("aria-label", `${s.away ? "Elsewhere: " : ""}${s.name}, ${s.modality}`);
       el.addEventListener("click", (e) => {
         e.stopPropagation();
         live.current.onSelect(s.slug);
@@ -100,7 +103,7 @@ export function StudioMap({
       }
       wrap.appendChild(host);
       const marker = new maplibregl.Marker({ element: wrap, anchor: "center" }).setLngLat([s.lng, s.lat]).addTo(map);
-      markers.current.set(s.slug, { marker, el, host, slugs: [s.slug] });
+      markers.current.set(s.slug, { marker, el, host, slugs: [s.slug], away: s.away });
     }
     paint();
     setHosts(

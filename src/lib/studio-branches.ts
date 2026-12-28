@@ -25,6 +25,13 @@ const nuad = (slug: string, id: string, name: string, city: string, photo: strin
   image: `/images/providers/nuad-thai-spa/${photo}.jpg`,
 });
 
+/** The listed outlet for a bookX branch id; a studio with one outlet on both sides needs no id. Never guessed. */
+export function listedBranch(slug: string, branchId: string, branchCount: number): StudioBranch | undefined {
+  const listed = studioBranches[slug] ?? [];
+  const only = branchCount === 1 && listed.length === 1 && !listed[0].id ? listed[0] : undefined;
+  return listed.find((b) => b.id === branchId) ?? only;
+}
+
 /** Each studio's own website, confirmed by the owner or the case study. Feeds `sameAs` so search and AI engines tie our page to the real business. */
 export const studioWebsites: Record<string, string> = {
   "nuad-thai-spa": "https://nuadthainepal.com/",

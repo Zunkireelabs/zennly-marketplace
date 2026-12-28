@@ -226,3 +226,55 @@ it("AC8: searchStudios stays under 50 ms for 230 services", async () => {
   console.log({ ms: times });
   expect(Math.max(...times)).toBeLessThan(50);
 });
+
+describe("ZMKT-200: what a results card is given", () => {
+  it("up to 3 rows, the searched branch and its pin", async () => {
+    const { results } = await web("massage lazimpat");
+    expect(results[0].services!.length).toBeLessThanOrEqual(3);
+    expect(results[0].branches).toEqual([{ name: "Lazimpat", city: "Kathmandu", km: null }]);
+    expect(results[0].branch).toBe("lazimpat");
+    expect(results[0].lat).toBeCloseTo(27.7304, 3);
+  });
+  it("Elsewhere: outlets nearest first, with the distance from the searched area", async () => {
+    const found = await web("lash extensions thamel");
+    expect(found.results).toEqual([]);
+    const [sami] = found.elsewhere;
+    expect(sami.branch).toBe("lazimpat");
+    // One outlet on both sides, so the listed pin is used: Thamel to Lazimpat is about 2 km.
+    expect(sami.branches![0].km).toBeCloseTo(2.2, 0);
+  });
+  it("a studio's name is not a treatment; an empty search is given nothing new", async () => {
+    expect((await web("nuad")).byName).toBe(true);
+    expect((await web("massage")).byName).toBe(false);
+    const { results } = await web("");
+    expect(results.every((r) => !r.services && !r.branches && !r.branch)).toBe(true);
+  });
+});
+
+describe("ZMKT-200: a place picked in Where works like one typed in What", () => {
+  /** Nuad's Thamel outlet does no massage. */
+  const noMassageInThamel = () =>
+    fake.live.mockImplementation((org: string) =>
+      live(org, offers[org], org === "nuad" ? { [id("Thamel")]: [...new Set(offers.nuad.map((s) => s.category))] } : {}),
+    );
+  it("Elsewhere when nobody there offers it", async () => {
+    const found = await web("lash extensions", "Thamel");
+    expect([found.area, found.results.length, slugs(found.elsewhere)]).toEqual(["Thamel", 0, ["sami-s-brow-and-lashes"]]);
+  });
+  it("a treatment the outlet there doesn't do: not listed there, Elsewhere with the other outlets, nearest first", async () => {
+    noMassageInThamel();
+    const found = await web("massage", "Thamel, Nepal");
+    expect(found.results).toEqual([]);
+    const nuadCard = found.elsewhere.find((s) => s.slug === "nuad-thai-spa")!;
+    expect(nuadCard.branches!.map((b) => b.name)).toEqual(["Lazimpat", "Sanepa"]);
+    expect(nuadCard.branch).toBe("lazimpat");
+  });
+  it("a city in Where lists its studios; a place the engine doesn't know stays empty", async () => {
+    expect((await web("massage", "Kathmandu, Nepal")).results.length).toBeGreaterThan(0);
+    const none = await web("massage", "Pokhara");
+    expect([none.area, none.results, none.elsewhere]).toEqual([null, [], []]);
+  });
+  it("a place typed in What beats Where", async () => {
+    expect((await web("massage lazimpat", "Thamel")).area).toBe("Lazimpat");
+  });
+});
