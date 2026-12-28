@@ -36,13 +36,16 @@ export function applyLive(provider: Provider, live: LiveServices | null): void {
   }
 }
 
-/** ZMKT-175: the studio with the live services already in memory, else as stored. Never waits for bookX. */
-export function withLiveInMemory(provider: Provider): Provider {
-  if (!provider.engineProviderId) return provider;
+/** ZMKT-175: the studio with the live services already in memory, else as stored, and that copy. Never waits for bookX. */
+export function liveInMemory(provider: Provider): { provider: Provider; live: LiveServices | null } {
+  if (!provider.engineProviderId) return { provider, live: null };
   const copy = { ...provider };
-  applyLive(copy, peekLiveServices(provider.engineProviderId, { scopeToBranches: engineBookingEnabled() }));
-  return copy;
+  const live = peekLiveServices(provider.engineProviderId, { scopeToBranches: engineBookingEnabled() });
+  applyLive(copy, live);
+  return { provider: copy, live };
 }
+
+export const withLiveInMemory = (provider: Provider): Provider => liveInMemory(provider).provider;
 
 /** "hit" | "stale" | "miss" for the [timing] line: how loadLiveServices would answer from its cache now. */
 export function liveServicesCacheNote(provider: Provider): CacheNote {

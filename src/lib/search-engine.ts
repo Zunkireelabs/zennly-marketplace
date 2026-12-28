@@ -144,12 +144,17 @@ function rank<T extends EngineStudio<S>, S extends EngineService>(studios: reado
 
   for (const studio of studios) {
     let services: readonly S[] = studio.services;
+    /** Set when what the branches there offer is known. */
+    let known = false;
     if (areas.length) {
-      const there = studio.branches.filter((b) => areas.every((a) => starts(tails(b.place), joined(a))));
+      const there = studio.branches.filter((b) => areas.every((a) => isIn(b.place, a)));
       if (!there.length) continue;
-      services = there.some((b) => !b.services) ? studio.services : [...new Set(there.flatMap((b) => b.services ?? []))];
+      known = there.every((b) => b.services);
+      if (known) services = [...new Set(there.flatMap((b) => b.services ?? []))];
     }
     if (!words.length) {
+      // It has services, but none of them there: not a match there.
+      if (known && !services.length && studio.services.length) continue;
       found.push({ studio, services: [...services], tier: 0 });
       continue;
     }
@@ -158,38 +163,45 @@ function rank<T extends EngineStudio<S>, S extends EngineService>(studios: reado
     const studioNamed = ways.some((way) => way.every((w) => starts(studioTails, w)));
     const modalities = tails((studio.modalities ?? []).join(" "));
 
-    const ranked = services.flatMap((service) => {
-      const name = tails(service.name);
-      const own = [...name, ...tails(service.category)];
-      const text = `${service.name} | ${service.category}`;
-      const literal = (w: string) => starts(own, w) || starts(studioTails, w);
-      /** Every word is in the service's or studio's text, or is a treatment word that fits it; at least one is about the service. */
-      const byWord = () =>
-        ways
-          .filter((way) => way.some((w) => starts(own, w) || choiceFor(listing(w), text) < Infinity))
-          .map((way) => way.map((w) => (literal(w) ? 0 : choiceFor(listing(w), text))))
-          .map((choices) => Math.max(...choices))
-          .reduce((best, c) => Math.min(best, c), Infinity);
+    const rankServices = (list: readonly S[]) =>
+      list.flatMap((service) => {
+        const name = tails(service.name);
+        const own = [...name, ...tails(service.category)];
+        const text = `${service.name} | ${service.category}`;
+        const literal = (w: string) => starts(own, w) || starts(studioTails, w);
+        /** Every word is in the service's or studio's text, or is a treatment word that fits it; at least one is about the service. */
+        const byWord = () =>
+          ways
+            .filter((way) => way.some((w) => starts(own, w) || choiceFor(listing(w), text) < Infinity))
+            .map((way) => way.map((w) => (literal(w) ? 0 : choiceFor(listing(w), text))))
+            .map((choices) => Math.max(...choices))
+            .reduce((best, c) => Math.min(best, c), Infinity);
 
-      let tier = 4;
-      let choice = 0;
-      if (joined(service.name) === whole) tier = 0;
-      else if (ways.some((way) => way.every((w) => starts(name, w)))) tier = 1;
-      else if ((choice = choiceFor(named, text)) < Infinity) tier = 2;
-      else if (ways.some((way) => way.some((w) => starts(own, w)) && way.every(literal))) [tier, choice] = [3, 0];
-      else if ((choice = byWord()) === Infinity) return [];
-      return [{ service, tier, choice: tier === 2 || tier === 4 ? choice : 0 }];
-    });
+        let tier = 4;
+        let choice = 0;
+        if (joined(service.name) === whole) tier = 0;
+        else if (ways.some((way) => way.every((w) => starts(name, w)))) tier = 1;
+        else if ((choice = choiceFor(named, text)) < Infinity) tier = 2;
+        else if (ways.some((way) => way.some((w) => starts(own, w)) && way.every(literal))) [tier, choice] = [3, 0];
+        else if ((choice = byWord()) === Infinity) return [];
+        return [{ service, tier, choice: tier === 2 || tier === 4 ? choice : 0 }];
+      });
+    const ranked = rankServices(services);
     ranked.sort((a, b) => a.tier - b.tier || a.choice - b.choice);
 
     const byModality = ways.some((way) => way.every((w) => starts(modalities, w)));
     if (!ranked.length && !studioNamed && !byModality) continue;
+    // Offered by this studio, only not at the branches there. Its name, or a kind no service carries, still counts.
+    if (known && !ranked.length && !studioNamed && rankServices(studio.services).length) continue;
     found.push({ studio, services: ranked.map((r) => r.service), tier: studioNamed ? 0 : (ranked[0]?.tier ?? 3) });
   }
 
   found.sort((a, b) => a.tier - b.tier || compareByRating(a.studio, b.studio));
   return { matches: found.map(({ studio, services }) => ({ studio, services })), treatment: named[0]?.label };
 }
+
+/** Is this branch's address and area text in that place? */
+export const isIn = (place: string, area: string) => starts(tails(place), joined(area));
 
 export function understand<S extends EngineService, T extends EngineStudio<S>>(
   query: string,

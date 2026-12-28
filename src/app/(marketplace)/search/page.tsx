@@ -25,7 +25,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
     time: one(sp.time).slice(0, 20),
   };
   const view = one(sp.view) === "map" ? "map" : "list";
-  const results = await searchStudios(query);
+  const { results } = await searchStudios(query);
 
   return (
     <div className="relative flex h-dvh flex-col bg-background">
