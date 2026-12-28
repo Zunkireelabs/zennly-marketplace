@@ -311,20 +311,36 @@ const person = (t: EngineTherapist, ratings: boolean) => ({
   rating: ratings ? t.rating : null,
 });
 
-/** ZAPP-37: the app gives up on an answer after 8 s, so a price read gets less than the engine client's own limit. */
+/** ZAPP-42: the whole team answer's time. The app gives up after 8 s, so this leaves 2 for the phone's network. */
+const TEAM_MS = 6000;
+/** ZAPP-37: one price or tiered-list read's own limit, so a slow one can't hold the others. */
 const PRICE_READ_MS = 2500;
+/** ZAPP-42: price reads at once, over all the picked services. 200 reads of 150 ms take under 4 s at 8, over 7 at 4. */
+const PRICE_READS = 8;
 
-/** fetchJsonWithin's deadline, for a read made through the client. Too slow or thrown = not read (null). */
-async function within<T>(read: Promise<T | null>): Promise<T | null> {
+/** Too slow or thrown = not read (null). The read itself is not cancelled here: the website may share it. */
+async function within<T>(read: Promise<T | null>, ms: number): Promise<T | null> {
   let timer: ReturnType<typeof setTimeout> | undefined;
   const late = new Promise<null>((resolve) => {
-    timer = setTimeout(resolve, PRICE_READ_MS, null);
+    timer = setTimeout(resolve, ms, null);
+  });
+  const answered = read.catch((error) => {
+    console.error("[app-api] team read failed", error);
+    return null;
   });
   try {
-    return await Promise.race([read.catch(() => null), late]);
+    return await Promise.race([answered, late]);
   } finally {
     clearTimeout(timer);
   }
+}
+
+/** A price read that is given up on is aborted, so no more than PRICE_READS are ever open to bookX. */
+async function personPrice(serviceId: string, therapistId: string, ms: number) {
+  const abort = new AbortController();
+  const value = await within(readEnginePersonPrice(serviceId, therapistId, abort.signal), ms);
+  abort.abort();
+  return value;
 }
 
 export type AppTeam = {
@@ -336,7 +352,10 @@ export type AppTeam = {
 };
 
 export async function appTeam(slug: string, branchId: string, serviceIds: string[]): Promise<AppResult<AppTeam>> {
-  const found = await liveStudio(slug);
+  const end = Date.now() + TEAM_MS;
+  const left = () => Math.max(0, end - Date.now());
+  const found = await within(liveStudio(slug), left());
+  if (!found) return unavailable;
   if (!found.ok) return found;
   const { provider, live, seed, status } = found.data;
   if (!isBookable(status)) return notFound;
@@ -344,30 +363,40 @@ export async function appTeam(slug: string, branchId: string, serviceIds: string
   const offered = servicesForBranch(seed, branchId);
   const listed = bookable(live);
   if (!serviceIds.every((id) => offered.some((s) => s.id === id) && listed.some((s) => s.id === id))) return notFound;
+  const staffChoice = seed.org.showStaffSelection;
   const [tiered, lists] = await Promise.all([
-    within(fetchEngineTieredServiceIds(provider.engineProviderId!)),
-    seed.org.showStaffSelection ? fetchEngineStaffByService(provider.engineProviderId!, branchId, serviceIds) : null,
+    within(fetchEngineTieredServiceIds(provider.engineProviderId!), Math.min(PRICE_READ_MS, left())),
+    staffChoice ? within(fetchEngineStaffByService(provider.engineProviderId!, branchId, serviceIds), left()) : null,
   ]);
   const pricedByPerson = tiered && serviceIds.filter((id) => tiered.has(id));
-  if (!lists) return { ok: true, data: { staffChoice: false, pricedByPerson, services: [] } };
-  if (serviceIds.some((id) => !lists[id])) return unavailable;
-  // shortcut: one price read per person on each tiered service, all at once; batch it if a studio's team makes this slow.
-  const services = await Promise.all(
-    serviceIds.map(async (id) => {
-      const priced = {
-        id,
-        priceNpr: listed.find((s) => s.id === id)!.price,
-        isCombo: seed.services.some((s) => s.id === id && s.isCombo),
-        tiered: tiered ? tiered.has(id) : null,
+  if (!staffChoice) return { ok: true, data: { staffChoice: false, pricedByPerson, services: [] } };
+  if (!lists || serviceIds.some((id) => !lists[id])) return unavailable;
+  // shortcut: one price read per person on each tiered service; batch it in bookX if a studio's team outgrows PRICE_READS.
+  const reads: (() => Promise<void>)[] = [];
+  const services = serviceIds.map((id) => {
+    const priced = {
+      id,
+      priceNpr: listed.find((s) => s.id === id)!.price,
+      isCombo: seed.services.some((s) => s.id === id && s.isCombo),
+      tiered: tiered ? tiered.has(id) : null,
+    };
+    const professionals = lists[id]!.map((t) => {
+      const row = { ...person(t, seed.org.enableStaffRatings), price: null as number | null };
+      const fill = (own: number | null) => {
+        const theirs = rowPrice(priced, t.id, own);
+        row.price = theirs === null ? null : price(theirs);
       };
-      const professionals = await Promise.all(
-        lists[id]!.map(async (t) => {
-          const own = needsPersonPrice(priced) ? await within(readEnginePersonPrice(id, t.id)) : null;
-          const theirs = rowPrice(priced, t.id, own);
-          return { ...person(t, seed.org.enableStaffRatings), price: theirs === null ? null : price(theirs) };
-        }),
-      );
-      return { serviceId: id, professionals };
+      if (needsPersonPrice(priced)) reads.push(async () => fill(await personPrice(id, t.id, Math.min(PRICE_READ_MS, left()))));
+      else fill(null);
+      return row;
+    });
+    return { serviceId: id, professionals };
+  });
+  // Once time is up no new read starts, and the prices still waiting stay null.
+  let next = 0;
+  await Promise.all(
+    Array.from({ length: PRICE_READS }, async () => {
+      while (next < reads.length && left() > 0) await reads[next++]();
     }),
   );
   return { ok: true, data: { staffChoice: true, pricedByPerson, services } };
