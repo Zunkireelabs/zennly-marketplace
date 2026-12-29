@@ -23,8 +23,8 @@ async function load(params: Props["params"]) {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { area, studios, kinds } = await load(params);
-  const title = `Spas and salons in ${area.name} | Zennly`;
-  const description = `Book ${studios.length === 1 ? "a studio" : `${studios.length} studios`} in ${area.name}${kinds.length ? `: ${kinds.slice(0, 4).map((k) => k.plural).join(", ")}` : ""}. See prices in NPR and book online on Zennly.`.slice(0, 160);
+  const title = `Spas and salons in ${area.name}: book online | Zennly`;
+  const description = `Compare and book ${studios.length === 1 ? "a spa" : `${studios.length} spas and salons`} in ${area.name}${kinds.length ? `: ${kinds.slice(0, 4).map((k) => k.plural).join(", ")}` : ""}. Prices in NPR, book online, pay at the studio.`.slice(0, 160);
   const path = `/areas/${area.slug}`;
   return { title, description, alternates: { canonical: path }, openGraph: { type: "website", url: path, title, description, images: [{ url: "/businesses/assets/images/og-default.jpg", width: 1200, height: 630 }] } };
 }
